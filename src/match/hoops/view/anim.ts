@@ -10,7 +10,7 @@ import { TICK_S } from '../../core/engine';
 import { attackDir, depthFrom, hoopOf, zoneOf, type Dir, type Side } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsBall, HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { FRAMES, GATHERED, RELEASED, type HoopsAnim, type View } from './art/hooper/picture';
+import { FRAMES, GATHERED, RELEASED, type HoopsAnim, type HooperPicture, type View } from './art/hooper/picture';
 import type { Mood } from './art/crowd';
 import { NET, type NetFrame } from './art/hoop';
 import { afterwards, flopped, inFlight, ringBend, SHOW, type Show } from './show/choreo';
@@ -107,6 +107,8 @@ export interface Moments {
   flopPlayer: number;
   stealTick: number;
   stealPlayer: number;
+  /** Victim of an on-ball strip, or -1 on a pass. */
+  strippedFrom: number;
   stealSide: Side;
   reboundTick: number;
   reboundPlayer: number;
@@ -119,7 +121,7 @@ export interface Moments {
 }
 
 export function emptyMoments(): Moments {
-  return { makeTick: -Infinity, makePlayer: -1, makeSide: 'home', makeAssist: -1, makePoints: 0, makeRim: false, makeFast: false, makeDunk: undefined, makeOop: false, makeHorn: false, style: 'tomahawk', lobTick: -Infinity, lobTo: -1, missTick: -Infinity, missSide: 'home', flopTick: -Infinity, flopPlayer: -1, stealTick: -Infinity, stealPlayer: -1, stealSide: 'home', reboundTick: -Infinity, reboundPlayer: -1, blockTick: -Infinity, blockPlayer: -1, blockOn: -1, blockRim: false, blockOop: false };
+  return { makeTick: -Infinity, makePlayer: -1, makeSide: 'home', makeAssist: -1, makePoints: 0, makeRim: false, makeFast: false, makeDunk: undefined, makeOop: false, makeHorn: false, style: 'tomahawk', lobTick: -Infinity, lobTo: -1, missTick: -Infinity, missSide: 'home', flopTick: -Infinity, flopPlayer: -1, stealTick: -Infinity, stealPlayer: -1, strippedFrom: -1, stealSide: 'home', reboundTick: -Infinity, reboundPlayer: -1, blockTick: -Infinity, blockPlayer: -1, blockOn: -1, blockRim: false, blockOop: false };
 }
 
 /** How far back the moments look, ticks. */
@@ -128,7 +130,7 @@ const LOOK_BACK = Math.ceil(4 / TICK_S);
 /** Fill `out` from the event history: the newest make, miss, steal, rebound and block at or before `upTo`. */
 export function readMoments(history: readonly HoopsEvent[], upTo: number, out: Moments, men?: HoopsSnapshot['men']): Moments {
   out.makeTick = out.missTick = out.flopTick = out.stealTick = out.reboundTick = out.blockTick = -Infinity;
-  out.makePlayer = out.makeAssist = out.flopPlayer = out.stealPlayer = out.reboundPlayer = out.blockPlayer = out.blockOn = -1;
+  out.makePlayer = out.makeAssist = out.flopPlayer = out.stealPlayer = out.strippedFrom = out.reboundPlayer = out.blockPlayer = out.blockOn = -1;
   out.makePoints = 0;
   out.makeRim = out.makeFast = out.makeOop = out.makeHorn = out.blockRim = out.blockOop = false;
   out.makeDunk = undefined;
@@ -167,6 +169,8 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
       out.stealTick = e.tick;
       out.stealPlayer = e.player ?? -1;
       out.stealSide = e.side;
+      const loss = history[k - 1];
+      if (loss?.kind === 'turnover' && loss.tick === e.tick && loss.detail === 'stripped') out.strippedFrom = loss.player ?? -1;
       need--;
     } else if (e.kind === 'rebound' && out.reboundTick === -Infinity) {
       out.reboundTick = e.tick;
@@ -218,6 +222,7 @@ export interface AnimPick {
   /** He is the one to watch: where his show has got to. Null for everyone else. */
   show: Show | null;
   blink: boolean;
+  swipe?: HooperPicture['swipe'];
 }
 
 export const newPick = (): AnimPick => ({ anim: 'idle', frame: 0, lift: 0, faceHoop: null, moving: false, ball: false, toRim: 0, slam: 0, yaw: 0, roll: 0, view: null, show: null, blink: false });
@@ -343,6 +348,14 @@ export function passShown(b: Extract<HoopsBall, { kind: 'pass' }>, time: number)
   return clamp01((time - b.t0 - w) / (b.ticks - w));
 }
 
+/** stepPass checks reach before moving bodies on the arrival tick. */
+export function canPickOff(s: HoopsSnapshot): boolean {
+  const b = s.ball;
+  if (b.kind !== 'pass' || b.fate !== 'intercepted' || b.by === null) return false;
+  const at = s.players[b.by]!.at;
+  return Math.hypot(at.x - b.to.x, at.y - b.to.y) <= HOOPS.loose.reach;
+}
+
 /** Ticks before a shot is seen to leave the hands: only for a big man who has to turn a dunk into a layup. */
 const shotWind = (s: HoopsSnapshot): number => {
   const b = s.ball;
@@ -366,6 +379,7 @@ export function shotShown(s: HoopsSnapshot, time: number): number {
  */
 export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPick {
   out.moving = false;
+  out.swipe = undefined;
   out.toRim = out.slam = out.yaw = out.roll = 0;
   out.view = null;
   out.show = null;
@@ -525,8 +539,37 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   }
 
   const st = since(t, m.stealTick);
-  if (st >= 0 && st < ANIM.steal && i === m.stealPlayer) return set(out, 'steal', play(st / ANIM.steal, 0, 5), 0, false);
-  if (b.kind === 'pass' && b.by === i && (t - b.t0) / b.ticks > 0.55) return set(out, 'steal', play(((t - b.t0) / b.ticks - 0.55) / 0.45, 0, 2), 0, false);
+  // A strip goes directly from hand to hand. Reach during the one interpolated
+  // tick before the turnover, but leave the ball with its owner until that tick.
+  if (i === m.stealPlayer && b.kind === 'held') {
+    if (m.strippedFrom === b.by && s.tick + 1 === m.stealTick) {
+      out.swipe = 'strip';
+      return set(out, 'steal', 0, 0, false);
+    }
+    if (st >= 0 && st < ANIM.steal) {
+      out.swipe = m.strippedFrom >= 0 ? 'strip' : 'pick';
+      return set(out, 'steal', play(st / ANIM.steal, 0, 5), 0, st < 0.2 ? false : true);
+    }
+  }
+  if (b.kind === 'pass' && b.by === i) {
+    const u = (t - b.t0) / b.ticks;
+    // Even a one-tick pass has a contact pose when stepped.
+    const last = s.tick + 1 === b.t0 + b.ticks;
+    if (last || u >= 0.2) {
+      if (canPickOff(s)) {
+        out.swipe = 'pick';
+        return set(out, 'steal', 0, 0, false);
+      }
+      out.swipe = 'tip';
+      return set(out, 'steal', last ? 2 : play((u - 0.2) / 0.8, 0, 2), 0, false);
+    }
+  }
+
+  // A tipped pass can be won back by either team. Follow the actual
+  // chaser into the gather, hands still empty right up to the transfer.
+  if (b.kind === 'loose' && s.phase === 'loose' && b.chaser === i && t >= b.t0 + b.ticks * 0.65 && Math.hypot(p.at.x - b.to.x, p.at.y - b.to.y) <= HOOPS.loose.reach) {
+    return set(out, 'hold', 0, 0, false);
+  }
 
   // The sim gives him the ball when it has come down; when he is under it he is seen to take it out of the air and bring it down.
   // It is his from then on, as it will be the sim's: only the buzzer can take a miss off its chaser.

@@ -1,6 +1,6 @@
 # Features
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 What is in the basketball game today. The rugby league game's list, up to the point the
 two games parted, is in [nrl-sim](https://github.com/ch-leon/nrl-sim/blob/main/docs/hub/features.md).
@@ -61,6 +61,11 @@ rugby league match. So did weather, draws and match specials, and rugby league's
 A career from the rugby league game does not open here.
 
 ## Recently added
+
+- **Watch the defender’s hands.** A low swipe takes the dribble, two hands secure a clean
+  interception and an open hand tips a pass loose. Follow the ball to see who gets it back
+  ([#219](https://github.com/ch-leon/big-coach-basketball/issues/219),
+  [#154](https://github.com/ch-leon/big-coach-basketball/issues/154)).
 
 - **Spot a runner on the break.** Some players glide upright with their hands low. Others lean
   forward and kick their heels up. Look for the same stride in the chase drill

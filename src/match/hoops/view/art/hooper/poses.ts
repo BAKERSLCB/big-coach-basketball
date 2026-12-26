@@ -190,7 +190,7 @@ const TIMING: Readonly<Partial<Record<HoopsAnim, readonly number[]>>> = {
 };
 
 /** The key poses of each action, for one view. `v` picks a number by view: front, side, back. */
-function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['shotForm']): readonly Key[] {
+function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['shotForm'], swipe?: HooperPicture['swipe']): readonly Key[] {
   const at = view === 'front' ? 0 : view === 'side' ? 1 : 2;
   const v = (front: number, side: number, back: number): number => [front, side, back][at]!;
   const back = view === 'back';
@@ -296,6 +296,25 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         { dip: 13, lean: 7, near: [-23, 0, 0], far: [24, 0, 0], nearArm: nearUp([-19, -20]), farArm: farUp([24, -26]) },
       ];
     case 'steal':
+      if (swipe === 'tip') return [
+        { dip: 13, lean: 9, near: [-22, 0, 0], far: [24, 0, 0], nearArm: { to: [-20, 20], hand: 'open' }, farArm: { to: [21, 4], hand: 'open' } },
+        // Throw the outside hand across the lane, the other arm counterbalancing.
+        { dip: 5, lean: 17, tilt: -8, head: -5, near: [-32, 8, 36], far: [30, 0, 0], nearArm: { to: [-36, 15], hand: 'open' }, farArm: { to: [39, -17], hand: 'open', aim: -34 }, mouth: 'parted' },
+      ];
+      if (swipe === 'strip' || swipe === 'pick') {
+        const low = swipe === 'strip';
+        return [
+          // Hack downwards and scoop, or receive a pass squarely in both hands.
+          low
+            ? { dip: 18, lean: 17, tilt: 10, head: 6, near: [-31, 0, 22], far: [34, 0, 0], ball: [0, 26], nearArm: { to: [-27, -3], hand: 'open' }, farArm: { to: 'ball', grip: [7, -12], hand: 'open', aim: 136, layer: 'top' }, mouth: 'parted' }
+            : { dip: 2, lean: 6, near: [-24, 6, 26], far: [27, 0, 0], ball: [24, 7], nearArm: nearBall, farArm: farBall, mouth: 'parted' },
+          low
+            ? { dip: 21, lean: 14, tilt: 8, head: 7, near: [-27, 4, 28], far: [34, 0, 0], ball: [16, 43], spin: 1.5, nearArm: { ...nearBall, grip: [-16, -4] }, farArm: { ...farBall, grip: [13, -8] } }
+            : { dip: 12, lean: 4, near: [-24, 0, 0], far: [27, 0, 0], ball: [v(10, 20, 23), 17], nearArm: nearBall, farArm: farBall },
+          { dip: 13, lean: 6, near: [-22, 0, 0], far: [24, 0, 0], ball: [v(8, 23, 27), 22], nearArm: nearBall, farArm: farBall },
+          { dip: 5, lean: 10, near: [-18, 9, 28], far: [22, 0, 0], ball: [v(16, 26, 28), 25], nearArm: nearBall, farArm: farBall },
+        ];
+      }
       return [
         { dip: 14, lean: 8, near: [-23, 0, 0], far: [23, 0, 0], nearArm: { to: [-16, 18], hand: 'open', ...(back && { layer: 'over' as const }) }, farArm: { to: [24, 12], hand: 'open' } },
         { dip: 20, lean: 22, tilt: v(12, 13, 0), head: v(5, 6, 0), near: [-31, 0, 26], far: [35, 0, 0], nearArm: { to: [-22, 2], hand: 'open', ...(back && { layer: 'over' as const }) }, farArm: { to: [v(42, 44, 42), 20], hand: 'open', bend: [0.2, 1] }, mouth: 'parted' },
@@ -546,8 +565,10 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   if (p.anim === 'trudge') return trudge(a, p.view, f);
   if (p.anim === 'dribble') return dribble(a, p.view, f, p.moving);
   if (p.anim === 'defend') return defend(a, p.view, f, p.moving);
-  const t = TIMING[p.anim]?.[f] ?? 0;
-  const k = keys(p.anim, p.view, a.stature, a.shotForm);
+  // A tip stops at full extension. Only a player who takes it draws it in.
+  const frame = p.anim === 'steal' && p.swipe === 'tip' ? Math.min(f, 2) : f;
+  const t = TIMING[p.anim]?.[frame] ?? 0;
+  const k = keys(p.anim, p.view, a.stature, a.shotForm, p.swipe);
   const i = Math.min(k.length - 1, Math.floor(t));
   const from = solve(a, p.view, k[i]!);
   return t === i ? from : blend(from, solve(a, p.view, k[i + 1]!), t - i);

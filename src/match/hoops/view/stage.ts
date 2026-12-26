@@ -13,7 +13,7 @@ import { attackDir, hoopAt, hoopOf } from '../court';
 import { HOOPS } from '../knobs';
 import { hooperMen, type LookFor } from './art/hooper/cast';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, beaten, contester, crowdMood, cycleRate, isDunk, easeLift, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
+import { ANIM, beaten, canPickOff, contester, crowdMood, cycleRate, isDunk, easeLift, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
 import { hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
 import { FRAMES, GATHERED, holding, RELEASED, type HoopsAnim, type HooperPicture, type View } from './art/hooper/picture';
 import { BENCH, BenchView, changeNo, offAt } from './bench';
@@ -304,6 +304,7 @@ export class Stage {
     f.moving = pick.moving;
     f.ball = pick.ball;
     f.blink = pick.blink;
+    f.swipe = pick.swipe;
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away];
     b.x = this.pt.x;
@@ -456,6 +457,7 @@ export class Stage {
     const a = this.asked;
     a.anim = anim;
     a.frame = frame;
+    a.swipe = anim === 'steal' ? 'pick' : undefined;
     a.view = facing.view;
     a.left = facing.left;
     return hooperAnchors(b.hooper.look, a);
@@ -465,7 +467,7 @@ export class Stage {
   private inHands(i: number, anim: HoopsAnim, frame: number, up: number, facing?: Facing): Spot {
     const b = this.bodies[i]!;
     const a = this.anchors(i, anim, frame, facing);
-    const at = anim === 'steal' ? a.farHand : a.ball;
+    const at = a.ball;
     this.hand.x = b.x + at.x * HOOPER_SCALE;
     this.hand.ground = b.ground;
     this.hand.height = up - at.y * HOOPER_SCALE;
@@ -493,7 +495,7 @@ export class Stage {
     if (o.by >= 0) {
       const b = this.bodies[o.by]!;
       const a = hooperAnchors(b.hooper.look, b.picture);
-      // Not every action draws it: a stealer comes away with it on his fingers.
+      // If the action cannot draw it, keep the separate sprite on his fingers.
       o.loose = !holding(b.picture);
       const at = o.loose ? a.farHand : a.ball;
       o.x = b.x + at.x * HOOPER_SCALE;
@@ -519,7 +521,7 @@ export class Stage {
       const u = passShown(flight, time);
       this.fly(now, u);
       this.pull(now, 0, this.inHands(flight.passer, 'pass', RELEASED.pass! - 1, 0), (1 - u) ** 2);
-      const to = flight.fate === 'complete' ? flight.receiver : flight.fate === 'intercepted' ? flight.by : null;
+      const to = flight.fate === 'complete' ? flight.receiver : flight.by;
       ends = turn(this.bodies[flight.passer]!.facing);
       if (to !== null) {
         const near = flight.lob ? u * u : smooth((u - 0.55) / 0.45);
@@ -533,12 +535,13 @@ export class Stage {
           const f = this.onceHeld(to, now);
           ends = ends * 6 + turn(f);
           this.pull(now, 1, this.inHands(to, 'hold', 0, 0, f), near);
-        } else {
-          // Only a man who gets there has it; past his reach the sim leaves it on the floor.
-          const at = now.players[to]!.at;
-          const reach = HOOPS.loose.reach;
+        } else if (canPickOff(now)) {
           ends = ends * 6 + turn(this.bodies[to]!.facing);
-          this.pull(now, 1, this.inHands(to, 'steal', 2, 0), near * smooth((reach * 1.25 - Math.hypot(at.x - flight.to.x, at.y - flight.to.y)) / (reach * 0.5)));
+          this.pull(now, 1, this.inHands(to, 'steal', 0, 0), near);
+        } else if (flight.lob) {
+          // A broken-up lob starts its loose path at chest height. The
+          // nominal flight would end at the rim, a full 30 px above it.
+          this.ball.height -= (HOOPS.court.rimHeight - HOOPS.ball.catchLift) * LIFT_PX * u;
         }
       }
     } else if (flight.kind === 'shot') {

@@ -27,6 +27,8 @@ export interface HooperPicture {
   ball: boolean;
   /** Eyes shut for a moment. */
   blink?: boolean;
+  /** Low strip, open-hand deflection or two-hand take. */
+  swipe?: 'strip' | 'tip' | 'pick' | undefined;
 }
 
 /**
@@ -54,10 +56,11 @@ export function reel(anim: HoopsAnim, frame: number): number {
 }
 
 /** The actions that never have the ball in them. */
-const EMPTY: ReadonlySet<HoopsAnim> = new Set(['idle', 'defend', 'run', 'contest', 'steal', 'celebrate', 'dunkHang', 'cower', 'floored', 'swagger', 'spent', 'trudge', 'lane', 'seat']);
+const EMPTY: ReadonlySet<HoopsAnim> = new Set(['idle', 'defend', 'run', 'contest', 'celebrate', 'dunkHang', 'cower', 'floored', 'swagger', 'spent', 'trudge', 'lane', 'seat']);
 
 /** Is the ball drawn in his hands in this frame? */
 export function holding(p: HooperPicture): boolean {
+  if (p.anim === 'steal') return p.ball && (p.swipe === 'pick' || p.swipe === 'strip');
   if (!p.ball || EMPTY.has(p.anim)) return false;
   const f = reel(p.anim, p.frame);
   return f < (RELEASED[p.anim] ?? Infinity) && f >= (GATHERED[p.anim] ?? 0);
