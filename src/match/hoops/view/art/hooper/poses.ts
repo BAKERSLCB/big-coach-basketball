@@ -315,7 +315,8 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
             ? { dip: 21, lean: 14, tilt: 8, head: 7, near: [-27, 4, 28], far: [34, 0, 0], ball: [2, 36], spin: 1.5, nearArm: { ...nearBall, grip: [-16, -4] }, farArm: { ...farBall, grip: [13, -8] } }
             : { dip: 12, lean: 4, near: [-24, 0, 0], far: [27, 0, 0], ball: [v(10, 20, 23), 17], nearArm: nearBall, farArm: farBall },
           { dip: 13, lean: 6, near: [-22, 0, 0], far: [24, 0, 0], ball: [v(8, 23, 27), 22], nearArm: nearBall, farArm: farBall },
-          { dip: 5, lean: 10, near: [-18, 9, 28], far: [22, 0, 0], ball: [v(16, 26, 28), 25], nearArm: nearBall, farArm: farBall },
+          // Bring it to the centre before taking the first bounce in either hand.
+          { dip: 5, lean: 7, near: [-18, 9, 28], far: [22, 0, 0], ball: [v(6, 3, 1), 29], nearArm: nearBall, farArm: farBall },
         ];
       }
       return [

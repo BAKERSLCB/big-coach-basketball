@@ -116,7 +116,21 @@ it('shows a one-tick deflection even when stepping, and never steals on a reach 
   expect(stage.bodies[0]!.picture).toMatchObject({ swipe: 'tip', frame: 2, ball: false });
 });
 
-it.each([[14, 9632], [7, 8344], [7, 475], [1, 5838]])('follows the live dribble through a strip and turn, seed %i tick %i', (seed, tick) => {
+it('centres the ball so either hand can take the first bounce after a takeaway', () => {
+  const stage = new Stage(game(7).snapshot());
+  const { hooper, picture } = stage.bodies[0]!;
+  for (const view of ['front', 'side', 'back'] as const) {
+    for (const swipe of ['strip', 'pick'] as const) {
+      for (const left of [false, true]) {
+        const held = { ...picture, anim: 'steal' as const, view, swipe, left, frame: 5, ball: true };
+        const at = hooperAnchors(hooper.look, held).ball;
+        expect(Math.abs(at.x * HOOPER_SCALE)).toBeLessThan(3.5);
+      }
+    }
+  }
+});
+
+it.each([[14, 9632], [7, 8344], [7, 475], [1, 5838], [17, 277]])('follows the live dribble through a strip and turn, seed %i tick %i', (seed, tick) => {
   const sim = game(seed);
   let prev = sim.snapshot();
   const stage = new Stage(prev);
