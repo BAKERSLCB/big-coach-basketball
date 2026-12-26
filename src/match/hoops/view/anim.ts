@@ -586,6 +586,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     const step = Math.floor(since(t, r.start) / (spent ? 0.1 : 0.075));
     if (step >= 0 && step < 3) {
       out.recovery = step;
+      out.moving = r.speed > ANIM.slideFrom;
       return set(out, 'defend', step, 0, step < 2 ? false : null);
     }
     if (step >= 3 && step < 6 && r.speed > ANIM.runSpeed) {

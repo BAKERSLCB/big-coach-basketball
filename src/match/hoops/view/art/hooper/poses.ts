@@ -605,7 +605,13 @@ function recover(a: ChibiLook, view: View, step: number): Pose {
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const f = reel(p.anim, p.frame);
-  if (p.recovery !== undefined && p.anim === 'defend') return recover(a, p.view, p.recovery);
+  if (p.recovery !== undefined && p.anim === 'defend') {
+    const turn = recover(a, p.view, p.recovery);
+    if (!p.slide || !p.moving) return turn;
+    // The trailing shoe still has to grip the floor while the shoulders turn.
+    const feet = shuffle(a, p.view, f, p.slide);
+    return { ...turn, hip: feet.hip, near: feet.near, far: feet.far };
+  }
   const base = basePose(a, p, f);
   if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
     const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;

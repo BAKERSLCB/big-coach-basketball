@@ -193,12 +193,13 @@ export class Stage {
     this.show = null;
     this.settle(jumped);
     // Play picks up from the snapshot before the one a seek or a step stopped on: a tick back is a jump to the bench.
+    const step = jumped && dt === 0 && this.lastTick >= 0 && this.ctx.snap.tick === this.lastTick + 1;
     const again = jumped || this.ctx.snap.tick < this.lastTick;
     this.lastTick = this.ctx.snap.tick;
     this.changeOver(again);
     const { mood, beat } = crowdMood(this.ctx.snap, this.moments, this.ctx.time);
     this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, mood, beat, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
-    for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped);
+    for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped, step);
     this.placeBall(prev, cur, alpha, dt, jumped);
   }
 
@@ -253,7 +254,7 @@ export class Stage {
     return left > 0;
   }
 
-  private body(i: number, prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean): void {
+  private body(i: number, prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean, step: boolean): void {
     const { pick, ctx, vec } = this;
     const b = this.bodies[i]!;
     const now = ctx.snap;
@@ -284,6 +285,9 @@ export class Stage {
       b.motion.moving = false;
       b.motion.floored = NaN;
     }
+    // A paused single step travels a tick even though no wall time has elapsed.
+    // Carry that distance into the first chase strides without advancing the ball.
+    if (step && now.recovery?.defender === i) b.motion.cycle += TICK_S * now.recovery.speed / ANIM.strideM;
     pickAnim(i, b.motion, ctx, pick);
     // A dribble starts in the hand (after a jump there is no telling when it started).
     if (!jumped && pick.anim === 'dribble' && b.picture.anim !== 'dribble') {
@@ -318,9 +322,10 @@ export class Stage {
     b.ground = this.pt.y;
     const previous = f.slide;
     f.slide = undefined;
-    if (f.anim === 'defend' && f.recovery === undefined && now.players[i]!.job !== 'box-out') {
+    if (f.anim === 'defend' && now.players[i]!.job !== 'box-out') {
       const tired = now.men[man]!.legs < ANIM.tired;
-      f.slide = guardSlide(p.at.x - q.at.x, p.at.y - q.at.y, f.left, tired, f.moving);
+      const direction = !span && step ? worldToCourt(b.x - wasX, b.ground - wasGround, vec) : null;
+      f.slide = guardSlide(direction ? direction.x : p.at.x - q.at.x, direction ? direction.y : p.at.y - q.at.y, f.left, tired, f.moving);
       if (f.moving) {
         // Count the distance actually drawn, including single steps with dt=0.
         // Enter the stance, substitute or seek on a planted pair of shoes.
