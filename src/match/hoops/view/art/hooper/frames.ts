@@ -22,7 +22,8 @@ export function hooperTag(h: Hooper): string {
 export function pictureKey(p: HooperPicture): string {
   const loose = p.anim === 'dribble' || p.anim === 'defend';
   const recovery = p.recovery === undefined ? '' : 'r' + p.recovery;
-  return `${recovery}${p.anim}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}`;
+  const slide = p.anim === 'defend' && p.slide ? `/${p.slide.dx},${p.slide.dy}${p.slide.tired ? 't' : ''}` : '';
+  return `${recovery}${p.anim}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}${slide}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */

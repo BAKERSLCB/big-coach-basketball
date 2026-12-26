@@ -33,6 +33,8 @@ export const ANIM = {
   slideFrom: 0.4,
   slideTo: 2.4,
   slideM: 1.5,
+  /** A lead step and a catch-up step in open play. A box-out keeps the longer cycle above. */
+  shuffleM: 0.6,
   /** Frames a second of the loops: breathing, hands working in a stance, celebrating. */
   breathe: 2.6,
   stance: 7,
@@ -236,6 +238,8 @@ export interface AnimContext {
 export interface Motion {
   /** Metres a second. */
   speed: number;
+  /** Before smoothing. Tired defenders can only rest their hands once travel actually stops. */
+  travelSpeed?: number;
   /** Strides (or dribbles, or slides) so far: the fraction picks the frame. */
   cycle: number;
   /** Seconds he has been gathering a shot, or -1 when he isn't. */
@@ -591,7 +595,10 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   }
   if (guarding ? motion.speed > ANIM.slideTo : faster(ANIM.runSpeed)) return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, null);
   if (guarding) {
-    out.moving = faster(ANIM.slideFrom);
+    const travel = motion.travelSpeed ?? motion.speed;
+    const tiredGuard = spent && p.job !== 'box-out';
+    if (tiredGuard && !travel) return set(out, 'spent', beat('spent', ANIM.breathe), 0, false);
+    out.moving = tiredGuard || faster(ANIM.slideFrom);
     return set(out, 'defend', out.moving ? cycleFrame('defend', motion.cycle) : beat('defend', ANIM.stance), 0, false);
   }
   return set(out, spent ? 'spent' : 'idle', beat('idle', ANIM.breathe), 0, null);
