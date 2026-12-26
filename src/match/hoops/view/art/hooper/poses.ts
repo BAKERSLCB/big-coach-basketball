@@ -566,7 +566,9 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const base = basePose(a, p, f);
   if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
     const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
-    return blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.16);
+    // Keep the full running stride under the shoulder turn, including both foot plants.
+    const chase = blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.19);
+    return { ...chase, hip: stride.hip, near: stride.near, far: stride.far };
   }
   if (!a.motion) return base;
   if (p.anim === 'run') return stridePose(base, a.motion.stride, p.view, f);

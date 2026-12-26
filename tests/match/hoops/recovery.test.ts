@@ -33,6 +33,24 @@ describe('caught on the wrong foot', () => {
           const { recovery, ...plain } = body.picture;
           expect(pictureKey(body.picture)).not.toBe(pictureKey(plain));
           expect(hooperPose(body.hooper.look, body.picture)).not.toEqual(hooperPose(body.hooper.look, plain));
+          // At a quarter second the fresh player is sprinting. On tired legs
+          // he is still turning. Neither steals the ball or changes the outcome.
+          const r = { ...s.recovery, start: s.tick - 5, speed: 3 };
+          const man = s.players[r.defender]!.man;
+          for (const legs of [95, 45]) {
+            const frame = { ...s, recovery: r, men: s.men.map((m, j) => j === man ? { ...m, legs } : m) };
+            stage.update(frame, frame, 1, 0, true);
+            expect(body.picture.anim).toBe(legs === 95 ? 'run' : 'defend');
+            expect(body.picture.recovery).toBe(legs === 95 ? 3 : 2);
+            if (legs === 95) {
+              const { recovery, ...running } = body.picture;
+              const pose = hooperPose(body.hooper.look, body.picture);
+              const ordinary = hooperPose(body.hooper.look, running);
+              expect(pose.near).toEqual(ordinary.near);
+              expect(pose.far).toEqual(ordinary.far);
+              expect(pose.nearArm).not.toEqual(ordinary.nearArm);
+            }
+          }
           stage.update(prev, prev, 1, 0, true);
           expect(chasing()).toHaveLength(0);
         }

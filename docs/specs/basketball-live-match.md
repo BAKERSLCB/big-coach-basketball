@@ -1007,3 +1007,18 @@ Both runs keep the twelve court beats and the original planted shoes. Only the f
 height and pitch. The six-beat chase drill shows the same posture, arm swing and heel recovery,
 with both styles landing together. The standard run, launch, tired run and dribble stay as drawn.
 Compare the three run rows at frames 0, 2 and 5, then play the loop at normal speed.
+
+### Staying in front and getting beaten (#219, #232, 27 December 2026)
+
+Leon asked for individual lateral footwork and desperate recoveries. In open play the
+lead shoe opens into the direction of travel and the other closes the gap. Glide guards
+spread both arms. Drive guards sit lower and alternate a high and low hand with direction.
+Tired guards carry their hands lower and sink into each step. They can rest when stopped.
+
+Only a revealed blow-by lets the assigned defender lose his balance. The picture reads
+the same marking assignment as the drive, including a switch. One player throws his
+hands higher, another catches his weight on a wider base. He plants, turns and leans into
+his own running stride if moving. Low legs delay the upper-body recovery. His shoes still
+cover the same ground. A pass or shot ends this immediately so help and contests have
+priority. The marker, reveal tick and speed are view data only. A contained drive or a
+crossover alone earns no stumble. No extra miss, contact, steal or fall is inferred.
