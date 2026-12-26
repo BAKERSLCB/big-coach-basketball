@@ -16,6 +16,8 @@ export type View = 'front' | 'side' | 'back';
 export const VIEWS: readonly View[] = ['front', 'side', 'back'];
 
 export interface HooperPicture {
+  /** Plant, turn and first strides of a recovery following a real blow-by. */
+  recovery?: number | undefined;
   anim: HoopsAnim;
   frame: number;
   view: View;

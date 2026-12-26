@@ -209,6 +209,8 @@ export interface HoopsSnapshot {
   tick: number;
   events: HoopsEvent[];
   players: HoopsPlayerView[];
+  /** Only during a revealed blow-by. The driver’s actual marker, including after a switch. */
+  recovery?: { defender: number; start: number; speed: number };
   /** All twenty, by id. */
   men: ManView[];
   /** Changes on their way: the place on the floor, who is coming on (a `ManView`'s id) and where at the table the two meet. */

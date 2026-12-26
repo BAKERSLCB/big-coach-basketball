@@ -297,6 +297,7 @@ export class Stage {
     b.airborne = airborne;
     const f = b.picture;
     f.anim = pick.anim;
+    f.recovery = pick.recovery;
     f.frame = pick.frame;
     f.view = pick.view ?? b.facing.view;
     f.left = b.facing.left;

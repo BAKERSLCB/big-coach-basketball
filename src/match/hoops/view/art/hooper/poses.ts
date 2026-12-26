@@ -530,10 +530,44 @@ function dribble(a: ChibiLook, view: View, beat: number, moving: boolean): Pose 
   return { ...base, ball, spin: 0.4 + down * 1.4, ...(side ? { nearArm: hand } : { farArm: hand }) };
 }
 
+/** His weight is still going the wrong way. Catch it on the wide foot, whip
+ * the shoulders round, then throw the arms back into the player's own stride. */
+function recover(a: ChibiLook, view: View, step: number): Pose {
+  const power = a.motion?.action === 'power';
+  const quick = a.motion?.action === 'spark';
+  const spring = a.motion?.action === 'spring';
+  const width = power ? 6 : quick ? -3 : 0;
+  const plant = step === 1;
+  const turn = step === 2;
+  const reach = spring ? 13 : quick ? 7 : 0;
+  const side = view === 'side';
+  return solve(a, view, {
+    shift: turn ? 3 : plant ? -4 : -7,
+    dip: (plant ? 19 : turn ? 13 : 7) + (power ? 3 : 0),
+    lean: turn ? (side ? 20 : 12) : plant ? 5 : -5,
+    tilt: turn ? 7 : plant ? 1 : -8, head: turn ? 8 : plant ? 0 : -9,
+    near: [turn ? -31 : plant ? -30 - width : -27 - width, turn ? 4 : 0, turn ? 22 : 0],
+    far: [turn ? 15 : plant ? 32 + width : 20 + width, plant ? 0 : 6, turn ? -14 : 0],
+    nearArm: {
+      to: turn ? [-34, 13] : plant ? [-29, 18] : [-31, -6 - reach],
+      hand: 'open', bend: [-1, 1], layer: view === 'back' ? 'over' : 'top',
+    },
+    farArm: {
+      to: turn ? [side ? 31 : 23, quick ? -14 : -3] : plant ? [29, 9] : [28, -13 - reach],
+      hand: turn ? 'fist' : 'open', bend: [0.3, 1], layer: 'over',
+    },
+  });
+}
+
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const f = reel(p.anim, p.frame);
+  if (p.recovery !== undefined && p.anim === 'defend') return recover(a, p.view, p.recovery);
   const base = basePose(a, p, f);
+  if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
+    const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
+    return blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.16);
+  }
   if (!a.motion) return base;
   if (p.anim === 'run') return stridePose(base, a.motion.stride, p.view, f);
   // A protected bounce or change of hand has its own authored path.

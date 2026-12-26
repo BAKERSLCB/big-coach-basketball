@@ -198,6 +198,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
 }
 
 export interface AnimPick {
+  recovery?: number | undefined;
   anim: HoopsAnim;
   frame: number;
   /** Metres off the floor (a jump). */
@@ -365,6 +366,7 @@ export function shotShown(s: HoopsSnapshot, time: number): number {
  * are the painter's own reels (art/hooper/picture.ts).
  */
 export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPick {
+  out.recovery = undefined;
   out.moving = false;
   out.toRim = out.slam = out.yaw = out.roll = 0;
   out.view = null;
@@ -573,6 +575,20 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
 
   const live = !s.exhibition && (s.phase === 'half-court' || s.phase === 'shot' || s.phase === 'bring-up' || s.phase === 'fast-break');
   const guarding = (live && p.side !== s.offence && !freeThrow(s)) || p.job === 'box-out';
+  // Wrong-footed, plant, then open up into pursuit. End immediately on a pass,
+  // gather or new assignment. A tired defender takes longer to turn, never to travel.
+  const r = s.recovery;
+  if (r?.defender === i && guarding && p.job === 'guard' && s.phase === 'half-court' && b.kind === 'held') {
+    const step = Math.floor(since(t, r.start) / (spent ? 0.1 : 0.075));
+    if (step >= 0 && step < 3) {
+      out.recovery = step;
+      return set(out, 'defend', step, 0, step < 2 ? false : null);
+    }
+    if (step >= 3 && step < 6 && r.speed > ANIM.runSpeed) {
+      out.recovery = step;
+      return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle));
+    }
+  }
   if (guarding ? motion.speed > ANIM.slideTo : faster(ANIM.runSpeed)) return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, null);
   if (guarding) {
     out.moving = faster(ANIM.slideFrom);

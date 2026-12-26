@@ -2,13 +2,13 @@
 // one tick runs the clocks, steps the current phase (phases/) and moves every body, and
 // the snapshot is a plain-data copy. Deterministic: every roll comes from the one Rng made from the seed.
 import { TICK_S, type MatchSim } from '../core/engine';
-import type { Vec } from '../core/vec';
+import { len, type Vec } from '../core/vec';
 import { makeRng } from '../../utils/rng';
 import { attackDir, type Side } from './court';
 import { makeClocks, runClocks } from './clock';
 import { ballPlace } from './ball';
 import { moveBodies } from './positions';
-import { makeMen, makePlayers, type HoopsState, type Man } from './state';
+import { makeMen, makePlayers, markOf, type HoopsState, type Man } from './state';
 import { stepFatigue } from './fatigue';
 import { drawInjuries, stepInjuries, stopsForHurt } from './injuries';
 import { makeCall, makeCalls, stepCalls, type CallInput } from './calls';
@@ -179,6 +179,9 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   snapshot(): HoopsSnapshot {
     const st = this.state;
     const place = ballPlace(st.ball, st.tick, (id) => st.players[id]!.body);
+    const drive = st.phase.kind === 'half-court' && st.phase.drive;
+    const beaten = drive && st.tick >= drive.revealAt && drive.outcome === 'blow-by' && st.ball.kind === 'held'
+      ? markOf(st, st.players[st.ball.by]!) : null;
     return {
       tick: st.tick,
       events: st.events.map((e) => (e.at ? { ...e, at: { ...e.at } } : { ...e })),
@@ -198,6 +201,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       men: st.men.map((m) => this.manView(m)),
       changes: st.subs.map((c) => ({ player: c.player, on: c.on, at: { ...c.at } })),
       ball: structuredClone(st.ball),
+      ...(beaten && drive && { recovery: { defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel) } }),
       ballAt: place.at,
       ballLift: place.lift,
       score: { ...st.score },
