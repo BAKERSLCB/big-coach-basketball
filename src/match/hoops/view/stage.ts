@@ -288,6 +288,12 @@ export class Stage {
     // In the air he is turned the way he took off.
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
+      // A short seal can start in a facing dead band. Anchor it to the same
+      // end on a seek as in play, independent of which way he arrived.
+      if (pick.seal) {
+        b.facing.view = 'front';
+        b.facing.left = now.dir < 0;
+      }
       headingToScreen(vec.x, vec.y, vec);
       faceToward(vec.x, vec.y, b.facing);
     }
@@ -301,6 +307,7 @@ export class Stage {
     f.moving = pick.moving;
     f.ball = pick.ball;
     f.blink = pick.blink;
+    f.seal = pick.seal;
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away];
     b.x = this.pt.x;

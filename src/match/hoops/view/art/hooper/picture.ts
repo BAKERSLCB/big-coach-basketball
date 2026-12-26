@@ -27,6 +27,8 @@ export interface HooperPicture {
   ball: boolean;
   /** Eyes shut for a moment. */
   blink?: boolean;
+  /** A defender holding inside position, then turning for the miss. */
+  seal?: 'set' | 'brace' | 'turn' | undefined;
 }
 
 /**

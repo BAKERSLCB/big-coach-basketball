@@ -17,7 +17,7 @@ const neutral = motionFor();
 type Motion = typeof neutral;
 
 /** A row of the sheet: an action, with feet still or moving. */
-const ROWS: readonly { name: string; anim: HoopsAnim; moving: boolean; form?: Hooper['look']['shotForm']; motion?: Partial<Motion> }[] = [
+const ROWS: readonly { name: string; anim: HoopsAnim; moving: boolean; boxOut?: boolean; form?: Hooper['look']['shotForm']; motion?: Partial<Motion> }[] = [
   { name: 'idle', anim: 'idle', moving: false },
   ...(['standard', 'glide', 'drive'] as const).map(stride => ({
     name: 'run · ' + stride, anim: 'run' as const, moving: true, motion: { stride },
@@ -37,6 +37,9 @@ const ROWS: readonly { name: string; anim: HoopsAnim; moving: boolean; form?: Ho
   { name: 'rebound · power', anim: 'rebound', moving: false, motion: { action: 'power' } },
   { name: 'defend', anim: 'defend', moving: false },
   { name: 'defend, sliding', anim: 'defend', moving: true },
+  ...(['standard', 'power', 'spring'] as const).map(action => ({
+    name: 'box out · ' + action, anim: 'defend' as const, moving: false, boxOut: true, motion: { action },
+  })),
   { name: 'contest · standard', anim: 'contest', moving: false, motion: {} },
   { name: 'contest · spring', anim: 'contest', moving: false, motion: { action: 'spring' } },
   { name: 'steal', anim: 'steal', moving: false },
@@ -117,7 +120,8 @@ function paintSheet(): void {
     const { hooper } = cast[player]!;
     const model = row.motion ? { ...hooper, look: { ...hooper.look, motion: { ...neutral, ...row.motion } } }
       : row.form ? { ...hooper, look: { ...hooper.look, shotForm: row.form } } : hooper;
-    COLUMNS.forEach(({ view, left }, c) => draw(ctx, model, { anim: row.anim, frame: f, view, left, moving: row.moving, ball: true }, x0 + c * FRAME_W, y0));
+    const seal = row.boxOut ? (f < 2 ? 'set' : f < 6 ? 'brace' : 'turn') : undefined;
+    COLUMNS.forEach(({ view, left }, c) => draw(ctx, model, { anim: row.anim, frame: f, seal, view, left, moving: row.moving, ball: true }, x0 + c * FRAME_W, y0));
     ctx.fillStyle = INK;
     ctx.fillText(`${row.name}  ${f + 1}/${n}`, x0 + 4, y0 + FRAME_H + 9);
   });

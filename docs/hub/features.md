@@ -62,6 +62,10 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Boxing out.** Watch a defender get between the basket and a nearby opponent,
+  sit low with feet wide and turn for the miss. Power players brace deeper and
+  spring players open up higher ([#220](https://github.com/ch-leon/big-coach-basketball/issues/220)).
+
 - **Two hands on the rebound.** Watch the winner take a miss above the head, pull it in
   beside the cheek and land wide with the ball tucked in. Power rebounders sit deeper
   to protect it ([#220](https://github.com/ch-leon/big-coach-basketball/issues/220),

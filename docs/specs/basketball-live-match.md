@@ -1016,3 +1016,22 @@ at each elapsed tick of the fall. The view checks the same early reach window at
 speed. Getting close only after that window means chasing the loose ball on the floor. Compare
 Red v Blue seed 7, ticks 1683–1689, with the recovery at 1690. The distances are transient view
 data and do not feed the contest, the recorded rebound or the career save.
+
+### Defensive box-outs (#220, 27 December 2026)
+
+A defender on a box-out job backs up to the assigned opponent only when that opponent
+is crashing or chasing within 1.25 m. The defender must be within the short zone, with
+the basket within 60° of the direction away from the opponent. The snapshot includes
+the current matchup after switches and the defender’s speed for replay. Runners keep
+running. At sliding speed the feet shuffle, and at rest both shoes stay planted.
+
+The defender sets wide for the first 0.25 s of the shot, braces low and opens to the
+ball 0.15 s after it comes off the rim. Power players sit wider and lower. Spring
+players come up higher on the turn. The pose ends by the two-handed catch window
+and never moves either player, awards possession or delays the winner’s jump.
+A block has its own recovery.
+
+Watch Red #31 in Red v Blue seed 7 at ticks 555, 557 and 567, then the loose ball
+pickup at 584. At the other end Blue #24 sets at 2577, braces at 2580 and turns
+at 2593. Red #18 shows the power variation at 6429. Compare all three box-out rows
+in the art viewer at frame indices 0, 3 and 6.
