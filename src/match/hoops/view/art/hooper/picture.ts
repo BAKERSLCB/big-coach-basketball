@@ -29,6 +29,8 @@ export interface HooperPicture {
   blink?: boolean;
   /** Low strip, open-hand deflection or two-hand take. */
   swipe?: 'strip' | 'tip' | 'pick' | undefined;
+  /** Strip contact from the feet in drawing texels, before the hands come back in. */
+  contact?: { x: number; up: number } | undefined;
 }
 
 /**

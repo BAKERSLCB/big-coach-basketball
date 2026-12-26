@@ -4,10 +4,11 @@ import { labSides } from '../../../src/match/hoops/sheets';
 import { HoopsSim } from '../../../src/match/hoops/sim';
 import type { HoopsSnapshot } from '../../../src/match/hoops/snapshot';
 import { readMoments } from '../../../src/match/hoops/view/anim';
+import { hooperAnchors } from '../../../src/match/hoops/view/art/hooper/body';
 import { pictureKey } from '../../../src/match/hoops/view/art/hooper/frames';
 import { holding } from '../../../src/match/hoops/view/art/hooper/picture';
 import { courtToWorld } from '../../../src/match/hoops/view/layout';
-import { Stage } from '../../../src/match/hoops/view/stage';
+import { HOOPER_SCALE, Stage } from '../../../src/match/hoops/view/stage';
 
 const sides = labSides('red', 'blue');
 const game = (seed: number) => new HoopsSim(sides.home, sides.away, seed);
@@ -114,3 +115,38 @@ it('shows a one-tick deflection even when stepping, and never steals on a reach 
   stage.update(s, s, 1, 0, true);
   expect(stage.bodies[0]!.picture).toMatchObject({ swipe: 'tip', frame: 2, ball: false });
 });
+
+it.each([[14, 9632], [7, 8344], [7, 475], [1, 5838]])('follows the live dribble through a strip and turn, seed %i tick %i', (seed, tick) => {
+  const sim = game(seed);
+  let prev = sim.snapshot();
+  const stage = new Stage(prev);
+  const history = [...prev.events];
+  let x = 0, y = 0;
+  // The last bounce depends on the whole run into contact, including the
+  // dribble cycle. Starting on the previous tick hides the farthest reaches.
+  while (prev.tick <= tick + 10) {
+    sim.step();
+    const cur = sim.snapshot();
+    history.push(...cur.events);
+    readMoments(history, cur.tick, stage.moments, cur.men);
+    for (let k = 0; k < perTick; k++) {
+      stage.update(prev, cur, k / perTick, 1 / 60, prev.tick === 0 && k === 0);
+      const ball = stage.ball;
+      const height = ball.ground - ball.height;
+      if (prev.tick === tick - 1 && k === perTick - 1) {
+        const thief = stage.bodies[stage.moments.stealPlayer]!;
+        expect(ball.by).toBe(stage.moments.strippedFrom);
+        const hand = hooperAnchors(thief.hooper.look, thief.picture).farHand;
+        expect(Math.hypot(thief.x + hand.x * HOOPER_SCALE - ball.x, thief.ground - thief.up + hand.y * HOOPER_SCALE - height)).toBeLessThan(14);
+      }
+      if (prev.tick >= tick) {
+        // At 5838 he goes straight into a jump shot, releasing before the window ends.
+        expect(ball.by).toBe(prev.ball.kind === 'shot' ? -1 : stage.moments.stealPlayer);
+        expect(Math.hypot(ball.x - x, height - y), `tick ${prev.tick} frame ${k}`).toBeLessThan(14);
+      }
+      x = ball.x;
+      y = height;
+    }
+    prev = cur;
+  }
+}, 60_000);

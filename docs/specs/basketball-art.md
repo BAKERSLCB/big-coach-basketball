@@ -121,7 +121,8 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   hands, arriving on the sim's tick. Where its path is cut (tipped, off the rim, a man
   turning under it) the gap closes over a few frames instead of jumping. A shot leaves over the head at the top of the jump.
 - **Steals and tips (#219, #154).** A strip pairs a turnover with a steal on the same
-  tick. The defender swipes low and draws the ball in. A clean interception arrives
+  tick. The defender reaches for the last visible bounce and draws the ball in
+  before turning up court. A clean interception arrives
   between both hands. On a deflection or a pass beyond reach, the hand stays open
   and the ball takes the loose path until the actual recovery. A broken-up lob comes
   down to chest height at the tip. A reach foul or an unrecorded miss gets no steal.

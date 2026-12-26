@@ -195,6 +195,19 @@ export class Stage {
     this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, mood, beat, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
     for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped);
     this.placeBall(prev, cur, alpha, dt, jumped);
+    const m = this.moments;
+    if (m.strippedFrom >= 0 && m.stealPlayer >= 0 && this.ball.by === m.strippedFrom && this.ctx.snap.tick + 1 === m.stealTick) {
+      // Aim at the dribble as actually drawn, including the bottom of the
+      // bounce. Keep just three distances and three heights in the frame store.
+      const thief = this.bodies[m.stealPlayer]!;
+      const dx = this.ball.x - thief.x;
+      const up = thief.ground - (this.ball.ground - this.ball.height);
+      const reach = Math.abs(dx) < 7 ? 3 : Math.abs(dx) < 15 ? 11 : 18;
+      const lift = up < 9 ? 7 : up < 15 ? 12 : 18;
+      // Four drawing texels to a world pixel. Keep the sign for the turn.
+      thief.picture.left = dx < 0;
+      thief.picture.contact = { x: (dx < 0 ? -reach : reach) * 4, up: lift * 4 };
+    }
   }
 
   /** Who a dunk is over is settled as it goes up: whoever else comes near while he hangs there, it is still that man. */
@@ -305,6 +318,10 @@ export class Stage {
     f.ball = pick.ball;
     f.blink = pick.blink;
     f.swipe = pick.swipe;
+    // Hold the contact side through the first pull, then turn with the ball
+    // already tucked in. A seek has no prior dribble to reach back to.
+    if (jumped || f.swipe !== 'strip' || f.frame >= 2) f.contact = undefined;
+    else if (f.contact) f.left = f.contact.x < 0;
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away];
     b.x = this.pt.x;
