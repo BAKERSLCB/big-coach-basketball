@@ -250,13 +250,16 @@ export function basketball(b: PixelBuffer, at: P, spin: number): void {
       const w = Math.sqrt(Math.max(0, 1 - u * u - v * v));
       const lit = -u * 0.45 - v * 0.62 + w * 0.64;
       const tone = lit > 0.93 ? 4 : lit > 0.6 ? 3 : lit > 0.12 ? 2 : lit > -0.3 ? 1 : 0;
+      // A narrow strip of reflected light just inside the ink. The dark contour
+      // reads on a pale court, the lit leather on a dark shirt, even without spin.
+      const leather = d > BALL_R - 1.8 ? LEATHER[lit > 0.6 ? 4 : 3] : LEATHER[tone];
       // Into the ball's own frame: the axle's lean, then the turn about it.
       const x1 = u * cl - v * sl;
       const y1 = u * sl + v * cl;
       const x2 = x1 * cs + w * ss;
       const z2 = -x1 * ss + w * cs;
       const seam = Math.abs(y1) < 0.075 || Math.abs(x2) < 0.075 || Math.abs(Math.abs(z2) - 0.62 - 0.3 * y1 * y1) < 0.062;
-      b.set(cx + x, cy + y, seam ? SEAM : LEATHER[tone]!);
+      b.set(cx + x, cy + y, seam ? SEAM : leather);
     }
   }
 }
