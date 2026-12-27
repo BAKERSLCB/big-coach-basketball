@@ -192,6 +192,8 @@ export class HoopsScene extends Phaser.Scene {
   private lastTick = -1;
   /** The court knobs and colours the arena and hoops on file were painted to. */
   private courtKey = '';
+  /** Another scene sharing the game's textures can repaint our floor and signs. */
+  private floorTexture?: Phaser.Textures.Texture;
   private crowdShown = '';
   /** The device asks for less motion: the stands stand and sit without jumping, and pop-ups stay where they come up. */
   private calm = false;
@@ -288,7 +290,7 @@ export class HoopsScene extends Phaser.Scene {
   private dropStaleCourt(): void {
     // A change of gate can change which real supporter holds a sign.
     const key = JSON.stringify([HOOPS.court, KIT_BASE, this.venue]);
-    if (key === this.courtKey) return;
+    if (key === this.courtKey && this.textures.exists(ARENA_TEX) && this.textures.get(ARENA_TEX) === this.floorTexture) return;
     this.courtKey = key;
     for (const k of this.textures.getTextureKeys()) if (k === ARENA_TEX || k.startsWith(COURTSIDE_TEX) || k.startsWith(HOOP_TEX) || k === CROWD_TEX.front || k === CROWD_TEX.back) this.textures.remove(k);
   }
@@ -297,7 +299,8 @@ export class HoopsScene extends Phaser.Scene {
   private makeArena(): void {
     const map = arenaMap();
     if (!this.textures.exists(ARENA_TEX)) toTexture(this, ARENA_TEX, paintArena(this.venue).buf);
-    this.add.image(map.x, map.y, ARENA_TEX).setOrigin(0, 0).setDepth(DEPTH.arena);
+    const floor = this.add.image(map.x, map.y, ARENA_TEX).setOrigin(0, 0).setDepth(DEPTH.arena);
+    this.floorTexture = floor.texture;
   }
 
   /** The crowd in its seats, one blitter a view as the rugby match has it, and the people beyond the near sideline. */

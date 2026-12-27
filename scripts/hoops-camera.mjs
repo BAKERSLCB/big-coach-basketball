@@ -19,6 +19,30 @@ try {
   const page = await browser.newPage({ viewport: { width: 667, height: 375 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   await page.goto(`http://${HOST}:${port}/#hooplab?seed=7&home=red&away=blue&tick=2093`);
   await page.waitForFunction(() => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === 2093);
+  // Match and All-Star use different scenes but the same texture manager.
+  // The Shed has too few fans for signs. Coming back must rebuild both.
+  const signs = await page.evaluate(async () => {
+    const { game, ctrl } = window.__hooplab;
+    const lab = game.scene.getScene('HoopLab');
+    const other = new lab.constructor('OtherCourt');
+    game.scene.add('OtherCourt', other, false);
+    async function swap(from, to, venue) {
+      game.scene.stop(from);
+      game.scene.start(to, { controller: ctrl, venue, onLayout: () => {} });
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return game.scene.getScene(to).reactions.map(r => r.image.texture.key);
+    }
+    const arena = { level: 3, fill: 0.97, neutral: true };
+    const first = await swap('HoopLab', 'OtherCourt', arena);
+    const shed = await swap('OtherCourt', 'HoopLab', { level: 0, fill: 0.06 });
+    const back = await swap('HoopLab', 'OtherCourt', arena);
+    return { first, shed, back };
+  });
+  assert.equal(signs.first.filter(key => key.includes('sign-')).length, 2);
+  assert.equal(signs.shed.some(key => key.includes('sign-')), false);
+  assert.deepEqual(signs.back, signs.first);
+  await page.reload();
+  await page.waitForFunction(() => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === 2093);
   const bounds = await page.evaluate(() => {
     const { game, ctrl } = window.__hooplab;
     const scene = game.scene.getScene('HoopLab');

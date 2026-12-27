@@ -5,7 +5,9 @@ import { TICK_S } from '../../../src/match/core/engine';
 import { labSides } from '../../../src/match/hoops/sheets';
 import { HoopsSim } from '../../../src/match/hoops/sim';
 import type { HoopsEvent, HoopsSnapshot } from '../../../src/match/hoops/snapshot';
-import { ANIM, readMoments } from '../../../src/match/hoops/view/anim';
+import { ThreeShow } from '../../../src/match/hoops/allstar/show';
+import { reactionAt } from '../../../src/match/hoops/view/atmosphere';
+import { ANIM, emptyMoments, readMoments } from '../../../src/match/hoops/view/anim';
 import { HOOPER_SCALE, Stage } from '../../../src/match/hoops/view/stage';
 import { CAST, shirtSide } from '../../../src/art/match/crowd';
 import { arenaSeats, paintArena } from '../../../src/match/hoops/view/art/arena';
@@ -97,6 +99,58 @@ describe('a bench following the play', () => {
     picture(stage, s, [score], 101);
     expect(watching(stage, 'away')).toEqual([]);
     expect(watching(stage, 'home')).toEqual([]);
+  });
+
+  it.each([
+    [83, 9854, 9897, 'basket', null],
+    [155, 11288, 11323, 'big', 'big'],
+  ] as const)('never promotes an earlier Red v Blue basket at the one-minute mark (seed %i)', (seed, make, minute, kind, later) => {
+    const sim = new HoopsSim(sides.home, sides.away, seed);
+    const history: HoopsEvent[] = [];
+    const moments = emptyMoments();
+    while (sim.tick < minute) {
+      sim.step();
+      if (sim.tick < make) continue;
+      const s = sim.snapshot();
+      history.push(...s.events);
+      const r = reactionAt(s, s.tick, history, moments);
+      if (s.tick === make) expect(r?.kind).toBe(kind);
+      if (s.tick === minute) {
+        expect(s.clock.game).toBe(60);
+        expect(r?.kind ?? null).toBe(later);
+      }
+    }
+  });
+
+  it.each([[155, 11288, 11325, 'big'], [400, 11461, 11503, 'level']] as const)(
+    'settles at the actual inbound catch with either a running or stopped clock (seed %i)', (seed, made, catchTick, kind) => {
+      const sim = new HoopsSim(sides.home, sides.away, seed);
+      const history: HoopsEvent[] = [];
+      while (sim.tick < catchTick) {
+        sim.step();
+        if (sim.tick < made) continue;
+        const s = sim.snapshot();
+        history.push(...s.events);
+        const r = reactionAt(s, s.tick, history, emptyMoments());
+        expect(r?.kind ?? null).toBe(s.tick < catchTick ? kind : null);
+      }
+    });
+
+  it('ends the All-Star cheer at the next shot, even on a seek straight to the miss', () => {
+    const { home: crew, away: field } = labSides('red72', 'blue72');
+    const show = new ThreeShow({ field, crew }, { seed: 1, field: field.players.slice(0, 4), ours: 0 }, () => ({ rack: 1, pace: 'quick' }));
+    const history: HoopsEvent[] = [];
+    const reactions = [];
+    while (show.tick < 100) {
+      show.step();
+      const s = show.snapshot();
+      history.push(...s.events);
+      if (![59, 76, 77, 100].includes(s.tick)) continue;
+      const moments = emptyMoments();
+      readMoments(history, s.tick, moments, s.men);
+      reactions.push(reactionAt(s, s.tick, history, moments)?.kind ?? null);
+    }
+    expect(reactions).toEqual(['big', 'big', null, null]);
   });
 
   it('keeps a standalone stage on the last visible moment when the next is already known', () => {

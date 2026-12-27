@@ -36,7 +36,7 @@ export function reactionAt(s: HoopsSnapshot, time: number, history: readonly Hoo
     return { kind: 'win', side, x: hoopOf(side).x, age: 0 };
   }
   // A contest or a standalone stage may have moments but no match log.
-  if (s.exhibition || !history.length) {
+  if (!history.length) {
     const { mood } = crowdMood(s, moments, time);
     if (mood === 'calm') return null;
     const made = (time - moments.makeTick) * TICK_S;
@@ -59,6 +59,11 @@ export function reactionAt(s: HoopsSnapshot, time: number, history: readonly Hoo
       case 'shot':
       case 'turnover':
         return null;
+      case 'inbound':
+        // Stay up through the pass. Let the new handler have the floor
+        // on the catch, including when that touch restarts a stopped clock.
+        if (s.phase !== 'inbound') return null;
+        break;
       case 'quarter-end':
         horn = e.tick;
         break;
@@ -86,8 +91,12 @@ export function reactionAt(s: HoopsSnapshot, time: number, history: readonly Hoo
       }
       case 'make': {
         if (pickup || (horn !== undefined && horn !== e.tick)) return null;
+        if (s.exhibition) return { kind: 'big', side, x: hoopOf(side).x, age };
         const gap = s.score[side] - s.score[otherSide(side)];
-        const last = s.clock.quarter >= s.clock.quarters && s.clock.game <= MOMENT.last;
+        // Use the time at the basket. The clock can keep running for the
+        // inbound and cross into the last minute long after the crowd sat down.
+        const left = s.clock.game + (s.clock.running ? (s.tick - e.tick) * TICK_S : 0);
+        const last = s.clock.quarter >= s.clock.quarters && left <= MOMENT.last + 1e-6;
         const big = e.points === 3 || e.fouled || isDunkMake(e, s) || e.tick === horn;
         const kind = last && gap > 0 && gap <= (e.points ?? 2) ? 'lead'
           : last && gap === 0 ? 'level' : big ? 'big' : 'basket';
