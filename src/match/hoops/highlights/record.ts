@@ -16,7 +16,16 @@ export interface Mark {
   score: Record<Side, number>;
 }
 
+/** When the first trip affected by a live call ended. Only used when
+ * recutting Highlights for a coach. Never added to the match history. */
+interface CallTrip {
+  side: Side;
+  tick: number;
+  until: number;
+}
+
 export interface MatchRecord {
+  callTrips?: readonly CallTrip[];
   events: readonly HoopsEvent[];
   /** One for each tick an event names, in order. A coach's call names the tick it was made on, the one before the step that takes it. */
   marks: readonly Mark[];
@@ -32,17 +41,38 @@ export function recordMatch(factory: SimFactory<HoopsSnapshot>, seed: number): M
   const sim = factory(seed);
   const events: HoopsEvent[] = [];
   const marks: Mark[] = [];
+  const callTrips: CallTrip[] = [];
+  const pending: Partial<Record<Side, { trip: CallTrip; left: number }>> = {};
   let s = sim.snapshot();
   while (!sim.finished) {
     if (sim.tick >= MAX_MATCH_TICKS) throw new Error(`Match did not finish in ${MAX_MATCH_TICKS} ticks (seed ${seed})`);
     sim.step();
     s = sim.snapshot();
     if (!s.events.length) continue;
+    // The sim knows which possession actually counts. A coach can call
+    // while the opponents have the ball, during a shot or at a break.
+    // A timeout or a change of matchup does not spend a live call.
+    for (const side of ['home', 'away'] as const) {
+      const left = s.calls[side]?.active?.trips ?? 0;
+      const p = pending[side];
+      if (p && left < p.left) {
+        p.trip.until = s.tick;
+        delete pending[side];
+      }
+    }
+    for (const e of s.events) {
+      if (e.kind !== 'call' || e.detail === 'matchup') continue;
+      const left = s.calls[e.side]?.active?.trips ?? 0;
+      const trip = { side: e.side, tick: e.tick, until: left ? Infinity : s.tick };
+      callTrips.push(trip);
+      if (left) pending[e.side] = { trip, left };
+    }
     events.push(...s.events);
     for (const { tick } of s.events) {
       if (marks.length && marks[marks.length - 1]!.tick >= tick) continue;
       marks.push({ tick, quarter: s.clock.quarter, game: s.clock.game, score: s.score });
     }
   }
-  return { events, marks, quarters: s.clock.quarters, periods: s.clock.quarter, ticks: s.tick, pos: s.men.map((m) => m.pos) };
+  for (const trip of callTrips) trip.until = Math.min(trip.until, s.tick);
+  return { events, marks, ...(callTrips.length ? { callTrips } : {}), quarters: s.clock.quarters, periods: s.clock.quarter, ticks: s.tick, pos: s.men.map((m) => m.pos) };
 }

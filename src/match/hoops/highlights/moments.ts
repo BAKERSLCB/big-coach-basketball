@@ -326,10 +326,12 @@ export function stopsOf(m: MatchRecord, side: Side): Stop[] {
   return out;
 }
 
-/** The next two changes of possession and the outcome of the second. */
-export function followCall(m: MatchRecord, tick: number): Clip {
+/** Keep the existing two changes of possession, and stay for the result
+ * if the coach's first applicable trip ends later than that. */
+export function followCall(m: MatchRecord, tick: number, side?: Side): Clip {
   const trips = m.events.filter((e) => e.kind === 'possession' && e.tick > tick);
-  const outcome = (trips[1] ?? trips[0])?.tick ?? m.ticks;
+  const called = m.callTrips?.find(t => t.tick === tick && t.side === side);
+  const outcome = Math.max((trips[1] ?? trips[0])?.tick ?? m.ticks, called?.until ?? 0);
   // The next possession can start on the exact tick the shot drops.
   // Give the decision the same follow-through as a selected basket.
   return { from: tick, to: Math.min(m.ticks, outcome + ticks(REEL.after)), why: ['call'] };

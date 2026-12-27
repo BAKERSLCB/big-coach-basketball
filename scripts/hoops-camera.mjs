@@ -192,35 +192,44 @@ try {
     assert.ok(decision.resumed.shown >= 5826 && decision.resumed.playing);
     console.log('Half-time bucket is visible at the decision', speed, decision.held.score);
   }
-  // Keep the result of the second possession after a call in the reel.
-  await page.goto('about:blank');
-  await page.goto(`http://${HOST}:${port}/#hooplab?seed=3&home=red&away=blue&tick=2460`);
-  await page.waitForFunction(() => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === 2460);
-  const lastCall = await page.evaluate(() => {
-    const { game, ctrl } = window.__hooplab;
-    const r = ctrl.runner;
-    const scene = game.scene.getScene('HoopLab');
-    game.loop.sleep();
-    let now = performance.now();
-    const step = () => game.step(now += 1000 / 60, 1000 / 60);
-    step();
-    document.querySelector('[data-watch=highlights]').click();
-    for (let i = 0; i < 300 && r.playing; i++) step();
-    step();
-    const stop = r.tick;
-    document.querySelector('[data-calls]').click();
-    document.querySelector('[data-call=three]').click();
-    let shown = 0;
-    for (let i = 0; i < 2400 && r.playing && r.tick < 3000; i++) {
+  // Let it fly. After a break we may receive first, or wait for the other
+  // side's trip. Watch both makes and the miss through the actual rebound.
+  for (const test of [
+    { seed: 3, start: 2460, stop: 2466, outcome: 2832, score: '10-6', name: 'Ashley' },
+    { seed: 19, start: 8720, stop: 8732, outcome: 9117, score: '26-33', name: 'Molford' },
+    { seed: 18, start: 7960, stop: 7971, outcome: 8417, score: '21-22', name: 'Fenmore' },
+  ]) {
+    await page.goto('about:blank');
+    await page.goto(`http://${HOST}:${port}/#hooplab?seed=${test.seed}&home=red&away=blue&tick=${test.start}`);
+    await page.waitForFunction(tick => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === tick, test.start);
+    const lastCall = await page.evaluate(({ outcome, score, name }) => {
+      const { game, ctrl } = window.__hooplab;
+      const r = ctrl.runner;
+      const scene = game.scene.getScene('HoopLab');
+      game.loop.sleep();
+      let now = performance.now();
+      const step = () => game.step(now += 1000 / 60, 1000 / 60);
       step();
-      const { time } = scene.stage.ctx;
-      if (time < 2832 || time >= 3000) continue;
-      if ([...document.querySelectorAll('.hb-score')].map(el => el.textContent).join('-') === '10-6'
-        && scene.popups.some(p => p.text.visible && p.text.alpha > 0 && p.text.text.includes('Ashley'))) shown++;
-    }
-    return { stop, shown, next: r.tick };
-  });
-  console.log('Let it fly stays for the score', lastCall);
+      document.querySelector('[data-watch=highlights]').click();
+      for (let i = 0; i < 300 && r.playing; i++) step();
+      step();
+      const stop = r.tick;
+      document.querySelector('[data-calls]').click();
+      document.querySelector('[data-call=three]').click();
+      let shown = 0;
+      for (let i = 0; i < 2400 && r.playing && r.tick < outcome + 168; i++) {
+        step();
+        const { time } = scene.stage.ctx;
+        if (time < outcome || time >= outcome + 168) continue;
+        if ([...document.querySelectorAll('.hb-score')].map(el => el.textContent).join('-') === score
+          && scene.popups.some(p => p.text.visible && p.text.alpha > 0 && p.text.text.includes(name))) shown++;
+      }
+      return { stop, shown, next: r.tick };
+    }, test);
+    console.log('Let it fly stays for the result', test.name, lastCall);
+    assert.equal(lastCall.stop, test.stop);
+    assert.ok(lastCall.shown >= 24 && lastCall.next >= test.outcome + 168, JSON.stringify(lastCall));
+  }
 
   // Check the painted bounds, including the tilted shadow and and-one line.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -257,7 +266,6 @@ try {
     return { checked, margin };
   });
   console.log('Captions clear the commentary strip', captions);
-  assert.ok(lastCall.stop === 2466 && lastCall.shown >= 24 && lastCall.next >= 3000, JSON.stringify(lastCall));
   assert.ok(captions.checked > 0 && captions.margin >= -0.5, JSON.stringify(captions));
 } finally {
   await browser?.close();

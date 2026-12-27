@@ -657,11 +657,15 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
 - The scoreboard has a mark by a side's name for each timeout it has left.
 - **Highlights** stop at each quarter break, and once a half when the other side has scored 8 without reply. The button is there between stops
   too. After a call the rest of the match is a new one, so the reel is cut again from there, the call's own trips first.
-  The last change of possession can coincide with a made basket. The clip includes the next
+  Keep the usual two changes of possession. If the other team receives first, stay through
+  the first trip the live call actually affects, on offence or defence. The reel uses the
+  match's own count of trips left, including when the call expires. The clip includes the next
   1.6 seconds of play, or stops at full time, so the result and scorer can be seen. A decision
   shows the score at its actual tick even at ×4. Resuming from there or a paused seek holds
   that picture until the match advances. In Red v Blue choose Let it fly at 2466 on seed 3
-  and watch Ashley make the three at 2832. Seed 53 shows 14–18 at the break at 5826.
+  and watch Ashley make the three at 2832. With Blue receiving first, try the same call at
+  8732 on seed 19 for Molford’s make at 9117, or at 7971 on seed 18 for the miss and
+  Fenmore’s rebound at 8417. Seed 53 shows 14–18 at the break at 5826.
 - In the lab you coach the home side. A Flag code and the address carry its calls, so they open on the same match.
 - **In the club** the Coach's Office sets what both coaches get each half (`OFFICE_CALLS`): 2 calls and 1 timeout without one, then 4, 6 and 8 calls
   and 2 timeouts at levels 1 to 3. The rival's coach always calls for himself. Yours never does, so a match skipped or never watched has only the calls you made.

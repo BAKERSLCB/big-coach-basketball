@@ -109,7 +109,7 @@ export class Watch {
   private cut(from?: number): void {
     this.calledAt = null;
     const m = this.on!.record();
-    this.clips = pickMoments(m, from === undefined ? [] : [followCall(m, from)]);
+    this.clips = pickMoments(m, from === undefined ? [] : [followCall(m, from, this.on!.side)]);
     this.stops = this.on!.side ? stopsOf(m, this.on!.side) : [];
   }
 
