@@ -245,14 +245,25 @@ export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 
   return out;
 }
 
+interface InFrame { x: number; ground: number; up: number }
+
 /** After the pan and any moment zoom, protect the ball actually drawn, even on a cut.
  * The hand or flight can be well away from the snapshot's floor point. */
-export function guardBall(l: HoopsLayout, win: Rect, ball: { x: number; ground: number; height: number }, dunker?: { ground: number; up: number }): void {
+export function guardBall(l: HoopsLayout, win: Rect, ball: { x: number; ground: number; height: number }, player?: InFrame, defender?: InFrame): void {
   const height = clearHeight(l, win);
-  // A windmill can put his head well above the ball. Give him room first, then favour the ball.
-  if (dunker) win.y = Math.min(win.y, dunker.ground - dunker.up - FIGURE_ART_PX - AIR);
-  // Reserve the ball radius plus air for rounding to the pixel grid.
-  const air = 10;
+  // A swat or windmill can put a player's head well above the ball.
+  // Frame both players when possible, giving the live hand the final say.
+  if (player) {
+    const other = defender ?? player;
+    const left = Math.min(player.x, other.x) - FIGURE_HALF_W - AIR;
+    const right = Math.max(player.x, other.x) + FIGURE_HALF_W + AIR;
+    const top = Math.min(player.ground - player.up, other.ground - other.up) - FIGURE_ART_PX - AIR;
+    const floor = Math.max(player.ground, other.ground) + AIR;
+    win.x = Math.min(left, Math.max(win.x, right - win.w));
+    win.y = Math.min(top, Math.max(win.y, floor - height));
+  }
+  // Leave at least 20 screen pixels around the airborne ball after pixel snap.
+  const air = player ? Math.max(10, 22 / l.artPx) : 10;
   win.x = within(win.x, ball.x - win.w / 2, Math.max(0, win.w / 2 - air));
   win.y = within(win.y, ball.ground - ball.height - height / 2, Math.max(0, height / 2 - air));
 }

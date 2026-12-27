@@ -9,9 +9,11 @@ the short version. The rugby league game's roadmap is in
 
 ## Now
 
-- **[Watching basketball](../superpowers/plans/2026-12-28-basketball-showtime.md)**. Start with offensive moves,
-  physical contact, off-ball communication, crowd and bench reactions, then the camera and Highlights.
-  The ten-part plan separates these from later character, ball, replay, venue and between-play work.
+- **[Watching basketball](../superpowers/plans/2026-12-28-basketball-showtime.md)**. Watch the offensive moves,
+  physical contact, off-ball communication, crowd and bench reactions, the camera and Highlights.
+  The first five are ready to watch together. Check a live club match on a phone and
+  the muted viewer exercises in the plan before tuning frequency again. Character,
+  ball and net, replay, venue and between-play work remain planned.
 
 - **The whole game on the web link**
   ([#103](https://github.com/ch-leon/big-coach-basketball/issues/103)). The club has played a basketball

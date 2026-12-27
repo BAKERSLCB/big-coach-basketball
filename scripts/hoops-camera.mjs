@@ -275,6 +275,66 @@ try {
   });
   console.log('Captions clear the commentary strip', captions);
   assert.ok(captions.checked > 0 && captions.margin >= -0.5, JSON.stringify(captions));
+
+  // The exact same lob must be suspenseful in flight at normal speed,
+  // and quiet when motion is reduced or the viewer is skimming the match.
+  async function watchFinish(seed, from, make, speed, reduced) {
+    await page.goto('about:blank');
+    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    await page.goto(`http://${HOST}:${port}/#hooplab?seed=${seed}&home=red&away=blue&tick=${from}`);
+    await page.waitForFunction(t => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === t, from);
+    return page.evaluate(({ make, speed }) => {
+      const { game, ctrl } = window.__hooplab;
+      game.loop.sleep();
+      const scene = game.scene.getScene('HoopLab');
+      const r = ctrl.runner;
+      let t = performance.now();
+      const frame = () => game.step(t += 1000 / 60, 1000 / 60);
+      r.setSpeed(speed);
+      ctrl.play();
+      const calls = [];
+      let last = '', zoom = 0, pace = 1, sparks = 0, early = false;
+      for (let i = 0; i < 600 && r.tick < make + 26; i++) {
+        frame();
+        const { bodies, show } = scene.stage;
+        if (show) {
+          const { hooper, picture } = bodies[show.who];
+          if (picture.anim.startsWith('dunk') && scene.bodies[show.who].shown !== scene.frames.key(hooper, picture)) {
+            throw Error('A late grip at ' + scene.stage.ctx.time);
+          }
+        }
+        const visible = scene.popups.filter(p => p.text.visible).map(p => p.text.text);
+        if (scene.fx.word) visible.push(scene.fx.word.text.text);
+        if (visible.length > 1) throw Error('Two headlines ' + visible.join(' / '));
+        const word = visible[0] ?? '';
+        if (word && word !== last) calls.push([scene.stage.ctx.time, word]);
+        last = word;
+        zoom = Math.max(zoom, scene.fx.lean);
+        pace = Math.min(pace, scene.how.pace);
+        sparks = Math.max(sparks, scene.fx.bits.length);
+        if (scene.stage.ctx.time < make && (scene.fx.bits.length || scene.fx.word)) early = true;
+      }
+      if (r.tick < make + 26) throw Error('Stalled before the inbound');
+      ctrl.seek(80);
+      frame();
+      if (scene.fx.word || scene.fx.lean || scene.fx.bits.length || scene.how.pace !== 1) throw Error('Lingering impact after seek');
+      return { calls: calls.filter(([tick]) => tick >= make), early, zoom, pace, sparks };
+    }, { make, speed });
+  }
+  const routine = await watchFinish(1, 88, 106, 1, false);
+  assert.ok(!routine.early && !routine.zoom && !routine.sparks && routine.pace === 1, JSON.stringify(routine));
+  assert.match(routine.calls[0]?.[1] ?? '', /\+2$/);
+  await watchFinish(3, 6891, 6919, 1, false);
+  await watchFinish(115, 5870, 5899, 1, false);
+  const lead = await watchFinish(18, 11730, 11754, 1, false);
+  assert.ok(!lead.early && lead.zoom > 0 && lead.pace < 1 && lead.sparks > 0, JSON.stringify(lead));
+  assert.deepEqual(lead.calls.map(([, word]) => word), ['ALLEY-OOP!']);
+  for (const [speed, calm] of [[4, false], [1, true]]) {
+    const quiet = await watchFinish(18, 11730, 11754, speed, calm);
+    assert.ok(!quiet.early && !quiet.zoom && !quiet.sparks && quiet.pace === 1, JSON.stringify(quiet));
+    assert.match(quiet.calls[0]?.[1] ?? '', /\+2$/);
+  }
+  console.log('Routine dunk, lead lob, fast and reduced motion passed');
 } finally {
   await browser?.close();
   process.kill(-server.pid, 'SIGTERM');

@@ -309,6 +309,8 @@ export interface HoopsSnapshot {
   teams: Record<Side, string>;
   /** An All-Star contest, not a match: nobody guards anybody, and the rest watch. `cheer` is the man who has won it, once he has. */
   exhibition?: { cheer: number | null };
+  /** Only the lab's scripted dunk reel, including the lead-in to a lob. */
+  reel?: true;
   /** Who each side's coach has put on whom, or null when every man has his own. */
   matchUps: Record<Side, MatchUps | null>;
   /** Each side's timeouts and calls, or null for a side that has none. */

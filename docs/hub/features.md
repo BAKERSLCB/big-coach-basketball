@@ -67,6 +67,11 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Watch the hand all the way to the ring.** A dunk can miss. The scorer lands,
+  nods to the teammate who made the pass and heads back. A chase-down block,
+  a decisive steal or a lob for the lead gets its own moment. Ordinary baskets
+  keep moving ([#232](https://github.com/ch-leon/big-coach-basketball/issues/232)).
+
 - **See the play before the call.** The block, its sound and its caption follow the
   reaching hand. Routine scores keep the name and points on one line. A rebound
   takes over when it happens, even at high speed. Highlights stay for the payoff of

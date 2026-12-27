@@ -34,6 +34,10 @@ describe('individual reactions', () => {
   it('only the confirmed scorer and passer react, never their replacements or a new ball carrier', () => {
     const { home, away } = labSides('red', 'blue');
     const snap = new HoopsSim(home, away, 7).snapshot();
+    // The initial jump ball cannot stand in for a made basket. Reactions
+    // belong to the dead ball, and stop on release of the inbound.
+    snap.phase = 'inbound';
+    snap.ball = { kind: 'held', by: 7, dribbling: false };
     const moments = emptyMoments();
     const history = [{ kind: 'make' as const, tick: 20, text: '', side: 'home' as const, player: 1, man: snap.players[1]!.man, assist: 2, assistMan: snap.players[2]!.man }];
     const pick = (i: number, time: number) => {
@@ -50,6 +54,8 @@ describe('individual reactions', () => {
       snap.players[slot]!.man = old;
       expect(pick(slot, 20).anim).toBe('celebrate');
     }
+    snap.phase = 'half-court';
+    for (const slot of [1, 2]) expect(pick(slot, 21).anim).not.toBe('celebrate');
     snap.ball = { kind: 'held', by: 1, dribbling: false };
     expect(pick(1, 21)).toMatchObject({ anim: 'hold', ball: true });
   });

@@ -251,7 +251,7 @@ it('lets an alley-oop scorer get a hand to the next inbound before he has finish
       live.update(prev, cur, k / perTick, 1 / 60, false, history);
       if (cur.tick >= 3184 && cur.tick <= 3186) expect(Math.hypot(x - body.x, ground - body.ground)).toBeLessThan(3);
     }
-    if (cur.tick === 3177) expect(body.picture.anim).toBe('swagger');
+    if (cur.tick === 3177) expect(body.picture.anim).toBe('run');
     if (cur.tick === 3184 || cur.tick === 3185) {
       const seek = new Stage(cur);
       readMoments(history, cur.tick, seek.moments, cur.men, seek.dunks);
@@ -333,7 +333,7 @@ it('cuts the ordinary celebration short too on a quick inbound', () => {
     readMoments(history, cur.tick, stage.moments, cur.men, stage.dunks);
     stage.update(prev, cur, 1, 0, true, history);
     const picture = stage.bodies[8]!.picture;
-    if (cur.tick === 12767) expect(picture.anim).toBe('swagger');
+    if (cur.tick === 12767) expect(picture).toMatchObject({ anim: 'steal', swipe: 'tip', ball: false });
     if (cur.tick === 12768 || cur.tick === 12769) {
       expect(picture).toMatchObject({ anim: 'steal', swipe: 'tip', ball: false });
       expect(stage.ball.by).toBe(-1);

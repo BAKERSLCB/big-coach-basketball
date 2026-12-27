@@ -49,47 +49,65 @@ export interface DunkCast {
 const REGULAR: readonly DunkStyle[] = ['tomahawk', 'hammer', 'star', 'reverse', 'windmill'];
 const LOB: readonly DunkStyle[] = ['hammer', 'windmill', 'tomahawk', 'star'];
 
+// A specialist still has a recognisable gather in traffic. Keep the low
+// sweep, the two-hand grip or the change of facing without the full trick.
+const TRADEMARK: Partial<Record<DunkStyle, DunkStyle>> = { legs: 'windmill', twirl: 'hammer', flip: 'reverse' };
+
 const isStyle = (v: string | undefined): v is DunkStyle => v !== undefined && Object.prototype.hasOwnProperty.call(STYLES, v);
 const extreme = (style: DunkStyle | null) => style !== null && STYLES[style].big === 3;
 
-function finish(e: HoopsEvent, favourite: DunkStyle, last: DunkStyle | null, before: DunkStyle | null): DunkStyle {
+function finish(e: HoopsEvent, favourite: DunkStyle, recent: readonly DunkStyle[]): DunkStyle {
   // A named move in the contest or reel always wins.
   if (isStyle(e.style)) return e.style;
-  const fresh = (style: DunkStyle) => style !== last && style !== before;
+  const fresh = (style: DunkStyle) => !recent.includes(style);
   const pool = e.oop ? LOB : REGULAR;
   if (fresh(favourite) && pool.includes(favourite)) return favourite;
 
   const roll = hashKey(`${e.tick}/dunk`);
-  // Only a specialist with room. Keep two ordinary finishes between big tricks.
-  const room = e.oop ? favourite !== 'legs' : e.fast || e.contest === 'open';
-  const rarity = favourite === 'flip' ? 6 : 3;
-  if (extreme(favourite) && room && !extreme(last) && !extreme(before) && roll % rarity === 0) return favourite;
+  // A passing lane for the lob isn't room for a flip. Save a specialist's
+  // trick for an open lane or the occasional break with a defender trailing.
+  const open = e.contest === 'open';
+  const room = !e.oop && (open || (e.fast && e.contest === 'contested'));
+  const rarity = (favourite === 'flip' ? 6 : 3) * (open ? 1 : 2);
+  if (extreme(favourite) && room && !recent.some(extreme) && roll % rarity === 0) return favourite;
 
-  const options = pool.filter(fresh);
+  const second = TRADEMARK[favourite];
+  if (second && fresh(second) && pool.includes(second)) return second;
+
+  // Up to four different styles can be resting. A reverse is available
+  // on a lob if the other four have all just appeared.
+  const options = (pool.some(fresh) ? pool : REGULAR).filter(fresh);
   return options[roll % options.length]!;
 }
 
 type Men = HoopsSnapshot['men'];
 
-/** Whether the shot at `history[k]` went in as a dunk: what came of it is the next make or miss, before anyone shoots again. */
-function wentDown(history: readonly HoopsEvent[], k: number, upTo: number, men: Men | undefined): boolean {
-  for (let j = k + 1; j < upTo; j++) {
-    const e = history[j]!;
-    if (e.kind === 'shot' || e.kind === 'miss') return false;
-    if (e.kind === 'make') return men ? isDunkMake(e, { men, players: [] }) : e.zone === 'rim';
-  }
-  return false;
+function rimFinish(e: HoopsEvent, men: Men, players: HoopsSnapshot['players']): boolean {
+  if (e.zone !== 'rim' || e.player === undefined) return false;
+  if (e.dunk !== undefined) return e.dunk;
+  const pos = (e.man !== undefined ? men[e.man]?.pos : undefined) ?? players[e.player]?.pos;
+  return e.oop === true || e.fast === true || pos === 'C' || pos === 'PF';
 }
 
-/**
- * The dunk the shot at `history[at]` would be: not either of the last two that were seen, so
- * they are chosen in order and kept. `men` says who is big enough to have dunked those.
- */
+/** Only completed, earlier attempts can occupy a slot. A swat at release
+ * has its own pose. Never look past the shot whose style we're choosing. */
+function previous(history: readonly HoopsEvent[], k: number, upTo: number, men: Men | undefined): 'make' | 'miss' | null {
+  for (let j = k + 1; j < upTo; j++) {
+    const e = history[j]!;
+    if (e.kind === 'shot' || e.kind === 'block') return null;
+    if (e.kind !== 'miss' && e.kind !== 'make') continue;
+    return (men ? rimFinish(e, men, []) : e.zone === 'rim') ? e.kind : null;
+  }
+  return null;
+}
+
+/** Keep the last two attempts and the last two baskets distinct. The
+ * history up to the release suffices even on the first frame after a seek. */
 export function styleOf(history: readonly HoopsEvent[], at: number, men?: Men, cast?: DunkCast): DunkStyle {
   const kept = cast?.chosen.get(history[at]!);
   if (kept) return kept;
-  let last: DunkStyle | null = null;
-  let before: DunkStyle | null = null;
+  const made: DunkStyle[] = [];
+  const seen: DunkStyle[] = [];
   let style: DunkStyle = 'tomahawk';
   for (let k = 0; k <= at; k++) {
     const e = history[k]!;
@@ -97,13 +115,18 @@ export function styleOf(history: readonly HoopsEvent[], at: number, men?: Men, c
     let s = cast?.chosen.get(e);
     if (!s) {
       const favourite = e.man === undefined ? 'tomahawk' : cast?.preferred[e.man] ?? dunkFor(men?.[e.man]?.rosterKey);
-      s = finish(e, favourite, last, before);
+      s = finish(e, favourite, [...made, ...seen]);
       cast?.chosen.set(e, s);
     }
     style = s;
-    if (k < at && wentDown(history, k, at, men)) {
-      before = last;
-      last = s;
+    const result = previous(history, k, at, men);
+    if (result) {
+      seen.unshift(s);
+      if (seen.length > 2) seen.pop();
+      if (result === 'make') {
+        made.unshift(s);
+        if (made.length > 2) made.pop();
+      }
     }
   }
   return style;
@@ -111,10 +134,7 @@ export function styleOf(history: readonly HoopsEvent[], at: number, men?: Men, c
 
 /** Is this basket a dunk? The sim's word if it gives one; else a big man at the rim, or anyone on a break. */
 export function isDunkMake(e: HoopsEvent, s: Pick<HoopsSnapshot, 'players' | 'men'>): boolean {
-  if (e.kind !== 'make' || e.zone !== 'rim' || e.player === undefined) return false;
-  if (e.dunk !== undefined) return e.dunk;
-  const pos = (e.man !== undefined ? s.men[e.man]?.pos : undefined) ?? s.players[e.player]?.pos;
-  return e.oop === true || e.fast === true || pos === 'C' || pos === 'PF';
+  return e.kind === 'make' && rimFinish(e, s.men, s.players);
 }
 
 /** The words for a dunk: the same for the same basket. */

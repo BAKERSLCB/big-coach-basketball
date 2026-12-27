@@ -95,9 +95,9 @@ function wholeArm(b: PixelBuffer, arm: Arm, c: Colour, a: ChibiLook, cradled?: P
   lowerArm(b, arm, c, a, cradled);
 }
 
-// A steal ends with the grip centred behind the singlet. Save the ball and
+// A steal or a turn can centre the grip behind the singlet. Save the ball and
 // fingers together before painting the body, then soften just the overlap.
-function behindShirt(out: PixelBuffer, at: P): () => void {
+function behindShirt(out: PixelBuffer, at: P, turning = false): () => void {
   const r = BALL_R + 2;
   const x = Math.round(at[0]) - r, y = Math.round(at[1]) - r;
   const grip = new PixelBuffer(r * 2, r * 2);
@@ -109,7 +109,9 @@ function behindShirt(out: PixelBuffer, at: P): () => void {
       const { color, alpha } = grip.get(i, j);
       // The number sits across the upper half. Let it show through there
       // while the lower half of the ball stays clear below the lettering.
-      const belowNumber = Math.max(0.25, 2 * (j + 0.5) / BALL_R - 1);
+      // During a dunk the ball crosses his hair as well. Protect
+      // the middle of the grip while still feathering its edge.
+      const belowNumber = turning ? 1 : Math.max(0.25, 2 * (j + 0.5) / BALL_R - 1);
       if (alpha) out.set(x + i, y + j, color, Math.min(1, belowNumber, (r - d) / 3));
     }
   };
@@ -151,15 +153,18 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face }
   const farArm: Arm = scoop ? { ...pose.nearArm, layer: back ? 'behind' : 'over' } : pose.farArm;
   // From behind, a ball held in front of him is on the far side of his body.
   const ballBehind = ball && back && nearArm.layer !== 'top' && farArm.layer !== 'top' && nearArm.layer !== 'over';
+  const turning = ball && back && !!(p.grip || p.tuck);
   // Winding up a dunk can fold the near elbow right across the ball. Cradle it
   // on the forearm in that pose, with just the fingers crossing the leather.
-  const cradled = scoop || (ball && nearArm.layer !== 'behind' && nearArm.hand === 'palm'
-    && Math.hypot(nearArm.elbow[0] - pose.ball[0], nearArm.elbow[1] - pose.ball[1]) < BALL_R) ? pose : undefined;
+  const folds = nearArm.layer !== 'behind' && Math.hypot(nearArm.elbow[0] - pose.ball[0], nearArm.elbow[1] - pose.ball[1]) < BALL_R;
+  const cradled = scoop || (ball && nearArm.hand === 'palm' && (turning || folds)) ? pose : undefined;
   if (farArm.layer === 'behind') wholeArm(out, farArm, dim, a);
   // Over the far arm even so: past his side it is the ball that has to be seen.
   if (ballBehind && !cradled) basketball(out, pose.ball, pose.spin);
   if (nearArm.layer === 'behind') wholeArm(out, nearArm, c, a, cradled);
-  const showGrip = ballBehind && p.anim === 'steal' ? behindShirt(out, pose.ball) : undefined;
+  // During a turn the grip passes behind his head, including when
+  // the near arm is over the shirt. Save it after that arm is drawn.
+  let showGrip = ballBehind && (p.anim === 'steal' || turning) ? behindShirt(out, pose.ball, turning) : undefined;
   hoopsLeg(out, pose.far, dim, a, false);
   seat(out, hip, c, a);
   hoopsLeg(out, pose.near, c, a, true);
@@ -169,7 +174,10 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face }
   printNumber(out, h.number, [neck[0] + (hip[0] - neck[0]) * down + across, neck[1] + (hip[1] - neck[1]) * down], c.top, c.trim, p.left, pose.tilt);
   if (ball && !cradled && nearArm.layer === 'over') basketball(out, pose.ball, pose.spin);
   if (farArm.layer === 'over') wholeArm(out, farArm, c, a);
-  if (nearArm.layer === 'over') wholeArm(out, nearArm, c, a, cradled);
+  if (nearArm.layer === 'over') {
+    wholeArm(out, nearArm, c, a, cradled);
+    if (turning) showGrip = behindShirt(out, pose.ball, true);
+  }
   if (farArm.layer === 'top') bareArm(out, farArm.shoulder, farArm.elbow, c, a);
   if (nearArm.layer === 'top') bareArm(out, nearArm.shoulder, nearArm.elbow, c, a);
 

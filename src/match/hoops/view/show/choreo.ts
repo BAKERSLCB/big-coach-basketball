@@ -4,7 +4,7 @@
 // comes after in seconds since. `paceOf` says how slowly the match should be played
 // through it, and `focusOf` how far the camera leans in. Pure, and it only moves the
 // picture: the sim's shot takes as long as it ever did.
-import { FRAMES, type HoopsAnim, type View } from '../art/hooper/picture';
+import { FRAMES, type HooperPicture, type HoopsAnim, type View } from '../art/hooper/picture';
 import { STYLES, type DunkStyle } from './styles';
 
 /** Seconds of match time after the basket, and metres. */
@@ -48,11 +48,17 @@ export const SHOW = {
   slowRing: 0.55,
 } as const;
 
+/** In a match he comes straight down, acknowledges the feed, then
+ * turns to defend. The contest and named reel keep their full routine. */
+export const FINISH = { hang: 0.24, land: 0.42, up: 0.56, strut: 0.8, back: 1.18 } as const;
+
 /** Where a show has got to. */
 export interface Show {
   /** Going up for a lob, gathering it in the air, on the way to the ring, after the basket, or after it came off the ring instead. */
   part: 'lob' | 'catch' | 'air' | 'after' | 'flop';
   who: number;
+  /** A live landing without a whistle. */
+  quick?: true;
   style: DunkStyle;
   oop: boolean;
   /** Through the flight, 0..1 (1 once it is in), and seconds since the basket (negative before it). */
@@ -83,8 +89,13 @@ const smooth = (v: number): number => {
 
 /** The way he has turned by `a` of the flight. */
 export function yawAt(style: DunkStyle, a: number, oop = false): number {
+  return Math.round(turnAt(style, a, oop));
+}
+
+/** Keep the part of a turn between two of the six drawings for the hands. */
+export function turnAt(style: DunkStyle, a: number, oop: boolean): number {
   const spec = STYLES[style];
-  return spec.yaw ? Math.round(spec.yaw * smooth(turned(style, a, oop))) : 0;
+  return spec.yaw ? spec.yaw * smooth(turned(style, a, oop)) : 0;
 }
 function turned(style: DunkStyle, a: number, oop: boolean): number {
   const [from, to] = STYLES[style].turn ?? [0, 1];
@@ -93,19 +104,58 @@ function turned(style: DunkStyle, a: number, oop: boolean): number {
   return clamp01((a - f) / (t - f));
 }
 
+/**
+ * A guard comes up out of a layup, a big out of two hands and a lob is
+ * caught high. Start with that exact drawing. Then move the wrists and
+ * ball together between grips, finishing the swing before the rim.
+ */
+export function dunkGrip(show: Show, gather: 'dunk' | 'jumpShot' | 'layup'): HooperPicture['grip'] {
+  const { a, oop, style } = show;
+  const spec = STYLES[style];
+  const initial = oop ? SHOW.lobCaught : 0;
+  let from: HoopsAnim = oop ? 'lob' : gather;
+  let frame = oop ? 3 : gather === 'dunk' ? 2 : 4;
+  let start = initial;
+  let end = 0.96;
+  let current = 0;
+  for (const [at, f] of spec.reel) {
+    if (at > a) { end = at; break; }
+    if (at > initial) {
+      from = spec.anim;
+      frame = current;
+      start = at;
+    }
+    current = oop && style === 'reverse' ? Math.max(2, f) : f;
+  }
+  const span = Math.min(end - start, start === initial ? 0.14 : 0.12);
+  // Don't shorten a lob catch when a windmill's next pose is close.
+  if (oop && a < initial + 0.1) return { from: 'lob', frame: 3, step: Math.floor(6 * (a - initial) / 0.1) };
+  const step = Math.round(6 * clamp01((a - start) / span));
+  if (step === 6 || (from === spec.anim && current === frame)) return;
+  return { from, frame, step };
+}
+
 /** In the air with it, `a` of the way, having left the floor at `from` metres. */
-export function inFlight(style: DunkStyle, a: number, from: number, oop: boolean, out: Move): void {
+export function inFlight(style: DunkStyle, a: number, from: number, oop: boolean, out: Move, live = false): void {
   const spec = STYLES[style];
   out.anim = spec.anim;
   out.frame = 0;
   for (const [at, frame] of spec.reel) if (a >= at) out.frame = frame;
+  // A lob arrives overhead. In a reverse he has already cleared the
+  // waist-high gather by then, or the ball jumps down and straight back up.
+  if (oop && style === 'reverse') out.frame = Math.max(2, out.frame);
   const start = oop ? SHOW.lob : from;
   const rise = oop ? smooth((a - SHOW.lobCaught) / 0.25) : 1 - (1 - clamp01(a / SHOW.top)) ** 2.4;
   // He never quite stops going up until he comes down.
   const still = smooth((a - 0.2) / (SHOW.slam - 0.2));
-  out.lift = start + (spec.apex - start) * rise * (0.88 + 0.12 * still);
+  // At full match speed a regular jump should peak near the backboard.
+  // Leave room for the legs on a trick and keep a lob at its catch height.
+  const apex = live && !oop ? spec.apex - (spec.big === 3 ? 1 : 1.6) : spec.apex;
+  out.lift = start + (apex - start) * rise * (0.88 + 0.12 * still);
   out.toRim = oop ? SHOW.lobOver + (1 - SHOW.lobOver) * smooth((a - SHOW.lobCaught) / (SHOW.over - SHOW.lobCaught)) : smooth(a / SHOW.over);
-  out.slam = clamp01((a - SHOW.slam) / (0.965 - SHOW.slam)) ** 1.8;
+  // Release a little earlier into the descent. At match speed the hand
+  // must already be near the rim before the final 50 ms of the flight.
+  out.slam = live ? smooth((a - 0.61) / 0.35) : clamp01((a - SHOW.slam) / (0.965 - SHOW.slam)) ** 1.8;
   out.yaw = yawAt(style, a, oop);
   // Head over heels, or only leaning back as he goes up and into it as he comes down.
   if (spec.roll) out.roll = (360 * spec.roll * smooth(turned(style, a, oop))) % 360;
@@ -113,24 +163,31 @@ export function inFlight(style: DunkStyle, a: number, from: number, oop: boolean
 }
 
 /** On the ring, off it, and what he has to say about it, `s` seconds after. `cycle` is his running, for the way back. */
-export function afterwards(style: DunkStyle, oop: boolean, s: number, tick: number, cycle: number, out: Move): void {
+export function afterwards(style: DunkStyle, oop: boolean, s: number, tick: number, cycle: number, out: Move, quick?: 'nod' | 'run'): void {
+  const { hang, land, up, strut, back } = quick ? FINISH : SHOW;
   const spec = STYLES[style];
   out.toRim = 1;
   out.anim = 'dunkHang';
-  if (s < SHOW.hang) {
-    out.frame = s < 0.06 ? 0 : s < 0.2 ? 1 : s < 0.27 ? 2 : s < 0.42 ? 3 : 4;
+  if (s < hang) {
+    const swing = s / hang;
+    out.frame = swing < 0.12 ? 0 : swing < 0.4 ? 1 : swing < 0.54 ? 2 : swing < 0.84 ? 3 : 4;
     out.slam = 1;
     out.yaw = yawAt(style, 1, oop) % 6;
     // (A reverse comes round to the ring as he swings.)
-    if (spec.yaw === 3 && s >= 0.2) out.yaw = 0;
+    if (spec.yaw === 3 && swing >= 0.4) out.yaw = 0;
     return;
   }
-  out.slam = 1 - clamp01((s - SHOW.hang) / (SHOW.land - SHOW.hang)) ** 2;
-  if (s < SHOW.up) {
-    out.frame = s < SHOW.land ? 5 : s < (SHOW.land + SHOW.up) / 2 + 0.02 ? 6 : 7;
+  out.slam = 1 - clamp01((s - hang) / (land - hang)) ** 2;
+  if (s < up) {
+    out.frame = s < land ? 5 : s < (land + up) / 2 + 0.02 ? 6 : 7;
     return;
   }
-  if (s < SHOW.strut) {
+  if (quick === 'nod' && s < strut) {
+    out.anim = 'nod';
+    out.frame = Math.floor((s - up) * FRAMES.nod / (strut - up));
+    return;
+  }
+  if (!quick && s < strut) {
     // To the camera. Off a lob he points out the man who threw it.
     const act = oop ? 2 : [0, 1, 3][tick % 3]!;
     out.anim = 'swagger';
@@ -140,7 +197,9 @@ export function afterwards(style: DunkStyle, oop: boolean, s: number, tick: numb
   }
   out.anim = 'run';
   out.frame = Math.floor((cycle - Math.floor(cycle)) * FRAMES.run) % FRAMES.run;
-  out.toRim = 1 - smooth((s - SHOW.strut) / (SHOW.back - SHOW.strut));
+  // From the plant, ease his feet back to his real position as he turns.
+  const turn = quick === 'run' ? up : strut;
+  out.toRim = 1 - smooth((s - turn) / (back - turn));
 }
 
 /** Off the ring without it, `s` seconds after: down on his backside, up again, and nothing to say about it. */
@@ -181,9 +240,9 @@ export function focusOf(w: Show): number {
 }
 
 /** How far the ring is bent down, metres, `s` seconds after: under his weight, then springing. */
-export function ringBend(s: number): number {
+export function ringBend(s: number, hang: number = SHOW.hang): number {
   if (s < 0 || s > 1.4) return 0;
-  if (s < SHOW.hang) return 0.2 + 0.1 * Math.exp(-s * 14) * Math.cos(s * 60);
-  const t = s - SHOW.hang;
+  if (s < hang) return 0.2 + 0.1 * Math.exp(-s * 14) * Math.cos(s * 60);
+  const t = s - hang;
   return 0.2 * Math.exp(-t * 6) * Math.cos(t * 38);
 }
