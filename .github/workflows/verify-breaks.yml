@@ -1,4 +1,4 @@
-name: Basketball match comparisons for score-and-calls
+name: Basketball match comparisons for big-moments
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -14,13 +14,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 46a060b3fb01691974a32d0f5fe0454365df1ee4
-          path: air-before
+          ref: fd04b6026d72b49b3e41384d150fecc790a23659
+          path: drama-before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: eb0708a6bea5037d71a0c8cd33a85297eac9000a
-          path: air-after
+          ref: 81c6a2180ae71dfb26a01bb93f0937967bc637b4
+          path: drama-after
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,16 +30,16 @@ jobs:
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: |
-          cp scripts/evidence.mjs "air-before/scripts/"
-          (cd "air-before" && npm ci --no-audit --no-fund)
-          cp scripts/evidence.mjs "air-after/scripts/"
-          (cd "air-after" && npm ci --no-audit --no-fund)
-          (cd "air-before" && test "$(git rev-parse HEAD)" = "46a060b3fb01691974a32d0f5fe0454365df1ee4" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/air-before" node scripts/evidence.mjs "air-before" "46a060b3fb01691974a32d0f5fe0454365df1ee4" "../scripts/air.json")
-          (cd "air-after" && test "$(git rev-parse HEAD)" = "eb0708a6bea5037d71a0c8cd33a85297eac9000a" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/air-after" node scripts/evidence.mjs "air-after" "eb0708a6bea5037d71a0c8cd33a85297eac9000a" "../scripts/air.json")
-          node scripts/compare-evidence.mjs air
+          cp scripts/evidence.mjs "drama-before/scripts/"
+          (cd "drama-before" && npm ci --no-audit --no-fund)
+          cp scripts/evidence.mjs "drama-after/scripts/"
+          (cd "drama-after" && npm ci --no-audit --no-fund)
+          (cd "drama-before" && test "$(git rev-parse HEAD)" = "fd04b6026d72b49b3e41384d150fecc790a23659" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-before" node scripts/evidence.mjs "drama-before" "fd04b6026d72b49b3e41384d150fecc790a23659" "../scripts/drama.json")
+          (cd "drama-after" && test "$(git rev-parse HEAD)" = "81c6a2180ae71dfb26a01bb93f0937967bc637b4" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-after" node scripts/evidence.mjs "drama-after" "81c6a2180ae71dfb26a01bb93f0937967bc637b4" "../scripts/drama.json")
+          node scripts/compare-evidence.mjs drama
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-score-and-calls
+          name: basketball-big-moments
           path: results
           retention-days: 90
           if-no-files-found: error

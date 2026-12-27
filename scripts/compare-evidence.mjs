@@ -69,6 +69,12 @@ for(const f of all){
 }
 const look={
   "drama/everyday":"Follow the Blue finisher. Two knees bend as he lands, he nods to his passer and gets back. No extended show.",
+  "drama/swing-high":"A lob at the near basket. The first wrist follows the ring as the legs swing forwards.",
+  "drama/reverse-grip":"Follow the reverse grip after contact. Both arms reach overhead before the body turns back to the glass.",
+  "drama/far-hand":"The far hand takes the ring on this through-the-legs finish. Follow the feet as the other hand takes the weight.",
+  "drama/interval":"The buzzer interrupts a miss. Look for the same release, a carom outside the net and a two-foot landing.",
+  "drama/late-miss":"An attempted dunk stays out at the break. Hands open and shoes hit the floor before the restart.",
+  "drama/final-miss":"At full time the missed dunk stays on the lip with every player on the ground.",
   "drama/past-the-hip":"Watch the first defender bite and reach for balance. He stays on his feet.",
   "drama/lob-on-a-foul":"Watch the hands on the way up and the empty hands coming down. The free throw takes over.",
   "drama/missed-windmill":"The off-hand gather stays with the player through an attempted windmill. He misses and lands. Watch the next touch.",
