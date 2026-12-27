@@ -8,7 +8,7 @@ import { getState, setState, type Fixture } from '../core/state';
 import type { TeamSheet } from '../sim/events';
 import { facilityLevel } from '../systems/economy';
 import { matchVenue } from '../systems/homeCourt';
-import { appearanceFor } from '../art/prototype/player';
+import { sheetFigure } from '../art/playerFigure';
 import { Runner, TICK_S } from '../match/core/engine';
 import { clubEvents, clubFactory, clubResult, matchClock, type ClubSim } from '../match/club/match';
 import { matchKits } from '../match/club/kits';
@@ -32,6 +32,7 @@ import { Commentary } from '../match/hoops/words/commentary';
 import { setMatchBack } from '../ui/back';
 import { MATCH_NOT_SAVED_TEXT, MATCH_SAVED_TEXT } from '../ui/hud';
 import { CLUB_SPEEDS, MatchPanel, type ClubSpeed } from '../ui/matchPanel';
+import { callHinted, CallHint, markCallHinted } from '../ui/matchHint';
 import { setMatchColours } from '../ui/matchParts';
 import { setFullTimeExit } from '../ui/screens/matchReport';
 import { MATCH_ACTIVE_CLASS } from '../ui/updatePrompt';
@@ -78,6 +79,7 @@ export class ClubMatchScene extends HoopsScene {
   private ticker!: Ticker;
   private panel: MatchPanel | null = null;
   private scout: ScoutCard | null = null;
+  private hint!: CallHint;
   private booth!: SoundBooth;
 
   constructor() {
@@ -105,6 +107,7 @@ export class ClubMatchScene extends HoopsScene {
     });
     // The page closed on the match since he chose: the career never got it.
     if (live.watch) keepWatch(live.watch);
+    if (live.hinted) markCallHinted();
     const kits = matchKits(home, away);
     dressSides({ home: kits.home, away: kits.away });
     const colours = boardColours(kits);
@@ -113,11 +116,8 @@ export class ClubMatchScene extends HoopsScene {
     super.init({
       controller: { runner: this.runner },
       venue: matchVenue(getState(), match.fixture),
-      // The face he has on every screen at the club.
-      lookFor: (man) => {
-        const entry = this.sides.men[man.id]?.entry;
-        return entry ? appearanceFor(entry.appearanceKey ?? entry.id ?? entry.name, entry.position) : null;
-      },
+      // Draw from that day's sheet, even if a junior has grown since.
+      lookFor: (man) => sheetFigure(this.sides.men[man.id]?.entry, man.rosterKey),
       onLayout: (l) => this.place(l),
     });
   }
@@ -140,7 +140,7 @@ export class ClubMatchScene extends HoopsScene {
       saveAndExit: () => this.saveAndExit(),
       mute: () => this.mute(),
     }, {
-      runner: this.runner, side: live.planSide, plan: () => this.tactics(), plays: () => this.sides[live.planSide].plays ?? [],
+      runner: this.runner, side: live.planSide, plan: () => this.tactics(), team: () => this.sides[live.planSide], plays: () => this.sides[live.planSide].plays ?? [],
       made: () => this.calls.filter((c) => c.tick === this.runner.tick),
       make: (call) => {
         this.calls.push({ ...call, tick: this.runner.tick, side: live.planSide });
@@ -149,7 +149,8 @@ export class ClubMatchScene extends HoopsScene {
       },
       play: () => this.watching.playOn(),
     }, this.watching);
-    this.parts = [this.board, this.panel, this.ticker];
+    this.hint = new CallHint();
+    this.parts = [this.board, this.panel, this.ticker, this.hint];
     if (live.resumeAt) {
       this.skipping = true;
       this.runner.seek(live.resumeAt);
@@ -205,6 +206,8 @@ export class ClubMatchScene extends HoopsScene {
       men: r.cur.men.filter((m) => m.side === this.match.live.planSide),
     });
     this.watch.frame();
+    // Kept with the match at once: the career is not saved until it ends.
+    if (this.hint.sync(this.reported ? null : this.watching.waiting)) this.saveProgress();
     if (!r.finished || this.reported) return;
     this.finishedMs = (this.finishedMs ?? 0) + delta;
     if (this.finishedMs >= FULL_TIME_BEAT_MS) this.report(false);
@@ -246,7 +249,7 @@ export class ClubMatchScene extends HoopsScene {
   private readonly saveProgress = (): boolean => {
     if (this.reported) return true;
     this.savedTick = this.runner.tick;
-    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, this.watching.mode) ?? false;
+    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, this.watching.mode, callHinted()) ?? false;
   };
 
   private saveAndExit(): void {

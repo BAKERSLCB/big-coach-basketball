@@ -299,10 +299,21 @@ export class Stage {
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
       headingToScreen(vec.x, vec.y, vec);
+      if (pick.anim === 'receive') {
+        // Resolve a near-vertical pass the same way when seeking as during
+        // play. Previous movement may otherwise flip the receiving hands.
+        b.facing.view = 'front';
+        b.facing.left = vec.x < 0;
+      }
       faceToward(vec.x, vec.y, b.facing);
     }
     b.airborne = airborne;
     const f = b.picture;
+    // Follow the previous grip even if the new heading mirrors the player.
+    // A seek, substitution or prior flight has no continuing grip.
+    const lastX = this.ball.x - b.x;
+    if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
+    else if (f.anim !== 'dribble' && f.ball) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
     f.anim = pick.anim;
     f.frame = pick.frame;
     f.view = pick.view ?? b.facing.view;
@@ -313,7 +324,7 @@ export class Stage {
     f.blink = pick.blink;
     const dribble = this.dribbles[i]!;
     if (jumped && !step) dribble.reset();
-    f.handle = f.anim === 'dribble' ? dribble.pick(now, i, f) : dribble.collect(man, f, ctx.time, this.ball.x - b.x);
+    f.handle = f.anim === 'dribble' ? dribble.pick(now, i, f) : dribble.collect(man, f, ctx.time, lastX);
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away];
     b.x = this.pt.x;
@@ -539,6 +550,10 @@ export class Stage {
           ends = ends * 6 + turn(f);
           this.pull(now, 1, this.inHands(to, 'lob', 1, SHOW.lob * LIFT_PX, f), near);
           this.ball.height += 4 * SHOW.lobArc * LIFT_PX * u * (1 - u);
+        } else if (flight.fate === 'complete' && flight.setup) {
+          // Meet the two reaching hands before the receiver squares to the rim.
+          ends = ends * 6 + turn(this.bodies[to]!.facing);
+          this.pull(now, 1, this.inHands(to, 'receive', GATHERED.receive!, 0), near);
         } else if (flight.fate === 'complete') {
           const f = this.onceHeld(to, now);
           ends = ends * 6 + turn(f);

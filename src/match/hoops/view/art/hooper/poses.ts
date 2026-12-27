@@ -11,7 +11,7 @@ import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
 import type { Leg } from '../../../../../labs/art/chibi/limbs';
 import { carryStride } from '../../../../../labs/art/chibi/stride';
 import { CENTRE as RUGBY_CENTRE, FOOT as RUGBY_FOOT } from '../../../../../art/prototype/player';
-import { FRAMES, reel, type HooperPicture, type HoopsAnim, type View } from './picture';
+import { FRAMES, reel, screenAction, type ScreenAnim, type HooperPicture, type HoopsAnim, type View } from './picture';
 
 /** The drawing: room to stretch both arms and the ball over the biggest man's head. */
 export const WIDTH = 224;
@@ -162,6 +162,7 @@ function blend(a: Pose, b: Pose, t: number): Pose {
 /** Where each action's frames fall along its key poses. */
 const TIMING: Readonly<Partial<Record<HoopsAnim, readonly number[]>>> = {
   idle: [0, 0.5, 1, 0.5],
+  receive: [0, 0.55, 1, 2, 2.5, 3, 4],
   hold: [0, 0.5, 1, 0.5],
   pass: [0, 0.6, 1, 2, 3, 4],
   jumpShot: [0, 0.5, 1, 1.55, 2, 3, 4, 5],
@@ -187,7 +188,7 @@ const TIMING: Readonly<Partial<Record<HoopsAnim, readonly number[]>>> = {
 };
 
 /** The key poses of each action, for one view. `v` picks a number by view: front, side, back. */
-function keys(anim: HoopsAnim, view: View): readonly Key[] {
+function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['shotForm']): readonly Key[] {
   const at = view === 'front' ? 0 : view === 'side' ? 1 : 2;
   const v = (front: number, side: number, back: number): number => [front, side, back][at]!;
   const back = view === 'back';
@@ -208,6 +209,17 @@ function keys(anim: HoopsAnim, view: View): readonly Key[] {
         { nearArm: HANG_NEAR, farArm: HANG_FAR },
         { stretch: -2, nearArm: { ...HANG_NEAR, to: [-6, 31] }, farArm: { ...HANG_FAR, to: [9, 32] } },
       ];
+    // Set a target, step into the pass, give at the elbows, then load both feet under the hips.
+    // From behind, sit over the planted foot and cradle outside the hip.
+    // The jersey stays clear of the ball even as the player turns.
+    case 'receive':
+      return [
+        { dip: 5, lean: 4, near: [-16, 0, 0], far: [18, 6, -12], nearArm: { to: [v(0, 23, 12), 4], hand: 'open', aim: -55 }, farArm: { to: [v(12, 30, 26), -8], hand: 'open', aim: -70 } },
+        { dip: 3, lean: 11, near: [-21, 0, 12], far: [26, 0, 0], ball: [v(19, 36, 39), 6], nearArm: { ...nearBall, hand: 'open', grip: [-20, 6] }, farArm: { ...farBall, hand: 'open', grip: [19, -3] } },
+        { dip: 5, lean: 10, near: [-21, 0, 10], far: [26, 0, 0], ball: [v(18, 34, 38), 9], nearArm: nearBall, farArm: farBall },
+        { dip: 12, shift: v(0, 0, -15), lean: v(2, 2, -5), near: [v(-21, -21, -6), 0, 0], far: [v(26, 26, 37), 0, 0], ball: [v(0, 0, 26), 18], nearArm: { ...nearBall, bend: [-1, 0.6] }, farArm: farBall },
+        { dip: 15, shift: v(0, 0, -14), lean: v(7, 7, -5), near: [v(-19, -19, -7), 0, 0], far: [v(20, 20, 34), 0, 0], ball: [v(-4, -4, 25), v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
+      ];
     case 'hold':
       return [
         { dip: 8, lean: 5, near: [-19, 0, 0], far: [20, 0, 0], ball: [v(4, 25, 31), v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
@@ -221,15 +233,43 @@ function keys(anim: HoopsAnim, view: View): readonly Key[] {
         { dip: 10, lean: 14, near: [-22, 0, 28], far: [31, 0, 0], tilt: v(3, 4, 0), nearArm: { to: [v(50, 45, 46), v(12, 12, 6)], flex: 24 }, farArm: { to: [v(25, 36, 28), v(10, 10, 2)], flex: 24 } },
         { dip: 5, lean: 7, near: [-19, 0, 6], far: [23, 0, 0], nearArm: { to: [v(12, 18, 6), 26], hand: 'fist' }, farArm: { to: [v(16, 18, 18), 25], hand: 'fist' } },
       ];
-    case 'jumpShot':
+    case 'jumpShot': {
+      // All three styles pass through the same last grip and let go at the same height.
+      // Keep the shooting wrist up through the landing so the finish reads at match scale.
+      const set: Key = { dip: -2, lean: 2, stretch: 1, near: [-13, 0, 30], far: [13, 0, 30], ball: [v(10, 16, 10), v(-63, -61, -63)], spin: 0.8, nearArm: nearHigh, farArm: farHigh };
+      const release: Key = { dip: -3, lean: 3, stretch: 2, near: [-12, 0, 40], far: [12, 0, 40], nearArm: nearUp([v(12, 20, 12), v(-74, -72, -74)]), farArm: farUp([v(13, 14, 13), -58]) };
+      if (form === 'snap') {
+        // Tight pocket, quick peel of the guide hand, wrist folded over the front foot.
+        const snap = (x: number, y: number): Hand => ({ ...nearUp([x, y], 'palm'), aim: 66 });
+        return [
+          { dip: 18, lean: 12, near: [-15, 0, 0], far: [14, 0, 0], ball: [v(2, 23, 28), 15], nearArm: nearBall, farArm: farBall },
+          { dip: 9, lean: 8, near: [-14, 0, 2], far: [13, 0, 4], ball: [v(23, 32, 34), -14], nearArm: { ...nearBall, grip: [-8, 14] }, farArm: farBall },
+          set,
+          { ...release, nearArm: snap(v(21, 33, 21), -69), farArm: farUp([v(15, 18, 15), -35]) },
+          { dip: -1, lean: 6, near: [-17, 0, 26], far: [17, 0, 22], nearArm: snap(v(30, 42, 30), -69), farArm: { to: [18, -5], hand: 'open' } },
+          { dip: 9, lean: 10, near: [-16, 0, 0], far: [23, 0, 0], nearArm: snap(v(41, 51, 41), -67), farArm: { to: [20, 21] } },
+        ];
+      }
+      if (form === 'high') {
+        // Upright rise, tall extension and an open guide arm for balance on the way down.
+        const tall = (y: number): Hand => ({ ...nearUp([v(-3, 14, -3), y], 'palm'), aim: -14 });
+        return [
+          { dip: 10, lean: 2, near: [-23, 0, 0], far: [25, 0, 0], ball: [v(14, 30, 32), 14], nearArm: nearBall, farArm: farBall },
+          { dip: 1, lean: 1, near: [-19, 0, 10], far: [18, 0, 10], ball: [v(35, 43, 36), -27], nearArm: { ...nearBall, grip: [-11, 11] }, farArm: farBall },
+          set,
+          { ...release, nearArm: tall(-74), farArm: farUp([21, -57]) },
+          { dip: -2, lean: 1, stretch: 2, near: [-10, 0, 33], far: [10, 0, 33], nearArm: tall(-73), farArm: farUp([34, -27]) },
+          { dip: 8, lean: 1, near: [-17, 0, 0], far: [17, 0, 0], nearArm: tall(-66), farArm: { to: [37, 9], hand: 'open' } },
+        ];
+      }
       return [
         { dip: 15, lean: 8, near: [-18, 0, 0], far: [19, 0, 0], ball: [v(10, 27, 31), v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
         { dip: 5, lean: 5, near: [-16, 0, 6], far: [17, 0, 6], ball: [v(33, 42, 36), v(-4, -8, -8)], nearArm: { ...nearBall, grip: [-11, 11] }, farArm: farBall },
-        { dip: -2, lean: 2, stretch: 1, near: [-13, 0, 30], far: [13, 0, 30], ball: [v(10, 16, 10), v(-63, -61, -63)], spin: 0.8, nearArm: nearHigh, farArm: farHigh },
-        { dip: -3, lean: 3, stretch: 2, near: [-12, 0, 40], far: [12, 0, 40], nearArm: nearUp([v(12, 20, 12), v(-74, -72, -74)]), farArm: farUp([v(13, 14, 13), -58]) },
+        set, release,
         { dip: -2, lean: 3, stretch: 1, near: [-13, 0, 34], far: [13, 0, 34], nearArm: { ...nearUp([v(14, 24, 14), v(-70, -67, -70)], 'palm'), flex: 85 }, farArm: farUp([v(18, 22, 18), -40]) },
         { dip: 12, lean: 8, near: [-20, 0, 0], far: [21, 0, 0], nearArm: { to: [v(-14, 20, -14), v(10, 8, 12)] , ...(back && { layer: 'over' as const }) }, farArm: { to: [v(24, 26, 24), 10] } },
       ];
+    }
     case 'layup':
       return [
         { dip: 11, lean: 12, near: [-24, 7, 40], far: [16, 0, 0], ball: [v(12, 26, 31), 25], nearArm: nearBall, farArm: farBall },
@@ -401,16 +441,87 @@ function keys(anim: HoopsAnim, view: View): readonly Key[] {
         { dip: 5, lean: 9, near: [-25, 0, 22], far: [27, 3, 18], nearArm: nearUp([-24, -20]), farArm: farUp([27, -24]), mouth: 'parted' },
       ];
     }
-    // On the bench: sat up watching, two frames, then slumped over his knees.
+    // Hips stay on the cushion. Carry some height in the torso, even when slumped.
     case 'seat': {
       const sat = (u: number, slump: boolean): Key => ({
-        sat: 33, near: [-14, 0, 0], far: [16, 0, 0], lean: slump ? 13 : 4, stretch: (slump ? -10 : -2) - u, nod: slump ? 6 : 0,
+        sat: 33, near: [-14, 0, 0], far: [16, 0, 0], lean: slump ? 13 : 4, stretch: stature + (slump ? -10 : -2) - u, nod: slump ? 6 : 0,
         nearArm: { to: [v(-7, 14, -11), slump ? 24 : 27], half: 17, bend: [-1, 0.2], ...(back && { layer: 'over' as const }) }, farArm: { to: [v(10, 18, 11), slump ? 24 : 27], half: 17, bend: [1, 0.2], ...(back && { layer: behind }) },
       });
       return [sat(0, false), sat(1, false), sat(0, true), sat(1.5, true)];
     }
     default:
       return [{ nearArm: HANG_NEAR, farArm: HANG_FAR }];
+  }
+}
+
+/** Short, alternating steps into the pick. A planted player breathes without moving either sole.
+ * The roll opens the shoulders and offers a hand, the two switching defenders point to their new men. */
+function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, moving: boolean): Pose {
+  const u = frame * 2 * Math.PI / FRAMES[anim];
+  const swing = Math.sin(u);
+  const step = moving ? swing : 0;
+  const reach = moving ? Math.cos(u) : 0;
+  const side = view === 'side';
+  const back = view === 'back';
+  const running = anim === 'roll' || anim === 'trail';
+  // A screener shortens his last steps without crossing his feet. Only a real
+  // stop locks the shoes. Use the visible build, never a rating or a jersey.
+  if (anim === 'brace') {
+    const heavy = a.build === 'stocky';
+    const width = (heavy ? 40 : 36) - (moving ? 6 - 6 * reach : 0);
+    const sink = (heavy ? 24 : 18) + (moving ? 2 * Math.cos(2 * u) - 2 : swing);
+    return solve(a, view, {
+      dip: sink, lean: heavy ? -6 : 1, head: heavy ? 7 : -4, stretch: -3,
+      near: [-width, 8 * Math.max(0, step), 18 * Math.max(0, step)],
+      far: [width, 8 * Math.max(0, -step), 18 * Math.max(0, -step)],
+      // Stack the forearms across the ribs instead of reaching into the defender.
+      nearArm: { to: [side ? 27 : 24, 16], half: 17, hand: 'fist', aim: -14 },
+      farArm: { to: [side ? 9 : -21, 5], half: 16, hand: 'fist', aim: side ? -20 : 170 },
+    });
+  }
+  const base = running ? 16 : 28;
+  const spread = moving ? base * 0.72 + (running ? 22 : 11) * reach : base;
+  const lift = running ? 17 : 9;
+  const feet: Pick<Key, 'near' | 'far'> = {
+    near: [-spread, lift * Math.max(0, step), Math.max(0, step) * 30],
+    far: [spread, lift * Math.max(0, -step), Math.max(0, -step) * 24],
+  };
+  const bob = moving ? 3 * Math.cos(2 * u) : 2 * swing;
+  const open = (x: number, y: number, near: boolean): Hand => ({
+    to: [x, y], hand: 'open', bend: [near ? -1 : 1, 0.5], ...(back && near && { layer: 'over' }),
+  });
+  switch (anim) {
+    case 'protect':
+      return solve(a, view, {
+        ...feet, dip: 15 + bob, lean: 12, tilt: -7, ball: [side ? 25 : back ? 34 : 16, 29],
+        nearArm: { to: 'ball', grip: [-16, 4], aim: -12 },
+        farArm: { to: 'ball', grip: [14, -4], aim: 165 },
+      });
+    case 'roll':
+      return solve(a, view, {
+        ...feet, dip: 8 + bob, lean: 13, tilt: 9, head: -7,
+        nearArm: open(-24, -26 + 5 * swing, true), farArm: open(29, 13 - 8 * swing, false),
+      });
+    case 'trail':
+      return solve(a, view, {
+        ...feet, dip: 10 + bob, lean: 18, tilt: -6, head: 6,
+        nearArm: { to: [-14 - 5 * swing, 24], hand: 'fist' }, farArm: open(40, -8 + 6 * swing, false),
+      });
+    case 'drop':
+      return solve(a, view, {
+        ...feet, dip: 19 + bob, lean: -4, head: 6,
+        nearArm: open(-27, 14 + 8 * swing, true), farArm: open(32, 17 - 6 * swing, false),
+      });
+    case 'switch':
+      return solve(a, view, {
+        ...feet, dip: 9 + bob, lean: 8, tilt: -5, mouth: 'parted',
+        nearArm: open(-17, -32 + 6 * swing, true), farArm: open(42, -3 - 5 * swing, false),
+      });
+    case 'hedge':
+      return solve(a, view, {
+        ...feet, dip: 12 + bob, lean: 12, head: -5,
+        nearArm: open(-27, -33 + 5 * swing, true), farArm: open(29, -35 - 5 * swing, false),
+      });
   }
 }
 
@@ -601,12 +712,22 @@ function dribble(a: ChibiLook, view: View, beat: number, moving: boolean, handle
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const f = reel(p.anim, p.frame);
+  if (screenAction(p.anim)) return screenPose(a, p.view, p.anim, f, p.moving);
   if (p.anim === 'run') return run(a, p.view, f);
   if (p.anim === 'trudge') return trudge(a, p.view, f);
-  if (p.anim === 'dribble') return dribble(a, p.view, f, p.moving, p.handle);
+  if (p.anim === 'dribble') {
+    const pose = dribble(a, p.view, f, p.moving, p.handle);
+    if (p.entry === undefined || f >= 3) return pose;
+    // Both hands guide the first push from the catch or shield to the
+    // protected side. Leave the vertical bounce and the floor beat alone.
+    const from = CENTRE + (p.left ? -32 : 32) * p.entry;
+    const x = mixNum(from, pose.ball[0], (f + 1) / 4);
+    return lowHandle(pose, [x, pose.ball[1]], x < CENTRE ? -1 : 1, f, p.view);
+  }
   if (p.anim === 'defend') return defend(a, p.view, f, p.moving);
   const t = TIMING[p.anim]?.[f] ?? 0;
-  const k = keys(p.anim, p.view);
+  const k = keys(p.anim, p.view, a.stature, a.shotForm);
+  const i = Math.min(k.length - 1, Math.floor(t));
   if (p.handle === 'scoop' || p.handle === 'centre') {
     const base = k[0]!;
     const first = p.handle === 'scoop';
@@ -616,7 +737,6 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
       farArm: { to: 'ball', grip: [14, 0], aim: 175, layer: 'top' },
     });
   }
-  const i = Math.min(k.length - 1, Math.floor(t));
   const from = solve(a, p.view, k[i]!);
   return t === i ? from : blend(from, solve(a, p.view, k[i + 1]!), t - i);
 }

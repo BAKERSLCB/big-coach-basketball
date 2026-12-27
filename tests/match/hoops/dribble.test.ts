@@ -190,4 +190,46 @@ describe('one dribble on a change of direction', () => {
       }
     }
   });
+
+  it('starts from the previous grip on a hold, shield, steal or board, even when the protected side changes', () => {
+    for (const [seed, targets] of [[7, [861, 4630, 6699, 8430]], [10, [5776]]] as const) {
+      const { home, away } = labSides('red', 'blue');
+      const sim = new HoopsSim(home, away, seed);
+      for (const tick of targets) {
+        while (sim.tick < tick - 30) sim.step();
+        let prev = sim.snapshot();
+        const stage = new Stage(prev);
+        const history = [];
+        let owner = -1, x = 0;
+        while (prev.tick <= tick + 3) {
+          sim.step();
+          const cur = sim.snapshot();
+          history.push(...cur.events);
+          readMoments(history, cur.tick, stage.moments, cur.men);
+          for (let j = 0; j < 3; j++) {
+            stage.update(prev, cur, j / 3, 1 / 60, prev.tick === tick - 30 && !j, history);
+            if (prev.tick === tick - 1 && j === 2) {
+              owner = stage.ball.by;
+              const b = stage.bodies[owner]!;
+              expect(b.picture.anim, String(tick)).not.toBe('dribble');
+              x = stage.ball.x - b.x;
+            }
+            if (prev.tick < tick) continue;
+            if (prev.tick === tick && !j) expect(stage.ball.by).toBe(owner);
+            if (stage.ball.by !== owner) continue;
+            const b = stage.bodies[owner]!;
+            if (prev.tick === tick && !j) {
+              expect(b.picture.anim).toBe('dribble');
+              expect(b.picture.entry).toBeDefined();
+              expect(pictureKey(b.picture)).not.toBe(pictureKey({ ...b.picture, entry: undefined }));
+            }
+            const next = stage.ball.x - b.x;
+            expect(Math.abs(next - x)).toBeLessThan(12);
+            x = next;
+          }
+          prev = cur;
+        }
+      }
+    }
+  });
 });
