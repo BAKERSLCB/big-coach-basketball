@@ -37,7 +37,7 @@ import { paintHoop, type HoopPart } from './art/hoop';
 import { BALL_CELL, BALL_TURNS, FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y, hooperAnchors, paintBasketball, type Hooper } from './art/hooper/body';
 import type { HooperPicture } from './art/hooper/picture';
 import { carriedCentre, throughPlayer } from './ballSight';
-import { hoopOpacity } from './hoopSight';
+import { softenHoop } from './hoopSight';
 import { HooperFrames, type Worn } from './art/hooper/frames';
 import type { LookFor } from './art/hooper/cast';
 
@@ -113,7 +113,12 @@ interface HoopView {
   /** Its floor point in the world. */
   x: number;
   y: number;
-  parts: { part: HoopPart; image: Phaser.GameObjects.Image }[];
+  parts: {
+    part: HoopPart;
+    image: Phaser.GameObjects.Image;
+    mask: ImageData | null;
+    cleared: boolean;
+  }[];
   front: Phaser.GameObjects.Image;
   net: number;
 }
@@ -321,7 +326,9 @@ export class HoopsScene extends Phaser.Scene {
         if (!this.textures.exists(key)) upload(this, key, part.buf, part.frames, part.cellW, part.buf.h);
         // By where each piece stands: the stanchion and the board by their own floor point; the rim's halves either side of the ball.
         const depth = y + part.floorDy + (part.name === 'rimBack' ? -0.01 : part.name === 'rimFront' ? 0.01 : 0);
-        return { part, image: this.add.image(x - part.ax, y - part.ay, key, 0).setOrigin(0, 0).setDepth(depth) };
+        const mask = part.name === 'board' || part.name === 'stanchion' ? new ImageData(part.buf.w, part.buf.h) : null;
+        // Force a clean first upload as the texture may outlive the match.
+        return { part, mask, cleared: true, image: this.add.image(x - part.ax, y - part.ay, key, 0).setOrigin(0, 0).setDepth(depth) };
       });
       this.hoops.push({ dir, x, y, parts, front: parts.find((p) => p.part.name === 'rimFront')!.image, net: 0 });
     }
@@ -565,9 +572,16 @@ export class HoopsScene extends Phaser.Scene {
       carriedCentre(this.gripCentre, carrier.sprite, carrier.anchors!.ball);
     }
     for (const h of this.hoops) {
-      for (const { part, image } of h.parts) {
-        if (part.name !== 'board' && part.name !== 'stanchion') continue;
-        image.setAlpha(image.depth > ball.depth ? hoopOpacity(part, ball.x - image.x, ball.y - image.y) : 1);
+      for (const piece of h.parts) {
+        const { part, image, mask } = piece;
+        if (!mask) continue;
+        const clear = image.depth > ball.depth && softenHoop(part, ball.x - image.x, ball.y - image.y, mask.data);
+        if (!clear && !piece.cleared) continue;
+        if (!clear) mask.data.set(part.buf.data);
+        piece.cleared = clear;
+        const canvas = image.texture as Phaser.Textures.CanvasTexture;
+        canvas.getContext().putImageData(mask, 0, 0);
+        canvas.refresh();
       }
     }
     for (const b of this.bodies) {

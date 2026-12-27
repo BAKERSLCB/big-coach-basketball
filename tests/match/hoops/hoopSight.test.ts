@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { paintHoop, rimOffset } from '../../../src/match/hoops/view/art/hoop';
-import { hoopOpacity } from '../../../src/match/hoops/view/hoopSight';
+import { hoopOpacity, softenHoop } from '../../../src/match/hoops/view/hoopSight';
 
 for (const dir of [1, -1] as const) {
   const near = dir > 0;
@@ -35,6 +35,25 @@ for (const dir of [1, -1] as const) {
       expect(at(0)).toBeLessThan(0.5);
       expect(at(7.5)).toBeLessThan(1);
       expect(at(10)).toBe(1);
+    });
+
+    it('leaves the rest of the glass and support untouched and never erodes the source', () => {
+      for (const part of [board, support]) {
+        const { data, w } = part.buf, original = data.slice(), out = data.slice();
+        const x = part === board ? 9.5 : near ? 27 : 17;
+        const y = part === board ? 24.5 : 35;
+        expect(softenHoop(part, x, y, out)).toBe(true);
+        let changed = 0;
+        for (let i = 0; i < out.length; i++) {
+          if (out[i] === original[i]) continue;
+          expect(i % 4).toBe(3);
+          const pixel = Math.floor(i / 4);
+          expect(Math.hypot(pixel % w + 0.5 - x, Math.floor(pixel / w) + 0.5 - y)).toBeLessThan(12);
+          changed++;
+        }
+        expect(changed).toBeGreaterThan(10);
+        expect(data).toEqual(original);
+      }
     });
 
     it('keeps both rim arcs and the net solid as the ball drops through', () => {

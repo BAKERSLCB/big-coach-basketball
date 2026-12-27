@@ -30,3 +30,24 @@ export function hoopOpacity(part: HoopPart, x: number, y: number): number {
   const t = Math.sqrt(nearestSq) / REACH;
   return MIN_OPACITY + (1 - MIN_OPACITY) * t * t * (3 - 2 * t);
 }
+
+/** Feather only the patch around the contact. The rest of the board and
+ * the base of the support stay solid when the ball changes depth. */
+export function softenHoop(part: HoopPart, x: number, y: number, out: Uint8ClampedArray): boolean {
+  const opacity = hoopOpacity(part, x, y);
+  if (opacity === 1) return false;
+  const { data, w, h } = part.buf;
+  out.set(data);
+  const radius = 2 * REACH;
+  const right = Math.min(w, Math.ceil(x + radius)), bottom = Math.min(h, Math.ceil(y + radius));
+  for (let row = Math.max(0, Math.floor(y - radius)); row < bottom; row++) {
+    for (let col = Math.max(0, Math.floor(x - radius)); col < right; col++) {
+      const i = 4 * (row * w + col) + 3;
+      if (!data[i]) continue;
+      const d = Math.hypot(col + 0.5 - x, row + 0.5 - y);
+      const t = Math.max(0, Math.min(1, (radius - d) / REACH));
+      out[i] = data[i] * (1 - (1 - opacity) * t * t * (3 - 2 * t));
+    }
+  }
+  return true;
+}

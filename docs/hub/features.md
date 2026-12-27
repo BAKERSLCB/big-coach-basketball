@@ -1,6 +1,6 @@
 # Features
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 What is in the basketball game today. The rugby league game's list, up to the point the
 two games parted, is in [nrl-sim](https://github.com/ch-leon/nrl-sim/blob/main/docs/hub/features.md).
@@ -66,6 +66,11 @@ rugby league match. So did weather, draws and match specials, and rugby league's
 A career from the rugby league game does not open here.
 
 ## Recently added
+
+- **Follow the ball in a crowd.** A small patch of the backboard, support or player in
+  front softens around the ball. You can see the reaching fingers, and the front of the
+  rim still crosses a shot on its way through
+  ([#221](https://github.com/ch-leon/big-coach-basketball/issues/221)).
 
 - **A 3x3 before the season.** Week 2 has the Concrete Classic: eight clubs, three quick games and a short report. It is a run for
   the men who don't get one ([#109](https://github.com/ch-leon/big-coach-basketball/issues/109)).
