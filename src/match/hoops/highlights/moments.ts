@@ -330,8 +330,12 @@ export function stopsOf(m: MatchRecord, side: Side): Stop[] {
  * if the coach's first applicable trip ends later than that. */
 export function followCall(m: MatchRecord, tick: number, side?: Side): Clip {
   const trips = m.events.filter((e) => e.kind === 'possession' && e.tick > tick);
-  const called = m.callTrips?.find(t => t.tick === tick && t.side === side);
-  const outcome = Math.max((trips[1] ?? trips[0])?.tick ?? m.ticks, called?.until ?? 0);
+  let outcome = (trips[1] ?? trips[0])?.tick ?? m.ticks;
+  // A plan change can arrive during a live order, and a timeout and
+  // an order may be pending together. Keep both through the recut.
+  for (const trip of m.callTrips ?? []) {
+    if (trip.side === side && trip.tick <= tick) outcome = Math.max(outcome, trip.until);
+  }
   // The next possession can start on the exact tick the shot drops.
   // Give the decision the same follow-through as a selected basket.
   return { from: tick, to: Math.min(m.ticks, outcome + ticks(REEL.after)), why: ['call'] };

@@ -16,7 +16,7 @@ export interface Mark {
   score: Record<Side, number>;
 }
 
-/** When the first trip affected by a live call ended. Only used when
+/** When the first trip affected by a live call or timeout ended. Only used when
  * recutting Highlights for a coach. Never added to the match history. */
 interface CallTrip {
   side: Side;
@@ -43,9 +43,11 @@ export function recordMatch(factory: SimFactory<HoopsSnapshot>, seed: number): M
   const marks: Mark[] = [];
   const callTrips: CallTrip[] = [];
   const pending: Partial<Record<Side, { trip: CallTrip; left: number }>> = {};
+  const huddles: CallTrip[] = [];
   let s = sim.snapshot();
   while (!sim.finished) {
     if (sim.tick >= MAX_MATCH_TICKS) throw new Error(`Match did not finish in ${MAX_MATCH_TICKS} ticks (seed ${seed})`);
+    const before = s;
     sim.step();
     s = sim.snapshot();
     if (!s.events.length) continue;
@@ -61,6 +63,18 @@ export function recordMatch(factory: SimFactory<HoopsSnapshot>, seed: number): M
       }
     }
     for (const e of s.events) {
+      // The request may wait several possessions for a legal stoppage.
+      // The next possession after the huddle ends its first play.
+      if (e.kind === 'timeout') {
+        const tick = before.calls[e.side]?.asked?.tick ?? e.tick - 1;
+        const trip = { side: e.side, tick, until: Infinity };
+        callTrips.push(trip);
+        huddles.push(trip);
+      }
+      if (e.kind === 'possession' && huddles.length) {
+        for (const trip of huddles) trip.until = e.tick;
+        huddles.length = 0;
+      }
       if (e.kind !== 'call' || e.detail === 'matchup') continue;
       const left = s.calls[e.side]?.active?.trips ?? 0;
       const trip = { side: e.side, tick: e.tick, until: left ? Infinity : s.tick };

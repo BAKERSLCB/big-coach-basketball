@@ -505,6 +505,46 @@ describe('a coach at the highlights', () => {
     expect(followCall(reel, tick, 'home')).toEqual({ from: tick, to: outcome + 32, why: ['call'] });
   });
 
+  it.each([['three', 'timeout'], ['timeout', 'three']] as const)(
+    'keeps the pending shot when the coach orders %s then %s', (first, second) => {
+      const { home, away } = labMatch('red', 'blue');
+      const reel = recordMatch(hoopsFactory(home, away, [
+        { tick: 8732, side: 'home', call: first }, { tick: 8752, side: 'home', call: second },
+      ]), 19);
+      expect(reel.events.some(e => e.kind === 'timeout' && e.tick === 8793)).toBe(true);
+      expect(reel.events.some(e => e.kind === 'make' && e.tick === 9284)).toBe(true);
+      expect(followCall(reel, 8752, 'home').to).toBe(9284 + 32);
+    });
+
+  it.each([[19, 8732, 'three', 9117], [3, 2466, 'press', 2865]] as const)(
+    'returns to Highlights without skipping a pending call, seed %i', (seed, tick, call, outcome) => {
+      const c = new HoopLabController(parseHoopLabHash(`#hooplab?seed=${seed}&home=red&away=blue&tick=${tick}`));
+      const w = new Watch();
+      w.open(c);
+      c.make({ call });
+      w.called();
+      c.play();
+      for (let i = 0; i < 20; i++) c.update(50);
+      w.choose('highlights');
+      expect(c.tick).toBe(tick + 20);
+      while (c.tick <= outcome) {
+        const at = c.tick;
+        c.update(50);
+        w.frame();
+        expect(c.tick).toBe(at + 1);
+      }
+    });
+
+  it.each([[1, 9083, 9178], [2, 8796, 9062]])(
+    'waits for a delayed timeout and the play out of it, seed %i', (seed, tick, taken) => {
+      const { home, away } = labMatch('red', 'blue');
+      const reel = recordMatch(hoopsFactory(home, away, [{ tick, side: 'home', call: 'timeout' }]), seed);
+      expect(reel.events.some(e => e.kind === 'timeout' && e.tick === taken)).toBe(true);
+      const after = reel.events.find(e => e.tick > taken && e.kind === 'possession')!;
+      expect(followCall(reel, tick, 'home').to).toBe(after.tick + 32);
+      expect(followCall(reel, tick, 'away').to).toBeLessThan(taken);
+    });
+
   it('follows the right team when both coaches press at a break', () => {
     const { home, away } = labMatch('red', 'blue');
     const tick = 2466;

@@ -658,7 +658,10 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
 - **Highlights** stop at each quarter break, and once a half when the other side has scored 8 without reply. The button is there between stops
   too. After a call the rest of the match is a new one, so the reel is cut again from there, the call's own trips first.
   Keep the usual two changes of possession. If the other team receives first, stay through
-  the first trip the live call actually affects, on offence or defence. The reel uses the
+  the first trip the live call actually affects, on offence or defence. A timeout can take
+  several changes of possession to arrive. Include the huddle and the trip coming out of
+  it. A later plan change, another call or switching from Full to Highlights keeps the
+  pending result in view. The reel uses the
   match's own count of trips left, including when the call expires. The clip includes the next
   1.6 seconds of play, or stops at full time, so the result and scorer can be seen. A decision
   shows the score at its actual tick even at ×4. Resuming from there or a paused seek holds

@@ -88,8 +88,8 @@ export class Watch {
       r.play();
     }
     if (mode === 'highlights') {
-      if (!this.clips) this.cut();
-      else if (this.calledAt !== null) this.cut(this.calledAt);
+      if (this.calledAt !== null) this.cut(this.calledAt);
+      else if (!this.clips) this.cut();
       this.stopped = r.tick - again;
       r.play();
       this.frame();
@@ -102,15 +102,18 @@ export class Watch {
    * change while it stands still costs nothing more.
    */
   called(): void {
-    if (this._mode === 'highlights' && this.clips && this.on) this.calledAt = this.on.runner.tick;
-    else this.clips = null;
+    // A coach may switch from Full to Highlights while the call is
+    // still playing out. There is no need to cut it until then.
+    this.calledAt = this.on?.runner.tick ?? null;
   }
 
   private cut(from?: number): void {
     this.calledAt = null;
-    const m = this.on!.record();
-    this.clips = pickMoments(m, from === undefined ? [] : [followCall(m, from, this.on!.side)]);
-    this.stops = this.on!.side ? stopsOf(m, this.on!.side) : [];
+    const on = this.on!;
+    const m = on.record();
+    const pending = from === undefined ? null : followCall(m, from, on.side);
+    this.clips = pickMoments(m, pending && pending.to > on.runner.tick ? [pending] : []);
+    this.stops = on.side ? stopsOf(m, on.side) : [];
   }
 
   /** Stop on the exact decision tick, before the court and score are

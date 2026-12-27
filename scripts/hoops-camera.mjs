@@ -197,12 +197,13 @@ try {
   for (const test of [
     { seed: 3, start: 2460, stop: 2466, outcome: 2832, score: '10-6', name: 'Ashley' },
     { seed: 19, start: 8720, stop: 8732, outcome: 9117, score: '26-33', name: 'Molford' },
+    { seed: 19, start: 8720, stop: 8732, timeout: 8752, outcome: 9284, score: '26-33', name: 'Molford' },
     { seed: 18, start: 7960, stop: 7971, outcome: 8417, score: '21-22', name: 'Fenmore' },
   ]) {
     await page.goto('about:blank');
     await page.goto(`http://${HOST}:${port}/#hooplab?seed=${test.seed}&home=red&away=blue&tick=${test.start}`);
     await page.waitForFunction(tick => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === tick, test.start);
-    const lastCall = await page.evaluate(({ outcome, score, name }) => {
+    const lastCall = await page.evaluate(({ outcome, score, name, timeout }) => {
       const { game, ctrl } = window.__hooplab;
       const r = ctrl.runner;
       const scene = game.scene.getScene('HoopLab');
@@ -216,6 +217,13 @@ try {
       const stop = r.tick;
       document.querySelector('[data-calls]').click();
       document.querySelector('[data-call=three]').click();
+      if (timeout) {
+        for (let i = 0; i < 150 && r.playing && r.tick < timeout; i++) step();
+        if (r.tick !== timeout) throw Error('Cut before timeout at ' + timeout);
+        document.querySelector('[data-calls]').click();
+        document.querySelector('[data-call=timeout]').click();
+        document.querySelector('[data-timeout-go]').click();
+      }
       let shown = 0;
       for (let i = 0; i < 2400 && r.playing && r.tick < outcome + 168; i++) {
         step();
