@@ -1003,12 +1003,12 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   }
   if (p.anim === 'defend' && p.seal) return seal(a, p.view, p.seal, f, p.moving);
   if (p.anim === 'dribble') {
-    if (p.flair === 'breaker' || p.flair === 'spin') {
+    if (p.flair === 'breaker' || p.flair === 'spinMove') {
       const from = p.handle === 'off' || p.handle === 'reverse' ? -1 : 1;
       const body = solve(a, p.view, driveKey(p, f, from));
       const x = driveReach(p, f, from);
       const ball: P = [CENTRE + x, mixNum(body.hip[1] - 5, FLOOR - 14, bounce(f))];
-      const hand = p.flair === 'spin' ? Math.sign(x) : f < 6 ? from : -from;
+      const hand = p.flair === 'spinMove' ? Math.sign(x) : f < 6 ? from : -from;
       return lowHandle(body, ball, hand, f, p.view);
     }
     const pose = dribble(a, p.view, f, p.moving, p.handle);

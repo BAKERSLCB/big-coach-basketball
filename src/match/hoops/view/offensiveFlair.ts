@@ -11,7 +11,7 @@ import { PRESSURE_M } from './dribble';
 import { courtToWorld } from './layout';
 
 export interface DriveMove {
-  kind: 'breaker' | 'spin';
+  kind: 'breaker' | 'spinMove';
   by: number;
   at: Vec;
   face: Facing;
@@ -31,9 +31,9 @@ export function driveMove(s: HoopsSnapshot, time: number, cast: readonly Hooper[
   const man = s.men[driver.man]!;
   if (man.id !== a.man || driver.job !== 'drive' || s.players[r.defender]!.job !== 'guard') return;
   const handle = cast[man.id]!.look.motion?.handle;
-  const kind = handle === 'low' ? 'breaker' : handle === 'hang' ? 'spin' : undefined;
+  const kind = handle === 'low' ? 'breaker' : handle === 'hang' ? 'spinMove' : undefined;
   if (!kind || dist(a.mark, a.at) > PRESSURE_M) return;
-  const duration = kind === 'spin' ? 0.6 : 0.45;
+  const duration = kind === 'spinMove' ? 0.6 : 0.45;
   const cycle = (time - r.start) * TICK_S / duration;
   if (cycle < 0 || cycle >= 1) return;
   // Recover the visible time at the first step. A late-clock shot can cut
@@ -41,7 +41,7 @@ export function driveMove(s: HoopsSnapshot, time: number, cast: readonly Hooper[
   const clock = (s.clock.shot ?? s.clock.game) + (s.tick - r.start) * TICK_S;
   if (clock < HOOPS.decide.forceAt + duration) return;
   const hoop = hoopOf(man.side);
-  if (dist(hoop, a.at) < (kind === 'spin' ? 4.8 : 4.4) || a.room < 4 * HOOPS.move.bodyRadius) return;
+  if (dist(hoop, a.at) < (kind === 'spinMove' ? 4.8 : 4.4) || a.room < 4 * HOOPS.move.bodyRadius) return;
   const line = courtToWorld(hoop.x - a.at.x, hoop.y - a.at.y);
   const face = faceToward(line.x, line.y, { view: 'front', left: line.x < 0 });
   const mark = courtToWorld(a.mark.x - a.at.x, a.mark.y - a.at.y);

@@ -162,7 +162,7 @@ function driveFoot(p: HooperPicture, side: number, first: boolean, shift: number
   const { x, y } = p.plant ?? { x: 0, y: 0 };
   const step = 32;
   const strides = Math.hypot(x, y * 2) / step;
-  const spin = p.flair === 'spin';
+  const spin = p.flair === 'spinMove';
   const stance = side * (spin ? 15 : 24) - shift;
   if (first && strides < 1) return [stance + x, -y, 0];
   const t = strides % 1;
@@ -178,7 +178,7 @@ function driveFoot(p: HooperPicture, side: number, first: boolean, shift: number
 }
 
 export function driveKey(p: HooperPicture, f: number, from: number): Key {
-  const spin = p.flair === 'spin';
+  const spin = p.flair === 'spinMove';
   const shift = from * shiftAcross[f]! * (spin ? 0.6 : 1);
   const lean = from * shoulder[f]! * (spin ? 0.55 : 1);
   return {
@@ -193,5 +193,5 @@ export function driveKey(p: HooperPicture, f: number, from: number): Key {
  * Seen turning, the protected hand circles behind the hip and comes back. */
 export function driveReach(p: HooperPicture, f: number, from: number): number {
   if (f === 0) return 7;
-  return from * (p.flair === 'spin' ? orbit : across)[f]!;
+  return from * (p.flair === 'spinMove' ? orbit : across)[f]!;
 }

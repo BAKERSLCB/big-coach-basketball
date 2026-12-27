@@ -410,7 +410,7 @@ export class Stage {
       f.left = move.face.left;
       f.frame = Math.floor(move.cycle * FRAMES.dribble);
       // Turn the shoulders through the same six views used by a dunk.
-      if (move.kind === 'spin') spun(f, (move.left ? -1 : 1) * Math.round(move.cycle * 6));
+      if (move.kind === 'spinMove') spun(f, (move.left ? -1 : 1) * Math.round(move.cycle * 6));
       f.moving = true;
       f.entry = undefined;
       f.handle = dribble.attack(now, move, f);

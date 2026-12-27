@@ -65,7 +65,7 @@ describe('attacking the lane', () => {
       const { ball, bodies } = show(t, live, TICK_S);
       const f = bodies[ball.by]!.picture;
       expect(holding(f)).toBe(true);
-      if (f.flair !== 'spin') continue;
+      if (f.flair !== 'spinMove') continue;
       expect(at(t).recovery!.approach).toEqual(at(3232).recovery!.approach);
       expect(pictureKey(show(t).bodies[ball.by]!.picture)).toEqual(pictureKey(f));
       turns.add(f.view + f.left);
@@ -243,7 +243,7 @@ describe('attacking the lane', () => {
     expect(man.num).toBe(44);
     expect(new HoopsSim(home, away, 5).snapshot().players[p.id]!.man).not.toBe(man.id);
     const before = stage.bodies[p.id]!.picture;
-    expect(before.flair).toBe('spin');
+    expect(before.flair).toBe('spinMove');
     const changed = { ...s, men: s.men.map(m => m.id === man.id ? { ...m, num: 88, side: 'home' as const } : m) };
     const swapped = new Stage(changed);
     expect(swapped.men[man.id]!.number).toBe(88);
@@ -290,7 +290,7 @@ describe('attacking the lane', () => {
         const b = live.bodies[3]!;
         const next = live.ball.x - b.x;
         if (t === 379 && a === 1) {
-          expect(b.picture.flair).toBe('spin');
+          expect(b.picture.flair).toBe('spinMove');
           expect(Math.abs(x - next)).toBeLessThan(12);
         }
         x = next;

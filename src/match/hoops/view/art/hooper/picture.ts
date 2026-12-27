@@ -30,7 +30,7 @@ export interface Slide {
   readonly tired: boolean;
 }
 
-export type Flair = 'breaker' | 'bite' | 'spin' | 'stepBack' | 'floater' | 'scoop';
+export type Flair = 'breaker' | 'bite' | 'spinMove' | 'stepBack' | 'floater' | 'scoop';
 
 export interface HooperPicture {
   /** A variation on a live drive, the guard's recovery or a shot. */
