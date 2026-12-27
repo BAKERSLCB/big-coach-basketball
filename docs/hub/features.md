@@ -78,6 +78,10 @@ A career from the rugby league game does not open here.
   the coach’s call and show the right score at the break. The clip counter and coaching
   question fit the same controls ([#214](https://github.com/ch-leon/big-coach-basketball/issues/214)).
 
+- **Come back to your call.** Leave a match just after a call or a change of plan
+  and Highlights still shows how the play turns out. A break you already answered
+  stays answered ([#191](https://github.com/ch-leon/big-coach-basketball/issues/191)).
+
 - **Taking a charge and chasing a loose ball.** A defender can skid onto one hip, plant
   a hand and get back up. Watch a player dive after a loose pass, tuck it in and find
   the outlet. On a close foul in the air the shooter can land on one foot and steady
