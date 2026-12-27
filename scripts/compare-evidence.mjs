@@ -68,6 +68,25 @@ for(const f of all){
  unique.add(which(f));
 }
 const look={
+  "drama/everyday":"Follow the Blue finisher. Two knees bend as he lands, he nods to his passer and gets back. No extended show.",
+  "drama/past-the-hip":"Watch the first defender bite and reach for balance. He stays on his feet.",
+  "drama/lob-on-a-foul":"Watch the hands on the way up and the empty hands coming down. The free throw takes over.",
+  "drama/missed-windmill":"The off-hand gather stays with the player through an attempted windmill. He misses and lands. Watch the next touch.",
+  "drama/empty-handed":"Watch the follow-through and first step after this miss.",
+  "drama/underneath":"A rim block. Watch the touch and the defending side securing the rebound.",
+  "drama/chase-down":"The trailing defender gets there. The attack wins the ball back.",
+  "drama/turn-through":"Through the reverse the ball passes through the middle as the shoulders turn.",
+  "drama/switch-hands":"Watch the front view of the windmill as he turns. The ball stays with the swinging arm.",
+  "drama/over-the-top":"Two hands on the lob, then a single grip into the windmill.",
+  "drama/next-touch":"The old dunk clears for the inbound. Follow the receiver rather than the rim.",
+  "drama/last-steal":"A steal at 2.6 seconds with the teams a single possession apart. The next whistle clears the effect.",
+  "drama/late-block":"There are 7.6 seconds left. Look for the touch, the call and the recovery.",
+  "drama/take-the-lead":"Ashley to Stoden. The lob puts Red up 30–28. The call waits for the finish.",
+  "drama/horn-miss":"The final shot in overtime misses. No victory pose for the shooter.",
+  "drama/tie-game":"The ball beats the horn to force overtime. The game is still alive.",
+  "drama/horn-winner":"Watch the flight, then the winning three at the horn.",
+  "drama/final-grip":"Red wins 41–40 after a loose-ball recovery. Four teammates can celebrate while the player with the ball keeps it low.",
+
   "power/keep-it-open":"The loose ball is live until 6037. Follow the fingers through the entire approach.",
   "power/supporting-hand":"Both palms wait for the recovery. Check the far hand in particular.",
   "power/reach-right":"Watch the reach from the other side before the grip at 4763.",
