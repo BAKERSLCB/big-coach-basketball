@@ -1,4 +1,4 @@
-name: Basketball match comparisons for creative-offence
+name: Basketball match comparisons for attack-moves
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 19911f1a0d283be79d0eaf446b420bd3d05dc259
+          ref: db67d8f24d38f1b5538762d12e858e30878ad623
           path: flair-after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -35,11 +35,11 @@ jobs:
           cp scripts/evidence.mjs "flair-after/scripts/"
           (cd "flair-after" && npm ci --no-audit --no-fund)
           (cd "flair-before" && test "$(git rev-parse HEAD)" = "cd04c5ec9db1a45e3d4d92854e621690c5f38a9d" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/flair-before" node scripts/evidence.mjs "flair-before" "cd04c5ec9db1a45e3d4d92854e621690c5f38a9d" "../scripts/flair.json")
-          (cd "flair-after" && test "$(git rev-parse HEAD)" = "19911f1a0d283be79d0eaf446b420bd3d05dc259" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/flair-after" node scripts/evidence.mjs "flair-after" "19911f1a0d283be79d0eaf446b420bd3d05dc259" "../scripts/flair.json")
+          (cd "flair-after" && test "$(git rev-parse HEAD)" = "db67d8f24d38f1b5538762d12e858e30878ad623" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/flair-after" node scripts/evidence.mjs "flair-after" "db67d8f24d38f1b5538762d12e858e30878ad623" "../scripts/flair.json")
           node scripts/compare-evidence.mjs flair
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-creative-offence
+          name: basketball-attack-moves
           path: results
           retention-days: 90
           if-no-files-found: error
