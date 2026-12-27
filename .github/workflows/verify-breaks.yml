@@ -1,4 +1,4 @@
-name: Basketball match comparisons for on-court
+name: Basketball Highlights comparison
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -7,75 +7,37 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: fab8d6176e347b04bc81cb1ee28361d2684512d2
-          path: initial-before
+          ref: c42a7f16d99436ab2de6f5c4f50175fb307ad8d2
+          path: before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 4fb2dba4a2bfe51ad6f5b1f340edb98c143f7461
-          path: initial-after
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 21a9ccf699c0f089cee0a8dee3402c0a42ad2b70
-          path: players-after
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: d76b1234b9609835aa0347d3c5927e60c720ee1c
-          path: defense-after
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 4d9feea6fe74f0428a5b985d6a2a653e643c6856
-          path: contest-before
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: 3c64b3d11216619cea488814e1098c1ee597f86f
-          path: contest-after
+          ref: ae51b89c6e98a303265144de3e835c0900bfaa25
+          path: after
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Compare the same real plays at the same ticks
+      - name: Play Highlights from the opening tip on both revisions
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: |
-          cp scripts/evidence.mjs "initial-before/scripts/"
-          (cd "initial-before" && npm ci --no-audit --no-fund)
-          cp scripts/evidence.mjs "initial-after/scripts/"
-          (cd "initial-after" && npm ci --no-audit --no-fund)
-          cp scripts/evidence.mjs "players-after/scripts/"
-          (cd "players-after" && npm ci --no-audit --no-fund)
-          cp scripts/evidence.mjs "defense-after/scripts/"
-          (cd "defense-after" && npm ci --no-audit --no-fund)
-          cp scripts/evidence.mjs "contest-before/scripts/"
-          (cd "contest-before" && npm ci --no-audit --no-fund)
-          cp scripts/evidence.mjs "contest-after/scripts/"
-          (cd "contest-after" && npm ci --no-audit --no-fund)
-          (cd "initial-before" && test "$(git rev-parse HEAD)" = "fab8d6176e347b04bc81cb1ee28361d2684512d2" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/initial-before" node scripts/evidence.mjs "initial-before" "fab8d6176e347b04bc81cb1ee28361d2684512d2" "../scripts/initial.json")
-          (cd "initial-after" && test "$(git rev-parse HEAD)" = "4fb2dba4a2bfe51ad6f5b1f340edb98c143f7461" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/initial-after" node scripts/evidence.mjs "initial-after" "4fb2dba4a2bfe51ad6f5b1f340edb98c143f7461" "../scripts/initial.json")
-          (cd "initial-after" && test "$(git rev-parse HEAD)" = "4fb2dba4a2bfe51ad6f5b1f340edb98c143f7461" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/players-before" node scripts/evidence.mjs "players-before" "4fb2dba4a2bfe51ad6f5b1f340edb98c143f7461" "../scripts/players.json")
-          (cd "players-after" && test "$(git rev-parse HEAD)" = "21a9ccf699c0f089cee0a8dee3402c0a42ad2b70" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/players-after" node scripts/evidence.mjs "players-after" "21a9ccf699c0f089cee0a8dee3402c0a42ad2b70" "../scripts/players.json")
-          (cd "players-after" && test "$(git rev-parse HEAD)" = "21a9ccf699c0f089cee0a8dee3402c0a42ad2b70" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/defense-before" node scripts/evidence.mjs "defense-before" "21a9ccf699c0f089cee0a8dee3402c0a42ad2b70" "../scripts/defense.json")
-          (cd "defense-after" && test "$(git rev-parse HEAD)" = "d76b1234b9609835aa0347d3c5927e60c720ee1c" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/defense-after" node scripts/evidence.mjs "defense-after" "d76b1234b9609835aa0347d3c5927e60c720ee1c" "../scripts/defense.json")
-          (cd "contest-before" && test "$(git rev-parse HEAD)" = "4d9feea6fe74f0428a5b985d6a2a653e643c6856" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/contest-before" node scripts/evidence.mjs "contest-before" "4d9feea6fe74f0428a5b985d6a2a653e643c6856" "../scripts/contest.json")
-          (cd "contest-after" && test "$(git rev-parse HEAD)" = "3c64b3d11216619cea488814e1098c1ee597f86f" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/contest-after" node scripts/evidence.mjs "contest-after" "3c64b3d11216619cea488814e1098c1ee597f86f" "../scripts/contest.json")
-          (cd "contest-after" && test "$(git rev-parse HEAD)" = "3c64b3d11216619cea488814e1098c1ee597f86f" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/sight-before" node scripts/evidence.mjs "sight-before" "3c64b3d11216619cea488814e1098c1ee597f86f" "../scripts/sight.json")
-          (cd "defense-after" && test "$(git rev-parse HEAD)" = "d76b1234b9609835aa0347d3c5927e60c720ee1c" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/sight-after" node scripts/evidence.mjs "sight-after" "d76b1234b9609835aa0347d3c5927e60c720ee1c" "../scripts/sight.json")
-          node scripts/compare-evidence.mjs initial players defense contest sight
+          cp scripts/reel-capture.mjs before/scripts/
+          cp scripts/reel-capture.mjs after/scripts/
+          (cd before && test "$(git rev-parse HEAD)" = "c42a7f16d99436ab2de6f5c4f50175fb307ad8d2" && npm ci --no-audit --no-fund && OUTPUT_DIR="$GITHUB_WORKSPACE/results/before" node scripts/reel-capture.mjs before c42a7f16d99436ab2de6f5c4f50175fb307ad8d2)
+          (cd after && test "$(git rev-parse HEAD)" = "ae51b89c6e98a303265144de3e835c0900bfaa25" && npm ci --no-audit --no-fund && OUTPUT_DIR="$GITHUB_WORKSPACE/results/after" node scripts/reel-capture.mjs after ae51b89c6e98a303265144de3e835c0900bfaa25)
+          (cd results && node ../scripts/reel-page.mjs)
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-on-court
+          name: basketball-highlights
           path: results
           retention-days: 90
           if-no-files-found: error
