@@ -2,11 +2,12 @@
 // its events. It satisfies the engine's EngineSnapshot (an `events` list), so the shared
 // Runner, replayTo, replayRange and RunControl drive it as they drive rugby league.
 import type { Vec } from '../core/vec';
-import type { Contest, PassOutcome } from './contests';
+import type { Contest, PassOutcome, ScreenChoice } from './contests';
 import type { Side, Zone } from './court';
 import type { PlayId } from './plays/book';
 import type { Position } from './sheets';
 import type { SideCalls } from './calls';
+import type { MatchUps } from './matchups';
 import type { Plan } from './tactics';
 
 /** What a player is doing this tick (spec §4: every attacker has a job). */
@@ -205,6 +206,15 @@ export interface ClockView {
   shot: number | null;
 }
 
+/** Transient drawing reference. The passer can keep running across the flight. */
+export interface CatchView {
+  from: number;
+  at: number;
+  /** Direction back along the incoming pass, in court coordinates. */
+  dx: number;
+  dy: number;
+}
+
 export interface HoopsSnapshot {
   tick: number;
   events: HoopsEvent[];
@@ -214,6 +224,8 @@ export interface HoopsSnapshot {
   /** Changes on their way: the place on the floor, who is coming on (a `ManView`'s id) and where at the table the two meet. */
   changes: { player: number; on: number; at: Vec }[];
   ball: HoopsBall;
+  /** The pass the current handler took, for the receiving motion even when seeking into it. */
+  caught?: CatchView;
   /** Distance in metres from the named chaser to the landing, starting at the loose ball's t0. */
   reboundApproach?: readonly number[];
   /** Where the ball is on the floor plan, and how high, metres. */
@@ -230,6 +242,8 @@ export interface HoopsSnapshot {
   possession: number;
   /** The set play being run, or null. */
   play: PlayView | null;
+  /** The ball screen in this set. Both marks are current, including a switch from its decision tick. */
+  screen?: { by: number; user: number; start: number; choice: ScreenChoice | null; onBall: number; onBig: number; speed: number };
   phase: PhaseKind;
   finished: boolean;
   /** Defensive fouls by each side this half, and whether its next one gives the other side free throws. */
@@ -238,6 +252,8 @@ export interface HoopsSnapshot {
   teams: Record<Side, string>;
   /** An All-Star contest, not a match: nobody guards anybody, and the rest watch. `cheer` is the man who has won it, once he has. */
   exhibition?: { cheer: number | null };
+  /** Who each side's coach has put on whom, or null when every man has his own. */
+  matchUps: Record<Side, MatchUps | null>;
   /** Each side's timeouts and calls, or null for a side that has none. */
   calls: Record<Side, SideCalls | null>;
 }

@@ -268,7 +268,7 @@ export function playFits(sheet: TeamSheet): Record<PlayId, PlayFit> {
 
 /** The chance of being hurt for a man of risk 20 who plays the whole match. */
 export const INJURY_CHANCE = 0.022;
-const injuryChance = (entry: RosterEntry, rate: number): number =>
+export const injuryChance = (entry: Pick<RosterEntry, 'injuryRisk' | 'traits'>, rate: number): number =>
   INJURY_CHANCE * ((entry.injuryRisk ?? 20) / 20) * rate * (entry.traits?.some((t) => t.id === 'injuryProne') ? 1.6 : 1);
 
 /** Both club sheets as the match plays them. No two men wear the same number. `injuryRate` is × the injury chance (the difficulty's). */
@@ -285,6 +285,7 @@ export function hoopsSides(home: TeamSheet, away: TeamSheet, edge?: DifficultyEd
       rotation: sheet.rotation ?? DEFAULT_ROTATION, offence: tactics.offence, defence: tactics.defence,
       ...(validMinutes(sheet.minutes) ? { minutes: minutesPlan(coveredMinutes(sheet.minutes, men.slice(ON_FIELD).map((m) => m.entry))) } : {}),
       ...(sheet.breaks ? { breaks: sheet.breaks } : {}), ...(sheet.behind ? { behind: sheet.behind } : {}),
+      ...(sheet.matchUps ? { matchUps: sheet.matchUps } : {}),
       ...(sheet.homeEdge ? { homeEdge: sheet.homeEdge } : {}),
       ...(sheet.calls ? { calls: sheet.calls } : {}), ...(sheet.plays?.length ? { plays: sheet.plays } : {}),
     }, men.map((m) => ({ ...m, side }))];
