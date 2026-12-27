@@ -132,7 +132,7 @@ Use [the club](https://ch-leon.github.io/big-coach-basketball/) and [the lab](ht
 
 ### 7. Make the ball, rim and net tell the outcome
 
-- [ ] In `T/art.test.ts` and `T/sound.test.ts`, align a clean make, soft rim, hard miss, dunk, swat and shooting foul with ball height, ring and next touch. Begin with seed 11 at 5735–5748 and 10289–10303 at both ends. Verify that a block never makes a net sound.
+- [ ] In `T/art.test.ts` and `T/sound.test.ts`, align a clean make, soft rim, hard miss, dunk, swat and shooting foul with ball height, ring and next touch. Begin with seed 11 at 5735–5748 and 10289–10303 to see different recoveries at the same hoop. Compare 2145–2159 at the opposite end. Verify that a block never makes a net sound.
 - [ ] Follow the ball seams in `V/art/hooper/kit.ts`, the front and back rim and existing five net states in `V/art/hoop.ts`, and the real contact in `V/stage.ts`. Try readable rotation, net stretch and recoil, a short rim bend under weight and a quicker snap for a hard finish. Let the ball stay independent when it comes off the iron.
 - [ ] Sync `H/sound/cues.ts` and `H/sound/booth.ts` to visible contact. A bank, double bounce or special rattle needs a genuine path and contact evidence. If absent, keep the ordinary hit and propose the missing fact separately. No false backboard knock. Limit motion under the device setting, retain the visible result when muted and suppress repeated audio on a seek.
 - [ ] Run `npx vitest run tests/match/hoops/{art,sound,blockContact,hoopSight,ballSight}.test.ts`. Check consecutive slow frames through both sides of the rim, the very next outlet and a switch to Highlights, then commit.
