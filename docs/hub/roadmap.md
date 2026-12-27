@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-24
+Last updated: 2026-12-28
 
 The [whole game plan](../plans/2026-12-basketball-whole-game.md) holds the reasoning and the
 [build order](https://github.com/ch-leon/big-coach-basketball/issues/129) holds the order. This page is
@@ -8,6 +8,10 @@ the short version. The rugby league game's roadmap is in
 [nrl-sim](https://github.com/ch-leon/nrl-sim/blob/main/docs/hub/roadmap.md).
 
 ## Now
+
+- **[Watching basketball](../superpowers/plans/2026-12-28-basketball-showtime.md)**. Start with offensive moves,
+  physical contact, off-ball communication, crowd and bench reactions, then the camera and Highlights.
+  The ten-part plan separates these from later character, ball, replay, venue and between-play work.
 
 - **The whole game on the web link**
   ([#103](https://github.com/ch-leon/big-coach-basketball/issues/103)). The club has played a basketball
