@@ -54,6 +54,9 @@ export const ANIM = {
   passWind: 0.1,
   passWindShare: 0.25,
   passRelease: 0.3,
+  /** Maximum time for the target and reach, then time to bring the catch into the chest. */
+  reach: 0.25,
+  cushion: 0.15,
   /** A big man who gathered to dunk and has to lay it up shows the change of hand for this long. */
   tuck: 0.07,
   /** The nearest defender this close to a shooter goes up at him. */
@@ -608,7 +611,23 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       return set(out, 'lob', w < 0.45 ? 0 : 1, SHOW.lob * (1 - (1 - w) ** 2.2), true);
     }
   }
-  if (b.kind === 'pass' && b.receiver === i && (t - b.t0) / b.ticks > 0.65) return set(out, 'hold', beat('hold', ANIM.breathe), 0, false);
+  if (b.kind === 'pass' && b.receiver === i) {
+    if (b.setup && !b.lob) {
+      // Reach even if the pass will be tipped. Only a real change of possession closes the hands.
+      const reach = Math.min(ANIM.reach / TICK_S, b.ticks - passWind(b));
+      const left = b.t0 + b.ticks - t;
+      if (left <= reach) return set(out, 'receive', play(1 - left / reach, 0, GATHERED.receive! - 1), 0, false);
+    } else if ((t - b.t0) / b.ticks > 0.65) return set(out, 'hold', beat('hold', ANIM.breathe), 0, false);
+  }
+  if (b.kind === 'held' && b.by === i && !b.dribbling && s.caught) {
+    const age = since(t, s.caught.at);
+    if (age >= 0 && age < ANIM.cushion) {
+      // Even a one-tick catch can turn straight into a pass, shot or bounce.
+      // Bring the grip in before the facing changes.
+      const frame = age < TICK_S / 4 ? GATHERED.receive! : age < TICK_S / 2 ? 4 : age < 2 * TICK_S ? 5 : 6;
+      return set(out, 'receive', frame, 0, frame === FRAMES.receive - 1);
+    }
+  }
 
   if (s.screen) {
     const action = atScreen(i, ctx);
@@ -678,6 +697,14 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     const h = hoopOf(p.side);
     out.x = h.x - p.at.x;
     out.y = h.y - p.at.y;
+    return true;
+  }
+  if (pick.anim === 'receive') {
+    // Meet the flight. A passer running through the lane can cross behind
+    // the receiver just as the ball arrives. His new position is irrelevant.
+    const b = s.ball;
+    out.x = b.kind === 'pass' ? b.from.x - b.to.x : s.caught!.dx;
+    out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
     return true;
   }
   if (pick.faceHoop === false) {

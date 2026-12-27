@@ -206,6 +206,15 @@ export interface ClockView {
   shot: number | null;
 }
 
+/** Transient drawing reference. The passer can keep running across the flight. */
+export interface CatchView {
+  from: number;
+  at: number;
+  /** Direction back along the incoming pass, in court coordinates. */
+  dx: number;
+  dy: number;
+}
+
 export interface HoopsSnapshot {
   tick: number;
   events: HoopsEvent[];
@@ -215,6 +224,8 @@ export interface HoopsSnapshot {
   /** Changes on their way: the place on the floor, who is coming on (a `ManView`'s id) and where at the table the two meet. */
   changes: { player: number; on: number; at: Vec }[];
   ball: HoopsBall;
+  /** The pass the current handler took, for the receiving motion even when seeking into it. */
+  caught?: CatchView;
   /** Where the ball is on the floor plan, and how high, metres. */
   ballAt: Vec;
   ballLift: number;

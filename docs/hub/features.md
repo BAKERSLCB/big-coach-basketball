@@ -74,6 +74,8 @@ A career from the rugby league game does not open here.
   agent shows what he adds there, whose minutes he takes, any promise signing him would break, and
   whether he suits the plan you play
   ([#107](https://github.com/ch-leon/big-coach-basketball/issues/107)).
+- **Two hands to the pass.** Watch the receiver stretch for it, bring it into his chest and set his feet for
+  a quick shot, a dribble or the next pass ([#218](https://github.com/ch-leon/big-coach-basketball/issues/218)).
 - **Set plays for every club.** Take up to three of the six into a match on Matchday ▸ Game plan, where each says whether it suits
   your five. Call a timeout and you can pick the one to run next. Every rival has plays of its own
   ([#123](https://github.com/ch-leon/big-coach-basketball/issues/123)).
