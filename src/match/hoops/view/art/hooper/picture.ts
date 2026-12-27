@@ -20,7 +20,16 @@ export const dunking = (anim: HoopsAnim): boolean => anim.startsWith('dunk');
 export type View = 'front' | 'side' | 'back';
 export const VIEWS: readonly View[] = ['front', 'side', 'back'];
 
+/** One shuffle in drawing texels, before the body is mirrored. Zero travel is a set stance. */
+export interface Slide {
+  readonly dx: number;
+  readonly dy: number;
+  readonly tired: boolean;
+}
+
 export interface HooperPicture {
+  /** Plant, turn and first strides of a recovery following a real blow-by. */
+  recovery?: number | undefined;
   anim: HoopsAnim;
   frame: number;
   view: View;
@@ -36,6 +45,8 @@ export interface HooperPicture {
   entry?: -1 | 0 | 1 | undefined;
   /** Which hand takes the bounce and how he draws it in before a pass or shot. */
   handle?: 'off' | 'cross' | 'reverse' | 'shield' | 'push' | 'scoop' | 'centre' | undefined;
+  /** A live defender guarding the ball. Box-outs keep their own stance. */
+  slide?: Slide | undefined;
 }
 
 /**

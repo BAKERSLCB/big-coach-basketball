@@ -1111,3 +1111,23 @@ The winner faces back along the flight even when seeking into a nearly vertical 
 The held snapshot keeps that same line through the landing, including a late pickup off
 the floor. Compare live play with a direct seek at seed 2 tick 8124, seed 5 tick 3871
 and seed 7 tick 584. A new flight clears the direction.
+
+### Staying in front and getting beaten (#219, #232, 27 December 2026)
+
+Leon asked for individual lateral footwork and desperate recoveries. In open play the
+lead shoe opens into the direction of travel and the other closes the gap. Glide guards
+spread both arms. Drive guards sit lower and alternate a high and low hand with direction.
+Tired guards carry their hands lower and sink into each step. They can rest when stopped.
+
+The guard's heading carries the plant into the turn, even with the driver closer than
+half a metre. Near vertical, he leads with the shoulder towards the attacking end.
+Compare Red 42 in seed 1 at ticks 945–949 and Blue 48 in seed 6 at 3912–3916,
+both live and stepping from a direct seek.
+
+Only a revealed blow-by lets the assigned defender lose his balance. The picture reads
+the same marking assignment as the drive, including a switch. One player throws his
+hands higher, another catches his weight on a wider base. He plants, turns and leans into
+his own running stride if moving. Low legs delay the upper-body recovery. His shoes still
+cover the same ground. A pass or shot ends this immediately so help and contests have
+priority. The marker, reveal tick and speed are view data only. A contained drive or a
+crossover alone earns no stumble. No extra miss, contact, steal or fall is inferred.

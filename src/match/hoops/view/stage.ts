@@ -18,7 +18,8 @@ import { ANIM, beaten, contester, crowdMood, cycleRate, isDunk, easeLift, emptyM
 import { hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
 import { FRAMES, GATHERED, holding, RELEASED, type HoopsAnim, type HooperPicture, type View } from './art/hooper/picture';
 import { BENCH, BenchView, changeNo, offAt } from './bench';
-import { courtToWorld, headingToScreen, LIFT_PX } from './layout';
+import { courtToWorld, headingToScreen, LIFT_PX, worldToCourt } from './layout';
+import { guardSlide } from './guardSlide';
 import { SHOW, yawAt, type Show } from './show/choreo';
 import { STYLES, type DunkCast } from './show/styles';
 
@@ -68,6 +69,9 @@ export interface StageBody {
   motion: Motion;
   facing: Facing;
   picture: HooperPicture;
+  /** Travel through a lead-and-follow cycle, independent of his running and dribbling reels. */
+  shuffle: number;
+  slideTime: number;
   /** The floor under him, and how high he is off it. */
   x: number;
   ground: number;
@@ -161,6 +165,7 @@ export class Stage {
     this.bodies = s.players.map((p) => this.men[p.man]!).map((hooper, i) => ({
       hooper,
       motion: { speed: 0, cycle: i * 0.29, gather: -1, atRim: false, boarding: false, lift: 0, moving: false, floored: NaN },
+      shuffle: 0, slideTime: -Infinity,
       facing: { view: hooper.strip.side === 'home' ? 'front' : 'back', left: hooper.strip.side === 'away' },
       picture: { anim: 'idle', frame: 0, view: 'front', left: false, moving: false, ball: false, blink: false },
       x: 0,
@@ -267,6 +272,7 @@ export class Stage {
     b.hooper = this.men[now.players[i]!.man]!;
     const span = (cur.tick - prev.tick) * TICK_S;
     const speed = span > 0 ? Math.hypot(p.at.x - q.at.x, p.at.y - q.at.y) / span : 0;
+    b.motion.travelSpeed = speed;
     b.motion.speed = jumped ? speed : b.motion.speed + (speed - b.motion.speed) * (1 - Math.exp(-dt * SPEED_RATE));
     // A shooter's gather, timed from when it was first seen.
     const gathering = now.phase === 'shot' && now.ball.kind === 'held' && now.ball.by === i;
@@ -284,6 +290,9 @@ export class Stage {
       b.motion.floored = NaN;
     }
     if (step && b.picture.anim === 'dribble') b.motion.cycle += TICK_S * cycleRate('dribble', b.motion.speed);
+    // A paused single step travels a tick even though no wall time has elapsed.
+    // Carry that distance into the first chase strides without advancing the ball.
+    if (step && now.recovery?.defender === i) b.motion.cycle += TICK_S * now.recovery.speed / ANIM.strideM;
     pickAnim(i, b.motion, ctx, pick);
     // A dribble starts in the hand (after a jump there is no telling when it started).
     if (pick.anim === 'dribble' && ((jumped && !step) || b.picture.anim !== 'dribble')) {
@@ -298,13 +307,16 @@ export class Stage {
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
       headingToScreen(vec.x, vec.y, vec);
-      if (pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
-        // Resolve the whole catch, including a rebounder's landing, from
-        // the incoming line. Previous movement can flip the hands on seek.
+      if (pick.recovery !== undefined || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
+        // For catches and recoveries resolve even near-vertical directions
+        // from this play. A seek must not inherit an unrelated earlier turn.
         b.facing.view = 'front';
         b.facing.left = vec.x < 0;
       }
       faceToward(vec.x, vec.y, b.facing);
+      // Near vertical his heading can cross the centre twice in a single
+      // stride. Keep the same guard shoulder towards the attacking end.
+      if (pick.recovery !== undefined && Math.abs(vec.x) < 0.4 * Math.abs(vec.y)) b.facing.left = now.dir < 0;
     }
     b.airborne = airborne;
     const f = b.picture;
@@ -313,7 +325,9 @@ export class Stage {
     const lastX = this.ball.x - b.x;
     if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
     else if (f.anim !== 'dribble' && f.ball) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
+    const previousLeft = f.left;
     f.anim = pick.anim;
+    f.recovery = pick.recovery;
     f.frame = pick.frame;
     f.view = pick.view ?? b.facing.view;
     f.left = b.facing.left;
@@ -328,6 +342,29 @@ export class Stage {
     const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away];
     b.x = this.pt.x;
     b.ground = this.pt.y;
+    const previous = f.slide;
+    f.slide = undefined;
+    if (f.anim === 'defend' && now.players[i]!.job !== 'box-out') {
+      const tired = now.men[man]!.legs < ANIM.tired;
+      const direction = !span && step ? worldToCourt(b.x - wasX, b.ground - wasGround, vec) : null;
+      f.slide = guardSlide(direction ? direction.x : p.at.x - q.at.x, direction ? direction.y : p.at.y - q.at.y, f.left, tired, f.moving);
+      if (f.moving) {
+        // Count the distance actually drawn, including single steps with dt=0.
+        // Enter the stance, substitute or seek on a planted pair of shoes.
+        const elapsed = ctx.time - b.slideTime;
+        if (!previous || swapped || elapsed < 0 || (jumped && elapsed > 1) || (!previous.dx && !previous.dy)) b.shuffle = 0;
+        else {
+          // Reverse the reel on a cut back to keep the same foot in the air.
+          // Turning to follow the ball alone must not reverse the step.
+          const lastX = previousLeft === f.left ? previous.dx : -previous.dx;
+          if (lastX * f.slide.dx + previous.dy * f.slide.dy < 0) b.shuffle = 1 - b.shuffle;
+          worldToCourt(b.x - wasX, b.ground - wasGround, vec);
+          b.shuffle = (b.shuffle + Math.hypot(vec.x, vec.y) / ANIM.shuffleM) % 1;
+        }
+        f.frame = Math.round(b.shuffle * FRAMES.defend) % FRAMES.defend;
+      }
+      b.slideTime = ctx.time;
+    }
     b.up = b.motion.lift * LIFT_PX;
     // Forwards, whichever way that is on the screen.
     b.roll = b.facing.left ? -pick.roll : pick.roll;

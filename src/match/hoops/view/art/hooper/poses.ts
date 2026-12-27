@@ -14,7 +14,7 @@ import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
 import type { Leg } from '../../../../../labs/art/chibi/limbs';
 import { carryStride } from '../../../../../labs/art/chibi/stride';
 import { CENTRE as RUGBY_CENTRE, FOOT as RUGBY_FOOT } from '../../../../../art/prototype/player';
-import { FRAMES, reel, screenAction, type ScreenAnim, type HooperPicture, type HoopsAnim, type View } from './picture';
+import { FRAMES, reel, screenAction, type ScreenAnim, type HooperPicture, type HoopsAnim, type Slide, type View } from './picture';
 
 /** The drawing: room to stretch both arms and the ball over the biggest man's head. */
 export const WIDTH = 224;
@@ -68,6 +68,8 @@ interface Hand {
   layer?: Arm['layer'];
 }
 interface Key {
+  /** In a square stance both knees track out over the shoes. */
+  square?: boolean;
   /** Sat with his hips this far off the floor, whatever his height. */
   sat?: number;
   /** Hips down (+) and along, the collar ahead of the hips, the spine's stretch. */
@@ -124,7 +126,8 @@ function solve(a: ChibiLook, view: View, k: Key): Pose {
     const [x, lift, angle] = (near ? k.near : k.far) ?? (near ? STAND_NEAR : STAND_FAR);
     const h = sum(hip, (near ? -1 : 1) * (8 + 0.5 * w), 1);
     const ankle: P = [CENTRE + (k.shift ?? 0) + x + Math.sign(x) * w * 0.5, FLOOR - (near ? 11 : 13) - lift];
-    return { ...(back && { rear: true as const }), hip: h, knee: joint(h, ankle, shin, [back ? Math.sign(x || 1) : 1, back ? -0.2 : 0], back ? 0.5 : 1), ankle, angle };
+    const wide = back || (k.square && !side);
+    return { ...(back && { rear: true as const }), hip: h, knee: joint(h, ankle, shin, [wide ? Math.sign(x || 1) : 1, wide ? -0.2 : 0], wide ? 0.5 : 1), ankle, angle };
   };
   const ball = sum(neck, ...(k.ball ?? ([4, 24] as P)));
   const arm = (near: boolean): Arm => {
@@ -541,6 +544,46 @@ function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, m
   }
 }
 
+/** The lead foot opens the stance, the other catches up. During each half the
+ * supporting ankle moves exactly opposite the floor travel, even into depth. */
+function shuffle(a: ChibiLook, view: View, frame: number, slide: Slide): Pose {
+  const { dx, dy, tired } = slide;
+  const moving = !!(dx || dy);
+  const phase = frame / FRAMES.defend;
+  const wave = Math.sin(phase * 2 * Math.PI);
+  const lead = dx ? Math.sign(dx) : dy > 0 ? -1 : 1;
+  const glide = a.motion?.stride === 'glide';
+  const drive = a.motion?.stride === 'drive';
+  const lift = tired ? 3 : drive ? 9 : glide ? 4 : 6;
+  const foot = (side: number): Foot => {
+    const offset = side * lead * (0.25 - Math.abs(phase - 0.5));
+    const swing = moving ? Math.max(0, wave * side * lead) : 0;
+    return [side * 27 + dx * offset, lift * swing - dy * offset, swing * lift];
+  };
+  // Glide spreads both hands across the passing lanes. Drive takes one
+  // hand high and keeps the trailing hand low, ready for the bounce.
+  const hand = (side: number): Hand => {
+    const high = side === lead;
+    const reach = tired ? 21 : glide ? 36 : drive ? (high ? 23 : 28) : 31;
+    const height = tired ? 20 : glide ? 1 : drive ? (high ? -13 : 17) : (high ? -5 : 9);
+    const work = wave * side * (tired ? 2 : glide ? 4 : 7);
+    return {
+      to: [side * reach, height - work], bend: [side * 0.4, 1], hand: 'open',
+      ...(side < 0 && view === 'back' && { layer: 'over' as const }),
+    };
+  };
+  // Low legs absorb the landing for an extra beat without retiming either shoe.
+  const load = moving ? (tired ? [5, 5, 2, 1][frame % 4]! : (1 - Math.abs(wave)) * (drive ? 5 : glide ? 1 : 3)) : wave;
+  // Leave enough shin visible on the shortest build at the bottom of a drive.
+  const dip = (drive ? 16 : glide ? 10 : 13) + load + Math.min(0, a.stature);
+  return solve(a, view, {
+    square: true, dip,
+    lean: (view === 'side' ? 11 : 4) + (tired ? 7 : drive ? 4 : glide ? -3 : 0),
+    stretch: tired ? -6 : 0, nod: tired ? 4 : 0, ...(tired && { mouth: 'parted' as const }),
+    near: foot(-1), far: foot(1), nearArm: hand(-1), farArm: hand(1),
+  });
+}
+
 /** Low, wide and square, hands working; sliding, the feet reach and close without crossing. */
 function defend(a: ChibiLook, view: View, frame: number, moving: boolean): Pose {
   const u = (frame / FRAMES.defend) * 2 * Math.PI;
@@ -751,11 +794,53 @@ function cheer(a: ChibiLook, view: View, f: number): Pose {
   });
 }
 
+/** His weight is still going the wrong way. Catch it on the wide foot, whip
+ * the shoulders round, then throw the arms back into the player's own stride. */
+function recover(a: ChibiLook, view: View, step: number): Pose {
+  const power = a.motion?.action === 'power';
+  const quick = a.motion?.action === 'spark';
+  const spring = a.motion?.action === 'spring';
+  const width = power ? 6 : quick ? -3 : 0;
+  const plant = step === 1;
+  const turn = step === 2;
+  const reach = spring ? 13 : quick ? 7 : 0;
+  const side = view === 'side';
+  return solve(a, view, {
+    shift: turn ? 3 : plant ? -4 : -7,
+    dip: (plant ? 19 : turn ? 13 : 7) + (power ? 3 : 0),
+    lean: turn ? (side ? 20 : 12) : plant ? 5 : -5,
+    tilt: turn ? 7 : plant ? 1 : -8, head: turn ? 8 : plant ? 0 : -9,
+    near: [turn ? -31 : plant ? -30 - width : -27 - width, turn ? 4 : 0, turn ? 22 : 0],
+    far: [turn ? 15 : plant ? 32 + width : 20 + width, plant ? 0 : 6, turn ? -14 : 0],
+    nearArm: {
+      to: turn ? [-34, 13] : plant ? [-29, 18] : [-31, -6 - reach],
+      hand: 'open', bend: [-1, 1], layer: view === 'back' ? 'over' : 'top',
+    },
+    farArm: {
+      to: turn ? [side ? 31 : 23, quick ? -14 : -3] : plant ? [29, 9] : [28, -13 - reach],
+      hand: turn ? 'fist' : 'open', bend: [0.3, 1], layer: 'over',
+    },
+  });
+}
+
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const f = reel(p.anim, p.frame);
   if (p.anim === 'celebrate' && (a.motion?.action === 'power' || a.motion?.action === 'spring')) return cheer(a, p.view, f);
+  if (p.recovery !== undefined && p.anim === 'defend') {
+    const turn = recover(a, p.view, p.recovery);
+    if (!p.slide || !p.moving) return turn;
+    // The trailing shoe still has to grip the floor while the shoulders turn.
+    const feet = shuffle(a, p.view, f, p.slide);
+    return { ...turn, hip: feet.hip, near: feet.near, far: feet.far };
+  }
   const base = basePose(a, p, f);
+  if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
+    const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
+    // Keep the full running stride under the shoulder turn, including both foot plants.
+    const chase = blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.19);
+    return { ...chase, hip: stride.hip, near: stride.near, far: stride.far };
+  }
   if (!a.motion) return base;
   if (p.anim === 'run') return stridePose(base, a.motion.stride, p.view, f);
   // The initial push, protection and hand change have their own paths.
@@ -776,7 +861,7 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
     const x = mixNum(from, pose.ball[0], (f + 1) / 4);
     return lowHandle(pose, [x, pose.ball[1]], x < CENTRE ? -1 : 1, f, p.view);
   }
-  if (p.anim === 'defend') return defend(a, p.view, f, p.moving);
+  if (p.anim === 'defend') return p.slide ? shuffle(a, p.view, f, p.slide) : defend(a, p.view, f, p.moving);
   const t = TIMING[p.anim]?.[f] ?? 0;
   const k = keys(p.anim, p.view, a.stature, a.shotForm);
   const i = Math.min(k.length - 1, Math.floor(t));

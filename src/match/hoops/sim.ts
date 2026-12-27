@@ -200,6 +200,9 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     const place = ballPlace(st.ball, st.tick, (id) => st.players[id]!.body);
     const screen = st.phase.kind === 'half-court' && st.phase.screen;
     const big = screen && st.players[screen.by]!;
+    const drive = st.phase.kind === 'half-court' && st.phase.drive;
+    const beaten = drive && st.tick >= drive.revealAt && drive.outcome === 'blow-by' && st.ball.kind === 'held'
+      ? markOf(st, st.players[st.ball.by]!) : null;
     return {
       tick: st.tick,
       events: st.events.map((e) => (e.at ? { ...e, at: { ...e.at } } : { ...e })),
@@ -222,6 +225,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       ...(st.ball.kind === 'held' && st.caught && { caught: { ...st.caught } }),
       ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
       ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
+      ...(beaten && drive && { recovery: { defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel) } }),
       ballAt: place.at,
       ballLift: place.lift,
       score: { ...st.score },
