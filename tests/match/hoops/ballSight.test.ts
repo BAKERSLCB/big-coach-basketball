@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y } from '../../../src/match/hoops/view/art/hooper/body';
 import { carriedCentre, throughPlayer } from '../../../src/match/hoops/view/ballSight';
+import { popupClearOf } from '../../../src/match/hoops/view/layout';
 
 const source = new Uint8ClampedArray(4 * FRAME_W * FRAME_H).fill(255);
 const scratch = new Uint8ClampedArray(source.length);
@@ -35,4 +36,24 @@ it('keeps a reaching hand on the near edge without hiding the whole ball', () =>
   expect(at(0)).toBeLessThan(64);
   expect(at(-5)).toBe(255);
   expect(at(5)).toBeLessThan(64);
+});
+
+describe('a call over the basket', () => {
+  const window = { x: 0, y: 0, w: 260, h: 150 };
+  it('moves the label clear of both the live ball and the rim on either side', () => {
+    for (const x of [35, 225]) for (const rimY of [10, 65, 100]) {
+      const rim = { x: x - 10, y: rimY, w: 20, h: 28 };
+      for (let y = 1; y < 150; y += 3) {
+        const at = popupClearOf(window, rim, x, y, 112, 18, { x, y });
+        expect(Math.abs(at.y - y)).toBeGreaterThanOrEqual(16);
+        expect(at.y + 9 <= rim.y || at.y - 9 >= rim.y + rim.h).toBe(true);
+        expect(at.y).toBeGreaterThanOrEqual(9);
+        expect(at.y).toBeLessThanOrEqual(141);
+      }
+    }
+  });
+  it('leaves a clear call in place', () => {
+    const at = popupClearOf(window, { x: 100, y: 45, w: 20, h: 28 }, 160, 26, 112, 18, { x: 60, y: 26 });
+    expect(at).toEqual({ x: 160, y: 26 });
+  });
 });

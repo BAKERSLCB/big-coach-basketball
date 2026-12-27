@@ -261,10 +261,25 @@ export function clampPopup(r: Rect, x: number, y: number, w: number, h: number):
  * Where a pop-up of `w` × `h` centred at (x, y) goes so it does not cover `keep` (the ring, as a
  * shot drops): over it, or under it when the window has no room above. Stays in the window `r`.
  */
-export function popupClearOf(r: Rect, keep: Rect, x: number, y: number, w: number, h: number): Point {
+export function popupClearOf(r: Rect, keep: Rect, x: number, y: number, w: number, h: number, ball?: Point): Point {
   const at = clampPopup(r, x, y, w, h);
-  if (Math.abs(at.x - keep.x - keep.w / 2) >= (w + keep.w) / 2 || at.y + h / 2 <= keep.y || at.y - h / 2 >= keep.y + keep.h) return at;
-  const over = keep.y - h / 2;
-  at.y = over - h / 2 >= r.y ? over : keep.y + keep.h + h / 2;
+  const nearRing = Math.abs(at.x - keep.x - keep.w / 2) < (w + keep.w) / 2;
+  const crossesRing = (cy: number) => nearRing && cy + h / 2 > keep.y && cy - h / 2 < keep.y + keep.h;
+  if (crossesRing(at.y)) {
+    const over = keep.y - h / 2;
+    at.y = over - h / 2 >= r.y ? over : keep.y + keep.h + h / 2;
+  }
+
+  // Even a label that misses the rim can cover a catch. Keep seven world
+  // pixels clear on either side for the leather, fingertips and pixel snap.
+  const gap = 7;
+  if (!ball || Math.abs(at.x - ball.x) >= w / 2 + gap || Math.abs(at.y - ball.y) >= h / 2 + gap) return at;
+  const above = ball.y - gap - h / 2;
+  const overBoth = crossesRing(above) ? keep.y - h / 2 : above;
+  if (overBoth - h / 2 >= r.y) at.y = overBoth;
+  else {
+    const below = ball.y + gap + h / 2;
+    at.y = crossesRing(below) ? keep.y + keep.h + h / 2 : below;
+  }
   return at;
 }

@@ -360,10 +360,11 @@ export class HoopsScene extends Phaser.Scene {
       if (!p) continue;
       // One pop-up at a time over a player; the newest replaces his last.
       for (const old of this.popups) if (old.player === p.player) old.age = POPUP_MS;
+      // Phaser Canvas reads the texture resolution set at construction.
+      // Setting it afterwards makes the visible label larger than its bounds.
       const text = this.add
-        .text(0, 0, p.text, { fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: `${p.big ? Math.round(this.layout.popupPx * 1.25) : this.layout.popupPx}px`, color: p.big ? '#ffe14d' : '#ffffff', stroke: '#000000', strokeThickness: 4 })
+        .text(0, 0, p.text, { resolution: this.layout.density, fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: `${p.big ? Math.round(this.layout.popupPx * 1.25) : this.layout.popupPx}px`, color: p.big ? '#ffe14d' : '#ffffff', stroke: '#000000', strokeThickness: 4 })
         .setOrigin(0.5, 1)
-        .setResolution(this.layout.density)
         .setScale(1 / this.layout.artPx)
         .setDepth(DEPTH.popup);
       this.popups.push({ text, player: p.player, age: 0 });
@@ -650,7 +651,8 @@ export class HoopsScene extends Phaser.Scene {
       const rim = courtToWorld(hoop.x, hoop.y, HOOPS.court.rimHeight, this.pt);
       this.ringBox.x = rim.x - RING_CLEAR.w / 2;
       this.ringBox.y = rim.y - RING_CLEAR.up;
-      const pos = popupClearOf(this.window, this.ringBox, x, y, p.text.displayWidth, h);
+      const ball = this.ball.visible ? this.ball : this.gripCentre;
+      const pos = popupClearOf(this.window, this.ringBox, x, y, p.text.displayWidth, h, ball);
       p.text.setPosition(snapPx(l, pos.x), snapPx(l, pos.y + h / 2)).setAlpha(Math.max(0, 1 - Math.max(0, p.age - POPUP_MS * 0.7) / (POPUP_MS * 0.3)));
     }
     this.popups.length = keep;
