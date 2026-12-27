@@ -1,0 +1,44 @@
+name: Compare fast breaks for PR 238
+on:
+  push:
+    branches: [codex/camera-evidence-1227]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 19641026078c7e0dc203fb353cbfd79bfbde7564
+          path: before
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fd1ba18da2ae792268121cd9cd8ad956d8727a60
+          path: after
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Play the same Red v Blue breaks on both revisions
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: |
+          for dir in before after; do
+            cp scripts/verify-breaks.mjs "$dir/scripts/"
+            (cd "$dir" && npm ci && node scripts/verify-breaks.mjs "$dir" "$(git rev-parse HEAD)")
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camera-238
+          path: |
+            before/evidence
+            after/evidence
+          retention-days: 90
+          if-no-files-found: error
