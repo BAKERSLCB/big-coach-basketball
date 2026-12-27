@@ -11,6 +11,9 @@ What comes next is on the [roadmap](roadmap.md).
 - **A League career, start to finish.** Three leagues of eight clubs: Local, Championship and
   Premier. New clubs start in Local. A finals title opens the next league. Seasons, finals, the
   off-season and the next season all run, with saves that carry over.
+- **An opening that starts with a match.** Name the club, see the Tin Shed, tap Play Week and coach a short
+  first match at home. Mick says what a call is at the first stop, once. Then two more guided taps: build an
+  Outdoor Court and sign a player ([#101](https://github.com/ch-leon/big-coach-basketball/issues/101)).
 - **Squads of 10 to 12.** Point guard, shooting guard, small forward, power forward and centre. Every
   player has a height and six stats: Speed, Strength, Stamina, Handling, Shooting and Hoops IQ.
 - **Facilities** on the club grounds, with an Outdoor Court, Weights Room, Film Room and more, three
@@ -28,6 +31,8 @@ What comes next is on the [roadmap](roadmap.md).
 - **The Open Cup**, open to all 24 clubs. The club from the lower league hosts, so Arena sides have to visit the Tin
   Shed. Beat a club from a higher league and it is a giant-killing: 60 more supporters and the front page. Cups you
   win stand in the corner of your home court.
+- **The Concrete Classic**, a free 3x3 in Week 2. Send four men and pick Inside, Outside or Fast, or stay home. They come
+  back with XP and heavy legs, and a title brings 60 supporters.
 - **The All-Star weekend**, week 16: send a man in the league's top eight to the dunk contest or the three-point
   shootout and coach him through it.
 - **Pre-season trial games** before the league. No draws anywhere: tied games go to overtime.
@@ -62,20 +67,39 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
-- **Spot a runner on the break.** Some players glide upright with their hands low. Others lean
-  forward and kick their heels up. Look for the same stride in the chase drill
-  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
-
+- **A 3x3 before the season.** Week 2 has the Concrete Classic: eight clubs, three quick games and a short report. It is a run for
+  the men who don't get one ([#109](https://github.com/ch-leon/big-coach-basketball/issues/109)).
+- **Recruit by need.** Recruit says the two things your side is shortest of against the clubs in your league:
+  shooting, size, ball handling, defence at the rim or depth, each with its number and its place. Every free
+  agent shows what he adds there, whose minutes he takes, any promise signing him would break, and
+  whether he suits the plan you play
+  ([#107](https://github.com/ch-leon/big-coach-basketball/issues/107)).
+- **Two hands to the pass.** Watch the receiver stretch for it, bring it into his chest and set his feet for
+  a quick shot, a dribble or the next pass ([#218](https://github.com/ch-leon/big-coach-basketball/issues/218)).
 - **Recognise a player in motion.** Look for the runner who glides up court, the guard who hangs
   on the high bounce and the teammate who celebrates with two fist pumps. The stride follows
   the player into training ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
-
 - **Set plays for every club.** Take up to three of the six into a match on Matchday ▸ Game plan, where each says whether it suits
   your five. Call a timeout and you can pick the one to run next. Every rival has plays of its own
   ([#123](https://github.com/ch-leon/big-coach-basketball/issues/123)).
+- **A stronger screen.** Watch the big shorten his steps and fold his arms in. A stocky player
+  sinks lower and sets a wider base before the roll ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212)).
+- **Watch the pick and roll.** On a ball screen or Up High, the big man braces and opens a hand when he cuts.
+  Watch the two defenders turn to their new men on a switch
+  ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212)).
+- **Spot a runner on the break.** Some players glide upright with their hands low. Others lean
+  forward and kick their heels up. Look for the same stride in the chase drill
+  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
+- **Watch the change of hand.** On a sharp turn the ball handler plants, drops a shoulder and bounces the ball
+  across to the other hand. Runners swing from the shoulder in time with the opposite foot.
+  Watch for the free arm shielding the ball in traffic and longer strides on an open break
+  ([#217](https://github.com/ch-leon/big-coach-basketball/issues/217)).
 - **The Cup has some bite.** The club from the lower league hosts, a win over a club from a higher league makes the front
   page and brings 60 more supporters, and the cups you win stand in your home court
   ([#108](https://github.com/ch-leon/big-coach-basketball/issues/108)).
+- **Four courts you can recognise from the sideline.** Look for scuffed timber, gym window light,
+  teal chevrons or the Arena’s gold inlay. The old Shed sign follows the club all the way up
+  ([#228](https://github.com/ch-leon/big-coach-basketball/issues/228)).
 - **A home crowd that helps.** Your side shoots a touch better at home, and visitors miss a few more free throws. The bigger and fuller the
   court, the more it helps: a full Arena is worth about 2 more wins in every 100 matches. The same goes for rivals at their place
   ([#87](https://github.com/ch-leon/big-coach-basketball/issues/87)).
@@ -94,6 +118,9 @@ A career from the rugby league game does not open here.
   The card shows a range that is always true, and a better Academy narrows it. They grow between
   seasons and are done by 21. Men already in a career keep their height; new juniors can grow
   ([#106](https://github.com/ch-leon/big-coach-basketball/issues/106)).
+- **See the chase on a fast break.** The camera follows the ball and the nearest chasing defender, with room
+  ahead for the pass and the runners’ feet clear of the commentary when they fit
+  ([#216](https://github.com/ch-leon/big-coach-basketball/issues/216)).
 - **Matches are easier to play on a phone.** Every button in a match is big enough for a finger, and none hides under the
   home bar. With the phone set to reduce motion, sparks, trails and the jumping crowd stop too. There are fewer
   short hitches when everyone moves at once ([#43](https://github.com/ch-leon/big-coach-basketball/issues/43)).
@@ -104,6 +131,9 @@ A career from the rugby league game does not open here.
   coach change his plan and five. Eight calls, from *Go inside* to *Foul to stop the clock*, lean on the next few possessions. One button
   beside the court holds them all. The Coach's Office sets how many both coaches get, and the rival's coach uses his. Highlights stop
   for you at each break and once a half when they are on a run, then show what your call did ([#97](https://github.com/ch-leon/big-coach-basketball/issues/97)).
+- **Who guards whom.** Put your best defender on their star, on the Game plan or in a timeout, and he scores less: the bigger
+  the star, the more it matters. The man your stopper leaves gets an easier night. You can keep two men on one of theirs, and the rival's coach may move his stopper on to
+  your hot man ([#112](https://github.com/ch-leon/big-coach-basketball/issues/112)).
 - **Promised minutes and moods.** You sign or renew a man as a Starter, a Rotation man or a Prospect. A bigger role
   costs less and wants more of the match. Keep the promise or his mood drops, and he asks more next time.
   Minutes warns you before you break one
