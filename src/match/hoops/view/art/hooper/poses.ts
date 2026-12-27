@@ -949,10 +949,26 @@ function recover(a: ChibiLook, view: View, step: number): Pose {
   });
 }
 
+/** Move a wrist with its elbow still folded towards the original bend. */
+function moveWrist(arm: Arm, dx: number, dy: number): void {
+  const bend: P = [arm.elbow[0] - arm.shoulder[0], arm.elbow[1] - arm.shoulder[1]];
+  arm.wrist = sum(arm.wrist, dx, dy);
+  arm.elbow = joint(arm.shoulder, arm.wrist, 20.5, bend);
+}
+
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const base = action(a, p);
-  return p.weight ? weightPose(a, p, base, k => solve(a, p.view, k), blend) : base;
+  if (p.entry && (p.anim === 'layup' || p.anim === 'jumpShot')) {
+    const from: P = [CENTRE + Math.sign(p.entry) * (p.left ? -9 : 9), FLOOR - 44];
+    const ball = mid(base.ball, from, Math.abs(p.entry));
+    for (const arm of [base.nearArm, base.farArm]) {
+      moveWrist(arm, ball[0] - base.ball[0], ball[1] - base.ball[1]);
+      arm.layer = 'top';
+    }
+    base.ball = ball;
+  }
+  return p.weight ? weightPose(a, p, base, k => solve(a, p.view, k), blend, moveWrist) : base;
 }
 
 function action(a: ChibiLook, p: HooperPicture): Pose {

@@ -6,8 +6,9 @@ import type { HoopsSnapshot } from '../../../src/match/hoops/snapshot';
 import { readMoments } from '../../../src/match/hoops/view/anim';
 import { hooperAnchors, ORIGIN_X, ORIGIN_Y, paintHooper } from '../../../src/match/hoops/view/art/hooper/body';
 import { pictureKey } from '../../../src/match/hoops/view/art/hooper/frames';
+import { BALL_R } from '../../../src/match/hoops/view/art/hooper/kit';
 import { holding, VIEWS } from '../../../src/match/hoops/view/art/hooper/picture';
-import { FLOOR, hooperPose } from '../../../src/match/hoops/view/art/hooper/poses';
+import { CENTRE, FLOOR, hooperPose, WIDTH } from '../../../src/match/hoops/view/art/hooper/poses';
 import { FIGURE_ART_PX } from '../../../src/match/hoops/view/layout';
 import { HOOPER_SCALE, Stage, type StageBody } from '../../../src/match/hoops/view/stage';
 
@@ -282,10 +283,16 @@ describe('the loose ball', () => {
     expect(clean.bodies[clean.ball.by]!.picture.swipe).toBe('pick');
   });
 
-  it.each([[1, 6638, 3], [2, 8536, 1], [5, 304, 8], [11, 7519, 1], [4, 609, 3], [6, 2915, 3], [17, 9864, 3]])(
+  it.each([
+    [1, 6638, 3], [2, 8536, 1], [5, 304, 8], [11, 7519, 1], [4, 609, 3], [6, 2915, 3], [17, 9864, 3],
+    [24, 11540, 5], [39, 3385, 3], [49, 9840, 3], [21, 8492, 5], [36, 11506, 5], [53, 5783, 3], [118, 549, 1], [143, 1651, 1],
+  ])(
     'carries the gather into a quick pass, dribble, hold or shot, seed %i tick %i', (seed, tick, wait) => {
-      const { r, draw } = seek(seed, tick);
+      const { r, draw } = seek(seed, tick - 1);
       const stage = draw();
+      r.step();
+      readMoments(r.history, r.tick, stage.moments, r.cur.men, stage.dunks);
+      stage.update(r.prev, r.cur, 1, TICK_S, false, r.history);
       const owner = stage.ball.by;
       expect(owner).toBeGreaterThanOrEqual(0);
       while (r.tick < tick + wait) {
@@ -299,8 +306,22 @@ describe('the loose ball', () => {
           const gap = Math.hypot(x - before.x, ground - height - before.ground + before.height);
           expect(gap, r.tick + '/' + u).toBeLessThan(8);
         }
+        if (r.cur.phase === 'shot') expect(stage.ball).toEqual(draw().ball);
       }
       expect(move(stage.bodies[owner]!)).toBeUndefined();
+    },
+  );
+
+  it.each([[20, 8053, 8084], [13, 4656, 4660]])(
+    'yields to the post and its defender after the same player recovers the ball, seed %i tick %i', (seed, tick, post) => {
+      const { r, draw } = seek(seed, tick);
+      const owner = r.cur.looseReach!.player;
+      expect(draw().ball.by).toBe(owner);
+      r.seek(post);
+      const stage = draw();
+      expect(stage.ball.by).toBe(owner);
+      expect(move(stage.bodies[owner]!)).toBe('post');
+      expect(move(stage.bodies[r.cur.pressureMark!]!)).toBe('resist');
     },
   );
 
@@ -322,34 +343,65 @@ describe('the loose ball', () => {
     }
   });
 
-  it.each([[4, 1646], [5, 2084], [17, 9903]])(
-    'keeps the fingertips short until the chaser arrives even across a tick boundary, seed %i at %i', (seed, tick) => {
-      const { r, draw } = seek(seed, tick - 8);
+  it.each([
+    [4, 1646], [5, 2084], [17, 9903], [3, 9485], [2, 8536], [37, 6037],
+    [50, 4763], [12, 6806], [18, 104], [7, 2107], [61, 5798],
+  ])(
+    'keeps both hands clear through the whole approach, seed %i at %i', (seed, tick) => {
+      const { r, draw } = seek(seed, tick - 12);
       const stage = draw();
-      const player = r.cur.ball.kind === 'loose' ? r.cur.ball.chaser : -1;
-      let extended = false;
+      const beats = new Set<number>();
       while (r.tick < tick) {
         r.step();
         readMoments(r.history, r.tick, stage.moments, r.cur.men);
         for (const u of [1 / 3, 2 / 3, 1]) {
           const before = { ...stage.ball };
           stage.update(r.prev, r.cur, u, TICK_S / 3, false, r.history);
-          const b = stage.bodies[player]!, ball = stage.ball;
+          const { looseReach } = stage.ctx.snap;
+          if (!looseReach) continue;
+          const b = stage.bodies[looseReach.player]!, ball = stage.ball;
           const gap = Math.hypot(ball.x - before.x, ball.ground - ball.height - before.ground + before.height);
           expect(gap).toBeLessThan(7);
-          if (b.picture.weight?.beat !== 4) continue;
-          extended = true;
-          const wrist = hooperAnchors(b.hooper.look, b.picture).farHand;
-          const aim = pose(b).farArm.aim * Math.PI / 180;
-          const x = b.x + wrist.x * HOOPER_SCALE + 5 * Math.cos(aim) * (b.picture.left ? -1 : 1);
-          const y = b.ground + wrist.y * HOOPER_SCALE + 5 * Math.sin(aim);
-          expect(Math.hypot(ball.x - x, ball.ground - ball.height - y)).toBeGreaterThan(3.5);
+          if (looseReach.caught !== undefined) continue;
+          expect(ball.by).toBe(-1);
+          if (!b.picture.weight) continue;
+          beats.add(b.picture.weight.beat);
+          if (u === 1) expect(b.picture.weight).toEqual(draw().bodies[looseReach.player]!.picture.weight);
+          // Put the ball in the unmirrored drawing, then undo each wrist's
+          // rotation. Check the spread fingers of callingHand and the planted palm.
+          const x = CENTRE + (ball.x - b.x) * (b.picture.left ? -4 : 4);
+          const y = FLOOR + (ball.ground - ball.height - b.ground + b.up) * 4;
+          const q = pose(b);
+          for (const arm of [q.farArm, q.nearArm]) {
+            expect(Math.hypot(arm.elbow[0] - arm.wrist[0], arm.elbow[1] - arm.wrist[1])).toBeGreaterThan(9);
+            expect(Math.hypot(arm.elbow[0] - arm.shoulder[0], arm.elbow[1] - arm.shoulder[1])).toBeGreaterThan(9);
+            const dx = x - arm.wrist[0], dy = y - arm.wrist[1];
+            const a = arm.aim * Math.PI / 180;
+            const along = dx * Math.cos(a) + dy * Math.sin(a);
+            const across = dy * Math.cos(a) - dx * Math.sin(a);
+            const tips = arm.hand === 'open'
+              ? [[9, -11], [12, -10], [19, -5], [21, 2], [18, 6], [13, 10], [11, 12]] as const
+              : [[13, 1], [7, -6], [5, 5]] as const;
+            const clearance = Math.min(Math.hypot(along, across), ...tips.map(([u, v]) => Math.hypot(along - u, across - v)));
+            expect(clearance, stage.ctx.time + '/' + arm.hand).toBeGreaterThan(BALL_R + 2);
+          }
         }
       }
-      expect(extended).toBe(true);
-      expect(stage.ball.by).toBe(player);
+      expect([...beats]).toEqual([0, 1, 2, 3, 4]);
+      expect(stage.ball.by).toBe(r.cur.looseReach!.player);
     },
   );
+
+  it('keeps a tall chaser’s waiting palm inside the picture on a wide drop', () => {
+    const { r, draw } = seek(61, 5791);
+    const stage = draw();
+    r.step();
+    stage.update(r.prev, r.cur, 2 / 3, 1 / 30, false, r.history);
+    const b = stage.bodies[r.prev.looseReach!.player]!;
+    const arm = hooperPose({ ...b.hooper.look, build: 'stocky', stature: 6 }, b.picture).farArm;
+    const angle = arm.aim * Math.PI / 180;
+    expect(arm.wrist[0] + 9 * Math.cos(angle) + 11 * Math.sin(angle)).toBeLessThan(WIDTH - 1);
+  });
 
   it('keeps the elbows bent through both floor transitions and the open hand clear until contact', () => {
     const original = seek(5, 304).draw().bodies[9]!;

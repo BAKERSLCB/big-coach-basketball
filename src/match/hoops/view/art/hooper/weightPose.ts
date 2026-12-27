@@ -2,10 +2,12 @@
 // even for the tallest build. Keep the player's own grip for a live shot,
 // dribble or board. Those hands already have to meet the real flight.
 import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
-import { sum } from '../../../../../labs/art/chibi/ink';
-import { PICKUP, type HooperPicture, type View } from './picture';
+import { sum, type P } from '../../../../../labs/art/chibi/ink';
+import { BALL_R } from './kit';
+import { PICKUP, type HooperPicture, type View, type Weight } from './picture';
 import type { Arm, Key, Pose } from './poses';
 
+type MoveWrist = (arm: Arm, dx: number, dy: number) => void;
 type Solve = (k: Key) => Pose;
 type Blend = (a: Pose, b: Pose, u: number) => Pose;
 
@@ -59,16 +61,53 @@ function charge(solve: Solve, blend: Blend, f: number): Pose {
   return f < 9 ? blend(floor(), gather(), (f - 7) / 2) : blend(gather(), rise(), (f - 9) / 3);
 }
 
+/** Hold the palm beside the drop. A push directly away from the ball
+ * can flip sides as it passes through the nominal wrist. Pick the side
+ * halfway between the approach and the open hand at the end instead. */
+function waitForBall(moveWrist: MoveWrist, arm: Arm, start: Arm, end: Arm, grip: P, approach: NonNullable<Weight['approach']>): void {
+  const palm = (a: Arm) => {
+    const size = a.hand === 'open' ? 10 : 5;
+    const angle = a.aim * Math.PI / 180;
+    return sum(a.wrist, Math.cos(angle) * size, Math.sin(angle) * size);
+  };
+  const [sx, sy] = palm(start), [ex, ey] = palm(end), [x, y] = palm(arm);
+  const [firstX, firstY, bx, by] = approach;
+  const from = Math.atan2(sy - firstY, sx - firstX);
+  const to = Math.atan2(ey - grip[1], ex - grip[0]);
+  let arc = Math.atan2(Math.sin(from - to), Math.cos(from - to));
+  // The hand travels over a low bounce, never around it under the floor.
+  const outside = (firstX - grip[0]) * Math.sign(ex - grip[0]) >= 15;
+  if (end.hand === 'open' && (outside || firstY >= grip[1] - 40) &&
+      Math.abs(arc) > Math.PI / 2 && Math.sin(to + arc / 2) > 0.15) arc -= 2 * Math.PI * Math.sign(arc);
+  const travel = Math.hypot(bx - grip[0], by - grip[1]) / Math.max(48, Math.hypot(firstX - grip[0], firstY - grip[1]));
+  const angle = to + arc * (0.45 + 0.1 * Math.min(1, travel));
+  const dx = x - bx, dy = y - by;
+  // Radius of the spread fingers, plus both outlines and half-pixel snapping.
+  const room = BALL_R + (arm.hand === 'open' ? 16 : 13);
+  // Favour the shoulder so the hand stays within arm's reach.
+  const normal = Math.atan2(
+    Math.sin(angle) + (dy + arm.shoulder[1] - arm.wrist[1]) / (4 * room),
+    Math.cos(angle) + (dx + arm.shoulder[0] - arm.wrist[0]) / (4 * room),
+  );
+  const nx = Math.cos(normal), ny = Math.sin(normal);
+  const along = nx * dx + ny * dy, across = nx * dy - ny * dx;
+  // This parabola touches the clearance circle at its crown and stays
+  // outside it. The wrist can ease past either side without snapping.
+  const shift = room - across * across / (2 * room) - along;
+  if (shift <= 0) return;
+  moveWrist(arm, nx * shift, ny * shift);
+}
+
 /** On a long chase he extends over a planted palm. On a short pickup
  * he can keep both shoes under him. Only the catch closes the far hand. */
-function loose(solve: Solve, blend: Blend, f: number, dive: boolean, base: Pose): Pose {
+function loose(solve: Solve, blend: Blend, moveWrist: MoveWrist, f: number, dive: boolean, base: Pose, approach: Weight['approach']): Pose {
   const launch = () => solve({
     dip: 14, lean: dive ? 16 : 1, tilt: 8, head: 9, near: [-31, 9, 32], far: [21, 0, 0],
     nearArm: { to: [-26, 6], hand: 'open', aim: 154, bend: [-1, -1], layer: 'top' },
-    farArm: { to: [23, 20], hand: 'open', aim: 37, bend: [1, -1], layer: 'top' },
+    farArm: { to: [20, 17], hand: 'open', aim: 37, bend: [1, -1], layer: 'top' },
   });
   const reach = (caught: boolean) => {
-    const grip: [number, number] = dive ? (caught ? [-15, -6] : [-40, -10]) : (caught ? [13, -6] : [21, -30]);
+    const grip: [number, number] = dive ? (caught ? [-15, -6] : [-43, -15]) : (caught ? [13, -6] : [21, -38]);
     const q = solve({
       ...(dive
         ? { sat: 17, shift: -52, lean: 34, stretch: -24, tilt: 26, head: 29, nod: 6,
@@ -97,8 +136,7 @@ function loose(solve: Solve, blend: Blend, f: number, dive: boolean, base: Pose)
     nearArm: { to: 'ball', grip: [-17, 5], aim: -14, bend: [-1, 0.5], layer: 'top' },
     farArm: { to: 'ball', grip: [17, 1], aim: 172, layer: 'top' },
   });
-  if (f === 0) return launch();
-  if (f < PICKUP.grip - 1) {
+  if (f < PICKUP.grip) {
     // Sweep the trailing arm under the chest on its way to the floor.
     // A straight blend across the elbow shortens the forearm to nothing.
     const start = launch(), end = reach(false);
@@ -106,10 +144,14 @@ function loose(solve: Solve, blend: Blend, f: number, dive: boolean, base: Pose)
     q.nearArm.elbow = sum(q.nearArm.shoulder, -16, 12);
     q.nearArm.wrist = sum(q.nearArm.shoulder, -9, 31);
     q.nearArm.aim = 97;
-    if (dive) q.farArm.elbow = sum(q.farArm.shoulder, 14, -10);
-    return f < 2 ? blend(start, q, f / 2) : blend(q, end, (f - 2) / 2);
+    if (dive) q.farArm.elbow = sum(q.farArm.shoulder, 11, -17);
+    const open = f < 2 ? blend(start, q, f / 2) : blend(q, end, (f - 2) / 2);
+    if (approach) {
+      waitForBall(moveWrist, open.farArm, start.farArm, end.farArm, end.ball, approach);
+      waitForBall(moveWrist, open.nearArm, start.nearArm, end.nearArm, end.ball, approach);
+    }
+    return open;
   }
-  if (f === PICKUP.grip - 1) return reach(false);
   if (f < 7) return blend(reach(true), tuck(), (f - PICKUP.grip) / 2);
   return f >= PICKUP.last ? base : blend(tuck(), rise(), (f - 7) / 3);
 }
@@ -146,13 +188,13 @@ function impact(solve: Solve, view: View, drive: boolean, beat: number, wide: nu
   });
 }
 
-export function weightPose(a: ChibiLook, p: HooperPicture, base: Pose, solve: Solve, blend: Blend): Pose {
+export function weightPose(a: ChibiLook, p: HooperPicture, base: Pose, solve: Solve, blend: Blend, moveWrist: MoveWrist): Pose {
   const { move, beat } = p.weight!;
   const wide = a.build === 'stocky' ? 5 : a.build === 'lean' ? -2 : 0;
   switch (move) {
     case 'charge': return charge(solve, blend, beat);
     case 'dive':
-    case 'scoop': return loose(solve, blend, beat, move === 'dive', base);
+    case 'scoop': return loose(solve, blend, moveWrist, beat, move === 'dive', base, p.weight!.approach);
     case 'shoulder': return impact(solve, p.view, true, beat, wide);
     case 'resist':
     case 'give': {

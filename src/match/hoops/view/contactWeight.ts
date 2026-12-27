@@ -102,7 +102,10 @@ export function contactWeight(i: number, ctx: AnimContext, pick: AnimPick): Weig
   const { snap: s, time } = ctx;
   if (s.exhibition || pick.swipe || pick.seal || pick.recovery !== undefined) return;
   if (s.impact) return whistle(i, s, time, pick);
-  if (s.looseReach) return pickup(i, s, time);
+  if (s.looseReach) {
+    const reach = pickup(i, s, time);
+    if (reach) return reach;
+  }
   const mark = s.pressureMark;
   if (mark === undefined) return;
   const b = s.ball;

@@ -20,7 +20,7 @@ export function hooperTag(h: Hooper): string {
 
 /** One picture's key: two pictures that would paint the same pixels share it. */
 export function pictureKey(p: HooperPicture): string {
-  const weight = p.weight ? `/${p.weight.move}${p.weight.beat}/` : '';
+  const weight = p.weight ? `/${p.weight.move}${p.weight.beat}/${p.weight.approach?.join(',') ?? ''}` : '';
   const contact = p.contact ? `@${p.contact.x},${p.contact.up}` : '';
   const loose = p.anim === 'dribble' || p.anim === 'defend' || screenAction(p.anim);
   const swat = p.anim === 'contest' && p.swat ? `/${p.swat.angle}/${p.swat.bend}` : '';

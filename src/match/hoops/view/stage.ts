@@ -437,11 +437,16 @@ export class Stage {
         f.biteLeft = move.left !== f.left;
       }
     }
-    // The first gather can turn a floor pickup straight into a dunk.
-    // Cradle it on the same side through the turn into his wind-up.
+    // Take the low grip into an immediate dribble or shot. The
+    // approach survives a seek, even when the shooter changes shoulders.
     const r = now.looseReach;
-    if (f.anim === 'dunk' && f.frame === 0 && r?.player === i && r.man === man && r.caught !== undefined && ctx.time - r.caught < 4) {
-      f.handle = (r.dx < r.dy) === f.left ? 'centre' : 'scoop';
+    if (f.frame === 0 && r?.player === i && r.man === man && r.caught !== undefined && ctx.time - r.caught < 4) {
+      if (f.anim === 'dribble' && ctx.time - r.caught < 2) f.entry = r.dx < r.dy ? -0.5 : 0.5;
+      if (f.anim === 'dunk') f.handle = (r.dx < r.dy) === f.left ? 'centre' : 'scoop';
+      if ((f.anim === 'jumpShot' || f.anim === 'layup') && gathering && b.motion.gather < TICK_S) {
+        const first = b.motion.gather < TICK_S / 2;
+        f.entry = r.dx < r.dy ? (first ? -1 : -0.5) : (first ? 1 : 0.5);
+      }
     }
     f.seal = pick.seal;
     f.swipe = pick.swipe;
@@ -805,8 +810,9 @@ export class Stage {
         const side = r?.start === flight.t0 && r.player === flight.chaser ? (r.dx < r.dy ? -1 : 1) : 0;
         const outside = side * 10 * 4 * u * (1 - clamp01(u));
         o.x += outside;
-        const move = c.picture.weight?.move;
-        if (move === 'dive' || move === 'scoop') {
+        const weight = c.picture.weight;
+        if (r && (weight?.move === 'dive' || weight?.move === 'scoop')) {
+          const { move } = weight;
           // Follow the actual drop right to the floor. Interpolating to the
           // next held snapshot would lift it back to the chest before contact.
           const at = ballPlace(flight, time, nobody);
@@ -821,6 +827,22 @@ export class Stage {
           o.x = mix(this.pt.x + outside, c.x + hand.x * HOOPER_SCALE, close);
           o.ground = mix(this.pt.y, c.ground, close);
           o.height = mix(at.lift * LIFT_PX, -hand.y * HOOPER_SCALE, close);
+          // Follow the projected drop, including when it crosses his
+          // body. Keep the approach on the same side after a seek.
+          const start = ballPlace(flight, Math.max(r.start, flight.t0 + flight.ticks / 2), nobody);
+          courtToWorld(start.at.x - flight.to.x + r.dx, start.at.y - flight.to.y + r.dy, start.lift, this.pt);
+          const sign = c.picture.left ? -1 : 1;
+          const texels = (px: number) => 2 * Math.round(px * 2);
+          const from = texels((this.pt.x + side * 10) * sign);
+          const high = texels(this.pt.y);
+          // Allow for the sideways drift during the reach. A vertical
+          // tip already has its own path around the shoulder.
+          courtToWorld(r.dx, r.dy, 0, this.pt);
+          const lane = side ? from : mix(from, texels(this.pt.x * sign), 0.25);
+          weight.approach = [
+            CENTRE + lane, FLOOR + high,
+            CENTRE + texels((o.x - c.x) * sign), FLOOR + texels(o.ground - o.height - c.ground + c.up),
+          ];
           o.depth = o.ground + 0.5;
           this.path = NaN;
           return;
