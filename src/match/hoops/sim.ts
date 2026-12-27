@@ -32,6 +32,8 @@ import { playView } from './plays/show';
 
 export class HoopsSim implements MatchSim<HoopsSnapshot> {
   readonly state: HoopsState;
+  // Keep the line of the incoming miss for the brace after possession changes.
+  private reboundLine: Vec | undefined;
   // Presentation history only. A seek can skip building all the early snapshots
   // of a miss. Keep the chaser's distance on each tick until the ball lands.
   private readonly reboundApproach: number[] = [];
@@ -98,6 +100,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   step(): void {
     const st = this.state;
     if (st.finished) return;
+    const before = st.ball;
     st.events = [];
     for (const c of this.calls) if (c.tick === st.tick) makeCall(st, c);
     st.tick++;
@@ -113,6 +116,10 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     stepInjuries(st);
     stepCalls(st);
     const b = st.ball;
+    if (b.kind !== 'held') this.reboundLine = undefined;
+    else if (before.kind === 'loose' && st.events.some(e => e.kind === 'rebound' && e.player === b.by)) {
+      this.reboundLine = { x: before.from.x - before.to.x, y: before.from.y - before.to.y };
+    }
     if (st.phase.kind === 'rebound' && b.kind === 'loose') {
       if (b.t0 === st.tick) this.reboundApproach.length = 0;
       if (st.tick - b.t0 < b.ticks) {
@@ -213,6 +220,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       changes: st.subs.map((c) => ({ player: c.player, on: c.on, at: { ...c.at } })),
       ball: structuredClone(st.ball),
       ...(st.ball.kind === 'held' && st.caught && { caught: { ...st.caught } }),
+      ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
       ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
       ballAt: place.at,
       ballLift: place.lift,

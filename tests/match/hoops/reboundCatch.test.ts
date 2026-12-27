@@ -76,6 +76,49 @@ describe('two-handed rebound', () => {
     expect(late).toBeGreaterThan(0);
   });
 
+  it.each([[2, 8124], [5, 3871], [7, 584]])('keeps seed %i catch and landing at tick %i identical after a seek', (seed, target) => {
+    const { home, away } = labSides('red', 'blue');
+    const sim = new HoopsSim(home, away, seed);
+    const history: HoopsSnapshot['events'] = [];
+    while (sim.tick < target - 35) {
+      sim.step();
+      history.push(...sim.state.events);
+    }
+    let prev = sim.snapshot();
+    const live = new Stage(prev);
+    let turn = '';
+    let landing = 0;
+    let checked = false;
+    while (prev.tick < target + 20) {
+      sim.step();
+      const cur = sim.snapshot();
+      history.push(...cur.events);
+      for (const fraction of [1 / 3, 2 / 3, 1]) {
+        const now = fraction === 1 ? cur : prev;
+        readMoments(history, now.tick, live.moments, now.men);
+        live.update(prev, cur, fraction, TICK_S / 3, false, history);
+        const i = live.bodies.findIndex(b => b.picture.anim === 'rebound');
+        if (i < 0 || now.tick < target - 10) continue;
+        const replay = new Stage(now);
+        readMoments(history, now.tick, replay.moments, now.men);
+        replay.update(prev, cur, fraction, 0, true, history);
+        const { view, left, frame, ball } = live.bodies[i]!.picture;
+        expect(replay.bodies[i]!.picture, 'tick ' + now.tick).toMatchObject({ view, left, frame, ball });
+        turn ||= view + left;
+        expect(view + left).toBe(turn);
+        if (!ball) continue;
+        if (now.tick === target) checked = true;
+        if (now.ball.kind === 'held') landing++;
+        expect(replay.ball.by).toBe(i);
+        expect(replay.ball.x).toBeCloseTo(live.ball.x);
+        expect(replay.ball.ground - replay.ball.height).toBeCloseTo(live.ball.ground - live.ball.height);
+      }
+      prev = cur;
+    }
+    expect(checked).toBe(true);
+    expect(landing).toBeGreaterThan(0);
+  });
+
   it('seeking into a long miss on the floor leaves it loose until the actual pickup', () => {
     const sides = labSides('red', 'blue');
     const sim = new HoopsSim(sides.home, sides.away, 7);

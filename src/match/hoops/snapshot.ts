@@ -226,6 +226,8 @@ export interface HoopsSnapshot {
   ball: HoopsBall;
   /** The pass the current handler took, for the receiving motion even when seeking into it. */
   caught?: CatchView;
+  /** Direction back along the incoming miss while its winner still has the ball. */
+  reboundLine?: Vec;
   /** Distance in metres from the named chaser to the landing, starting at the loose ball's t0. */
   reboundApproach?: readonly number[];
   /** Where the ball is on the floor plan, and how high, metres. */

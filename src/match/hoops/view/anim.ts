@@ -715,6 +715,11 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     out.y = s.ball.from.y - s.ball.to.y;
     return true;
   }
+  if (pick.anim === 'rebound' && s.ball.kind === 'held' && s.reboundLine) {
+    out.x = s.reboundLine.x;
+    out.y = s.reboundLine.y;
+    return true;
+  }
   if (pick.faceHoop === false) {
     out.x = s.ballAt.x - p.at.x;
     out.y = s.ballAt.y - p.at.y;

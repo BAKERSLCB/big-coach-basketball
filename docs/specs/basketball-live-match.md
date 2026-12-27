@@ -1057,3 +1057,8 @@ at each elapsed tick of the fall. The view checks the same early reach window at
 speed. Getting close only after that window means chasing the loose ball on the floor. Compare
 Red v Blue seed 7, ticks 1683–1689, with the recovery at 1690. The distances are transient view
 data and do not feed the contest, the recorded rebound or the career save.
+
+The winner faces back along the flight even when seeking into a nearly vertical catch.
+The held snapshot keeps that same line through the landing, including a late pickup off
+the floor. Compare live play with a direct seek at seed 2 tick 8124, seed 5 tick 3871
+and seed 7 tick 584. A new flight clears the direction.

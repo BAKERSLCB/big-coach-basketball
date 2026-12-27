@@ -296,9 +296,9 @@ export class Stage {
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
       headingToScreen(vec.x, vec.y, vec);
-      if (pick.anim === 'receive') {
-        // Resolve a near-vertical pass the same way when seeking as during
-        // play. Previous movement may otherwise flip the receiving hands.
+      if (pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
+        // Resolve the whole catch, including a rebounder's landing, from
+        // the incoming line. Previous movement can flip the hands on seek.
         b.facing.view = 'front';
         b.facing.left = vec.x < 0;
       }
