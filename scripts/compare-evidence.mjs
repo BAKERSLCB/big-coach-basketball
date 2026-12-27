@@ -110,6 +110,9 @@ const look={
   "drama/reverse-right":"The shooter lands after a reverse and reaches back across the lane for the ball.",
   "drama/reverse-whistle":"The shooter goes back for his miss. The rebound later comes with a foul and an inbound.",
   "drama/reverse-left":"The ball swings back to the shooter after a reverse at the other end.",
+  "drama/wait":"Radling chases the miss. Keep watching his hands. He is still reaching when the quarter ends.",
+  "drama/just":"Ashley closes both hands on a real rebound just before the horn. Compare the previous play.",
+  "drama/finish-open":"Watch Blue reach as time expires. The ball stays loose through the final frame.",
   "drama/final-grip":"Red wins 41–40 after a loose-ball recovery. Four teammates can celebrate while the player with the ball keeps it low.",
 
   "power/keep-it-open":"The loose ball is live until 6037. Follow the fingers through the entire approach.",

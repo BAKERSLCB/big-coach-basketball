@@ -1,4 +1,4 @@
-name: Basketball match comparisons for last-bounce
+name: Basketball match comparisons for last-possession
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 0f15c097db79c1f55decea255f80cd6899591c0b
+          ref: 1ca8874e7309fa686f8e2520807494bac6b50b7c
           path: drama-after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -35,11 +35,11 @@ jobs:
           cp scripts/evidence.mjs "drama-after/scripts/"
           (cd "drama-after" && npm ci --no-audit --no-fund)
           (cd "drama-before" && test "$(git rev-parse HEAD)" = "7b126456aafa3889b0919750a2dff97c976c5d27" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-before" node scripts/evidence.mjs "drama-before" "7b126456aafa3889b0919750a2dff97c976c5d27" "../scripts/drama.json")
-          (cd "drama-after" && test "$(git rev-parse HEAD)" = "0f15c097db79c1f55decea255f80cd6899591c0b" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-after" node scripts/evidence.mjs "drama-after" "0f15c097db79c1f55decea255f80cd6899591c0b" "../scripts/drama.json")
+          (cd "drama-after" && test "$(git rev-parse HEAD)" = "1ca8874e7309fa686f8e2520807494bac6b50b7c" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-after" node scripts/evidence.mjs "drama-after" "1ca8874e7309fa686f8e2520807494bac6b50b7c" "../scripts/drama.json")
           node scripts/compare-evidence.mjs drama
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-last-bounce
+          name: basketball-last-possession
           path: results
           retention-days: 90
           if-no-files-found: error
