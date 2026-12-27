@@ -9,6 +9,7 @@ import { buildKit, luminance } from '../../../../art/match/kit';
 import { drawLivePlayer } from '../../../../art/match/livePlayer';
 import { mix, noise2, shade } from '../../../../art/pixel';
 import { appearanceFor, CENTRE, FOOT } from '../../../../art/prototype/player';
+import type { Side } from '../../court';
 import { HOOPS } from '../../knobs';
 import { TILES_PER_M } from '../layout';
 import { CHALK, INK, KIT_BASE } from './look';
@@ -18,6 +19,10 @@ export type HallLevel = 0 | 1 | 2 | 3;
 export interface Venue {
   level: HallLevel;
   fill: number;
+  /** Omitted on older fixtures. Neither a tight score nor a kit makes a rivalry. */
+  neutral?: true;
+  rivalry?: true;
+  coaches?: Record<Side, { key: string; press: boolean }>;
   /** Signs put up by whoever pays for them, in capitals. They go up before the house's own. */
   signs?: readonly string[];
   /** Cups the home side has won: they stand in the far corner, as many as there is room for. */

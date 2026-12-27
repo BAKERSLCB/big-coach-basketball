@@ -509,6 +509,8 @@ export interface ArenaSeat {
   y: number;
   /** Seen from the front (the far stands) or from behind (the near terraces). */
   view: 'front' | 'back';
+  /** Zero is the row at the rail. */
+  row: number;
   /** Whose fans mostly sit here: the home side's round the far baseline, the away side's at the other end. */
   bay: 'home' | 'away' | 'mixed';
   /** The seat's own number, 0..1: who sits in it and how he fidgets. */
@@ -519,30 +521,30 @@ export interface ArenaSeat {
 const SEAT_M = 1.5;
 
 /** Every taken seat, farthest up the screen first. The same crowd every time: a fuller house is the same people and more. */
-export function arenaSeats({ level, fill }: Venue = HOUSE): ArenaSeat[] {
+export function arenaSeats({ level, fill, neutral }: Venue = HOUSE): ArenaSeat[] {
   const hall = HALLS[level];
   const flat = level < 2;
   const seats: ArenaSeat[] = [];
   let id = 0;
-  const sit = (x: number, y: number, z: number, view: ArenaSeat['view'], bay: ArenaSeat['bay']): void => {
+  const sit = (row: number, x: number, y: number, z: number, view: ArenaSeat['view'], bay: ArenaSeat['bay']): void => {
     id++;
     if (noise2(id, 3, 77) < 1 - fill) return;
     const w = courtToWorld(x, y);
-    seats.push({ x: Math.round(w.x), y: Math.round(w.y - z), view, bay, r: noise2(id, 7, 99) });
+    seats.push({ x: Math.round(w.x), y: Math.round(w.y - z), view, row, bay: neutral ? 'mixed' : bay, r: noise2(id, 7, 99) });
   };
   const jitter = (): number => (noise2(id, 1, 5) - 0.5) * 0.2;
   for (let k = 0; k < hall.rows; k++) {
     const o = -(ROW_FROM + (k + 0.62) * ROW_D);
     const z = flat ? SEAT_Z + k * level * 5 : ROW_BASE + k * ROW_RISE;
-    for (let x = o + 0.4; x < nearEnd() * hall.standTo - 0.5; x += SEAT_M) sit(x + jitter(), o, z, 'front', x > L() * 0.62 ? 'away' : x < L() * 0.3 ? 'home' : 'mixed');
-    for (let y = o + 0.4 + SEAT_M; hall.ends && y < nearSide() - 0.5; y += SEAT_M) sit(o, y + jitter(), z, 'front', 'home');
+    for (let x = o + 0.4; x < nearEnd() * hall.standTo - 0.5; x += SEAT_M) sit(k, x + jitter(), o, z, 'front', x > L() * 0.62 ? 'away' : x < L() * 0.3 ? 'home' : 'mixed');
+    for (let y = o + 0.4 + SEAT_M; hall.ends && y < nearSide() - 0.5; y += SEAT_M) sit(k, o, y + jitter(), z, 'front', 'home');
   }
   for (let k = 0; k < hall.nearRows; k++) {
     const z = NEAR_BASE + k * NEAR_RISE;
     const y = nearSide() + (k + 0.4) * ROW_D;
     const x = nearEnd() + (k + 0.4) * ROW_D;
-    for (let u = -ROW_FROM + 0.6; u < x; u += SEAT_M) sit(u + jitter(), y, z, 'back', u > L() * 0.62 ? 'away' : 'mixed');
-    for (let v = -ROW_FROM + 0.6; v < y - 0.8; v += SEAT_M) sit(x, v + jitter(), z, 'back', 'away');
+    for (let u = -ROW_FROM + 0.6; u < x; u += SEAT_M) sit(k, u + jitter(), y, z, 'back', u > L() * 0.62 ? 'away' : 'mixed');
+    for (let v = -ROW_FROM + 0.6; v < y - 0.8; v += SEAT_M) sit(k, x, v + jitter(), z, 'back', v < W() * 0.24 ? 'away' : 'home');
   }
   return seats.sort((p, q) => p.y - q.y || p.x - q.x);
 }

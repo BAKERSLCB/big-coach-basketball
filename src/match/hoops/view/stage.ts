@@ -15,7 +15,7 @@ import { attackDir, hoopAt, hoopOf } from '../court';
 import { HOOPS } from '../knobs';
 import { hooperMen, type LookFor } from './art/hooper/cast';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, beaten, canPickOff, contester, crowdMood, cycleRate, isDunk, easeLift, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
+import { ANIM, beaten, canPickOff, contester, cycleRate, isDunk, easeLift, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
 import { hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
 import { CENTRE, FLOOR, hooperPose, WIDTH } from './art/hooper/poses';
 import { swatTarget } from './art/hooper/swat';
@@ -212,8 +212,7 @@ export class Stage {
     const step = jumped && dt === 0 && this.lastTick >= 0 && this.ctx.snap.tick === this.lastTick + 1;
     this.lastTick = this.ctx.snap.tick;
     this.changeOver(again);
-    const { mood, beat } = crowdMood(this.ctx.snap, this.moments, this.ctx.time);
-    this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, mood, beat, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
+    this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, this.moments, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
     const move = driveMove(this.ctx.snap, this.ctx.time, this.men);
     for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped, step, move, history);
     this.placeBall(prev, cur, alpha, dt, jumped);

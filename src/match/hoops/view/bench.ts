@@ -8,9 +8,9 @@ import type { Vec } from '../../core/vec';
 import type { Side } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, cycleFrame, cycleRate, faceToward, type Facing } from './anim';
+import { ANIM, cycleFrame, cycleRate, faceToward, type Facing, type Moments } from './anim';
 import { BENCH_OUT } from './art/arena';
-import type { Mood } from './art/crowd';
+import { reactionAt, settled, type Reaction } from './atmosphere';
 import { FRAMES, type HooperPicture } from './art/hooper/picture';
 import { courtToWorld, headingToScreen, worldToCourt, type Point } from './layout';
 
@@ -18,7 +18,9 @@ import { courtToWorld, headingToScreen, worldToCourt, type Point } from './layou
 export const BENCH = {
   /** Seats on a bench, how far the first is from half-way, and between two. */
   seats: 5,
-  from: 4.6,
+  from: 3.6,
+  /** Room between the inside pair and outer three for the coach. */
+  coachGap: 2.15,
   apart: 1.55,
   /** Where a man waits to come on: this far from half-way, a body's width between men, past the line; and the lane in front of the bench he takes there and back. */
   waitFrom: 4,
@@ -35,8 +37,10 @@ export const BENCH = {
 } as const;
 
 const out = (side: Side): number => (side === 'home' ? -1 : 1);
+const seatX = (side: Side, k: number): number => HOOPS.court.length / 2
+  + out(side) * (BENCH.from + k * BENCH.apart + (k < 2 ? 0 : BENCH.coachGap));
 /** The floor under seat `k` of a side's bench, 0 nearest half-way. */
-export const seatAt = (side: Side, k: number): Vec => ({ x: HOOPS.court.length / 2 + out(side) * (BENCH.from + k * BENCH.apart), y: HOOPS.court.width + BENCH_OUT });
+export const seatAt = (side: Side, k: number): Vec => ({ x: seatX(side, k), y: HOOPS.court.width + BENCH_OUT });
 /** Where a side's `k`th change waits, and where the man he replaces is drawn coming off. */
 export const waitAt = (side: Side, k: number): Vec => ({ x: HOOPS.court.length / 2 + out(side) * (BENCH.waitFrom + k * BENCH.waitApart), y: HOOPS.court.width + BENCH.waitOut });
 export const offAt = (side: Side, k: number): Vec => ({ ...waitAt(side, k), y: HOOPS.court.width + BENCH.offOut });
@@ -68,7 +72,10 @@ const long = (path: readonly Vec[]): number => path.reduce((n, p, i) => (i ? n +
 export class BenchView {
   /** Home's five seats, then away's. */
   readonly seats: Sitter[];
+  reaction: Reaction | null = null;
+  reducedMotion = false;
   private read = 0;
+  private readonly ready: Sitter[] = [];
   private readonly pt: Point = { x: 0, y: 0 };
   private readonly face: Facing = { view: 'back', left: false };
 
@@ -126,7 +133,7 @@ export class BenchView {
    * The bench at `time`, `dt` seconds of play after the last. `drawn` is where the man in a
    * place on the floor was drawn, world px, for one who has just come off it.
    */
-  update(now: HoopsSnapshot, time: number, history: readonly HoopsEvent[], dt: number, jumped: boolean, mood: Mood, beat: number, drawn: (place: number) => Point): void {
+  update(now: HoopsSnapshot, time: number, history: readonly HoopsEvent[], dt: number, jumped: boolean, moments: Moments, drawn: (place: number) => Point): void {
     if (jumped) this.open(now);
     for (; this.read < history.length && history[this.read]!.tick <= now.tick; this.read++) {
       const e = history[this.read]!;
@@ -144,8 +151,20 @@ export class BenchView {
       } else if (t.doing === 'back' && jumped) t.gone = BENCH.walk * Math.max(0, time - t.since) * TICK_S;
       else if (t.doing !== 'sat') t.gone += (t.doing === 'up' ? BENCH.jog : BENCH.walk) * dt;
       if (t.doing === 'back' && t.gone >= long(t.path)) this.sit(t);
-      this.show(t, now, time, dt, mood, beat);
     }
+    this.reaction = reactionAt(now, time, history, moments);
+    // Decide the order after everyone called to the table has left his seat.
+    const r = this.reaction;
+    this.ready.length = 0;
+    if (r) {
+      for (const t of this.seats) {
+        const m = now.men[t.man];
+        if (t.side === r.side && t.doing === 'sat' && m && !m.out && !m.hurt) this.ready.push(t);
+      }
+      const distance = (t: Sitter): number => Math.abs(seatX(t.side, this.no(t)) - r.x);
+      this.ready.sort((a, b) => distance(a) - distance(b));
+    }
+    for (const t of this.seats) this.show(t, now, time, dt, this.ready.indexOf(t));
   }
 
   /** `e.man` is on and his seat is `e.off`'s, who sets off for it. */
@@ -193,7 +212,7 @@ export class BenchView {
     }
   }
 
-  private show(t: Sitter, now: HoopsSnapshot, time: number, dt: number, mood: Mood, beat: number): void {
+  private show(t: Sitter, now: HoopsSnapshot, time: number, dt: number, rank: number): void {
     const f = t.picture;
     const p = this.at(t);
     courtToWorld(p.x, p.y, 0, this.pt);
@@ -205,14 +224,25 @@ export class BenchView {
     f.view = 'back';
     f.left = false;
     if (t.doing === 'sat') {
-      // Everyone up for his own side's basket but the man who has fouled out.
-      if (mood === t.side && man && !man.out) {
-        f.anim = 'celebrate';
-        f.frame = 2 * (Math.abs(beat + t.man) % 2);
-      } else {
-        f.anim = 'seat';
-        f.frame = (spent || man?.out ? 2 : 0) + slow(ANIM.breathe / 2, 2);
+      const r = this.reaction;
+      const still = r && settled(r, this.reducedMotion);
+      // A thief can cross between seats on the break. His nearest neighbour
+      // joins on the next tick and the rest a tick later.
+      const delay = r?.kind === 'steal' ? TICK_S * Math.min(rank, 2) : rank === 0 ? 0 : 0.08 + rank * 0.045;
+      const since = r ? r.age - delay : -1;
+      f.anim = 'seat';
+      f.frame = (spent || man?.out || man?.hurt ? 2 : 0) + (this.reducedMotion ? 0 : slow(ANIM.breathe / 2, 2));
+      if (!r || rank < 0 || (!still && since < 0)) return;
+      if (r.kind === 'basket' || r.kind === 'block') {
+        if (rank === 0) {
+          f.anim = 'idle';
+          f.frame = 0;
+        }
+        return;
       }
+      f.anim = 'celebrate';
+      const elapsed = r.kind === 'steal' ? r.age : since;
+      f.frame = still ? 2 : Math.floor(elapsed * ANIM.party) % FRAMES.celebrate;
       return;
     }
     if (t.gone >= long(t.path)) {
