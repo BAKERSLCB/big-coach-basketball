@@ -61,6 +61,11 @@ home leaves every later match exactly as it was, except through the men themselv
 - **SEASON, Events** lists it in Week 2, like Skills Camp and the Cup, and the closing reminder names it.
 - **The entry card**: the four places, the three styles with their fit, the cost and the reward in one line each, then
   Enter or Stay home.
+- **Returning from the first match** ([#101](https://github.com/ch-leon/big-coach-basketball/issues/101)).
+  A quick tap on Play Week can reach Review events, Events or the Classic invitation before
+  the opening guide resumes. Leave each choice in place. Keep the guide clear of the invitation.
+  After Enter, Stay home or dismissal, resume the pending step once. On Events the ring points to
+  Club first, then Build. Once Build is open, keep the guide on the Outdoor Court.
 - **The report**: three scores with who they were against, where you finished, a two-line story, and each man's XP, with
   anyone hurt named first. The same report opens from Events for the rest of the season.
 - **History** gets a line for a title.
