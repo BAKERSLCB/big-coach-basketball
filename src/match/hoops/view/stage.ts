@@ -87,8 +87,6 @@ export interface StageBody {
   fell: { x: number; ground: number; up: number; tick: number };
   /** The tick (with fraction) his gather began, or NaN. */
   gatherFrom: number;
-  /** The tick the miss he is going for came off the rim, or NaN. */
-  boardFrom: number;
 }
 
 export interface StageBall {
@@ -176,7 +174,6 @@ export class Stage {
       late: { x: 0, ground: 0 },
       fell: { x: 0, ground: 0, up: 0, tick: NaN },
       gatherFrom: NaN,
-      boardFrom: NaN,
     }));
   }
 
@@ -280,7 +277,7 @@ export class Stage {
       b.motion.atRim = gathersAtRim(now.players[i]!, b.motion.speed);
     }
     b.motion.gather = gathering ? (ctx.time - b.gatherFrom) * TICK_S : -1;
-    this.board(i, now, jumped);
+    this.board(i, now);
     // A seek starts him from rest or from a run, not from what he was doing before it.
     if (jumped) {
       b.motion.moving = false;
@@ -301,9 +298,9 @@ export class Stage {
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
       headingToScreen(vec.x, vec.y, vec);
-      if (pick.anim === 'receive') {
-        // Resolve a near-vertical pass the same way when seeking as during
-        // play. Previous movement may otherwise flip the receiving hands.
+      if (pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
+        // Resolve the whole catch, including a rebounder's landing, from
+        // the incoming line. Previous movement can flip the hands on seek.
         b.facing.view = 'front';
         b.facing.left = vec.x < 0;
       }
@@ -371,24 +368,19 @@ export class Stage {
   }
 
   /** Whether he goes up for the miss coming down to him. */
-  private board(i: number, now: HoopsSnapshot, jumped: boolean): void {
+  private board(i: number, now: HoopsSnapshot): void {
     const b = this.bodies[i]!;
     const f = now.ball;
     // (Neither end of a block goes up again for it.)
     const m = this.moments;
     if (f.kind !== 'loose' || f.chaser !== i || now.phase !== 'rebound' || (m.blockTick === f.t0 && (i === m.blockOn || i === m.blockPlayer))) {
       b.motion.boarding = false;
-      b.boardFrom = NaN;
       return;
     }
-    // (Each step of a miss he has been seen going for is play, not a seek into it.)
-    const fresh = b.boardFrom !== f.t0;
-    if (fresh) b.motion.boarding = false;
-    b.boardFrom = f.t0;
-    if (b.motion.boarding) return;
-    const at = now.players[i]!.at;
-    const early = (this.ctx.time - f.t0) / f.ticks < ANIM.reboundBy;
-    b.motion.boarding = (early || (jumped && fresh)) && Math.hypot(f.to.x - at.x, f.to.y - at.y) < ANIM.reboundM;
+    // Decide from the same early ticks whether playing, stepping or seeking
+    // straight into the catch. A chaser arriving later collects it on the floor.
+    const cutoff = ANIM.reboundBy * f.ticks;
+    b.motion.boarding = now.reboundApproach?.some((distance, tick) => tick < cutoff && distance < ANIM.reboundM) ?? false;
   }
 
   /** The man a dunk is thrown down on: knocked back off his feet as it goes in, then up and after the play. */

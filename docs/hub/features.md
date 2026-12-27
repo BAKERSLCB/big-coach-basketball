@@ -94,6 +94,10 @@ A career from the rugby league game does not open here.
   across to the other hand. Runners swing from the shoulder in time with the opposite foot.
   Watch for the free arm shielding the ball in traffic and longer strides on an open break
   ([#217](https://github.com/ch-leon/big-coach-basketball/issues/217)).
+- **Two hands on the rebound.** Watch the winner take a miss above the head, pull it in
+  beside the cheek and land wide with the ball tucked in. Power rebounders sit deeper
+  to protect it ([#220](https://github.com/ch-leon/big-coach-basketball/issues/220),
+  [#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **The Cup has some bite.** The club from the lower league hosts, a win over a club from a higher league makes the front
   page and brings 60 more supporters, and the cups you win stand in your home court
   ([#108](https://github.com/ch-leon/big-coach-basketball/issues/108)).

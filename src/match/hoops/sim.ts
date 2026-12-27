@@ -2,7 +2,7 @@
 // one tick runs the clocks, steps the current phase (phases/) and moves every body, and
 // the snapshot is a plain-data copy. Deterministic: every roll comes from the one Rng made from the seed.
 import { TICK_S, type MatchSim } from '../core/engine';
-import { len, type Vec } from '../core/vec';
+import { dist, len, type Vec } from '../core/vec';
 import { makeRng } from '../../utils/rng';
 import { attackDir, type Side } from './court';
 import { makeClocks, runClocks } from './clock';
@@ -32,6 +32,11 @@ import { playView } from './plays/show';
 
 export class HoopsSim implements MatchSim<HoopsSnapshot> {
   readonly state: HoopsState;
+  // Keep the line of the incoming miss for the brace after possession changes.
+  private reboundLine: Vec | undefined;
+  // Presentation history only. A seek can skip building all the early snapshots
+  // of a miss. Keep the chaser's distance on each tick until the ball lands.
+  private readonly reboundApproach: number[] = [];
 
   /** `calls` are the coach's, in the order he made them. It is read live, so one can be added as the match is played. */
   constructor(home: HoopsTeamSheet, away: HoopsTeamSheet, seed: number, private readonly calls: readonly CallInput[] = []) {
@@ -95,6 +100,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   step(): void {
     const st = this.state;
     if (st.finished) return;
+    const before = st.ball;
     st.events = [];
     for (const c of this.calls) if (c.tick === st.tick) makeCall(st, c);
     st.tick++;
@@ -109,6 +115,18 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     stepFatigue(st);
     stepInjuries(st);
     stepCalls(st);
+    const b = st.ball;
+    if (b.kind !== 'held') this.reboundLine = undefined;
+    else if (before.kind === 'loose' && st.events.some(e => e.kind === 'rebound' && e.player === b.by)) {
+      this.reboundLine = { x: before.from.x - before.to.x, y: before.from.y - before.to.y };
+    }
+    if (st.phase.kind === 'rebound' && b.kind === 'loose') {
+      if (b.t0 === st.tick) this.reboundApproach.length = 0;
+      if (st.tick - b.t0 < b.ticks) {
+        const at = st.players[b.chaser]!.body.pos;
+        this.reboundApproach.push(dist(b.to, at));
+      }
+    } else this.reboundApproach.length = 0;
   }
 
   /** Still in the offence's hands (or loose, or between them) when the shot clock runs out. */
@@ -202,6 +220,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       changes: st.subs.map((c) => ({ player: c.player, on: c.on, at: { ...c.at } })),
       ball: structuredClone(st.ball),
       ...(st.ball.kind === 'held' && st.caught && { caught: { ...st.caught } }),
+      ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
+      ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
       ballAt: place.at,
       ballLift: place.lift,
       score: { ...st.score },
