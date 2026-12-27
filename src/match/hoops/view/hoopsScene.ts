@@ -18,10 +18,10 @@ import { fineBlitter } from '../../../scenes/fineBlitter';
 import { hoopAt, type Dir } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { cameraTarget, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, keepInWindow, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
+import { cameraTarget, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
 import { dunkLine, popupFor } from './popups';
 import { PlayMarks } from './playMarks';
-import { crowdMood, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
+import { ANIM, crowdMood, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
 import type { Show } from './show/choreo';
 import { bigShot, calmDevice, playback, slowMotion, type Playback } from './moment';
@@ -89,6 +89,8 @@ const HOOP_TEX = 'hoops-hoop-';
 const CROWD_TEX: Readonly<Record<CrowdView, string>> = { front: 'hoops-crowd-front', back: 'hoops-crowd-back' };
 
 interface LivePopup {
+  /** Match tick, including fractions. A pause cannot bring a block call forward. */
+  showAt: number;
   text: Phaser.GameObjects.Text;
   player: number;
   age: number;
@@ -353,7 +355,9 @@ export class HoopsScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setScale(1 / this.layout.artPx)
         .setDepth(DEPTH.popup);
-      this.popups.push({ text, player: p.player, age: 0 });
+      // Let the hand meet the ball and the deflection start before the headline.
+      const showAt = e.kind === 'block' ? e.tick + ANIM.blockHit / TICK_S + 1 : -Infinity;
+      this.popups.push({ text, player: p.player, age: 0, showAt });
     }
   }
 
@@ -377,7 +381,7 @@ export class HoopsScene extends Phaser.Scene {
       this.cam.y = this.target.y;
     } else panCamera(this.cam, this.target, dt);
     // After a seek the old pop-ups are about another moment; one from this very frame is not.
-    if (cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS) for (const p of this.popups) if (p.age > 0) p.age = POPUP_MS;
+    if (cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS) for (const p of this.popups) if (p.age > 0 || !p.text.visible) p.age = POPUP_MS;
     this.lastTick = cur.tick;
     readMoments(r.history, cur.tick, this.stage.moments, cur.men, this.stage.dunks);
     this.stage.update(prev, cur, alpha, dt, jumped, r.history);
@@ -569,10 +573,8 @@ export class HoopsScene extends Phaser.Scene {
     const l = this.layout;
     const b = this.stage.ball;
     this.ball.setVisible(b.loose);
-    let height = b.height;
+    const height = this.stage.ballHeight(b.ground - this.window.y - (BALL_CELL * HOOPER_SCALE) / 2);
     if (b.loose) {
-      // A high arc would leave the window: its top is eased flatter instead.
-      height = keepInWindow(height, b.ground - this.window.y - (BALL_CELL * HOOPER_SCALE) / 2);
       const k = this.stage.ctx.snap.ball.kind;
       this.spin += dt * (k === 'shot' ? 9 : k === 'loose' ? 14 : k === 'pass' ? 11 : 4) * BALL_TURNS * 0.25;
       this.ball.setPosition(snapPx(l, b.x), snapPx(l, b.ground - height)).setDepth(b.depth).setFrame(Math.floor(this.spin) % BALL_TURNS);
@@ -586,6 +588,12 @@ export class HoopsScene extends Phaser.Scene {
     let keep = 0;
     for (let k = 0; k < this.popups.length; k++) {
       const p = this.popups[k]!;
+      if (p.showAt > this.lastTime && p.age < POPUP_MS) {
+        p.text.setVisible(false);
+        this.popups[keep++] = p;
+        continue;
+      }
+      p.text.setVisible(true);
       p.age += delta;
       if (p.age >= POPUP_MS) {
         p.text.destroy();

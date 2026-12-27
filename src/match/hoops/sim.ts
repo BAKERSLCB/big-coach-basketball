@@ -22,6 +22,7 @@ import { stepBringUp } from './phases/bringUp';
 import { stepFastBreak } from './phases/fastBreak';
 import { stepHalfCourt } from './phases/halfCourt';
 import { stepShot } from './phases/shot';
+import { ShotChallenges } from './shotChallenges';
 import { stepRebound } from './phases/rebound';
 import { stepLoose } from './phases/loose';
 import { stepFreeThrows } from './phases/freeThrows';
@@ -39,6 +40,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   // Presentation history only. A seek can skip building all the early snapshots
   // of a miss. Keep the chaser's distance on each tick until the ball lands.
   private readonly reboundApproach: number[] = [];
+  private readonly challenges = new ShotChallenges();
 
   /** `calls` are the coach's, in the order he made them. It is read live, so one can be added as the match is played. */
   constructor(home: HoopsTeamSheet, away: HoopsTeamSheet, seed: number, private readonly calls: readonly CallInput[] = []) {
@@ -131,6 +133,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
         this.reboundApproach.push(dist(b.to, at));
       }
     } else this.reboundApproach.length = 0;
+    this.challenges.track(st);
   }
 
   /** Still in the offence's hands (or loose, or between them) when the shot clock runs out. */
@@ -154,8 +157,12 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
         return stepFastBreak(st, at);
       case 'half-court':
         return stepHalfCourt(st, at);
-      case 'shot':
-        return stepShot(st, at);
+      case 'shot': {
+        const shot = st.phase;
+        stepShot(st, at);
+        if (st.tick === shot.releaseAt) this.challenges.release(st, shot);
+        return;
+      }
       case 'rebound':
         return stepRebound(st);
       case 'loose':
@@ -202,6 +209,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   snapshot(): HoopsSnapshot {
     const st = this.state;
     const place = ballPlace(st.ball, st.tick, (id) => st.players[id]!.body);
+    const challenge = this.challenges.view(st);
+    const takeoff = this.challenges.takeoff();
     const screen = st.phase.kind === 'half-court' && st.phase.screen;
     const big = screen && st.players[screen.by]!;
     const drive = st.phase.kind === 'half-court' && st.phase.drive;
@@ -229,6 +238,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       ball: structuredClone(st.ball),
       ...(st.ball.kind === 'held' && st.caught && { caught: { ...st.caught } }),
       ...(this.tipper !== undefined && { tipper: this.tipper }),
+      ...(takeoff && { takeoff }),
       ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
       ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
       ...(beaten && drive && { recovery: { defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel) } }),
@@ -241,6 +251,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       dir: attackDir(st.offence),
       possession: st.possession,
       play: playView(st),
+      ...(challenge !== undefined && { challenge }),
       ...(screen && big && {
         screen: {
           by: screen.by, user: screen.user, start: screen.start, choice: screen.choice,

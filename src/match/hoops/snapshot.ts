@@ -217,6 +217,29 @@ export interface CatchView {
   dy: number;
 }
 
+/** Where the shooter approached from. A lob receiver can leave the floor before the catch. */
+export interface ShotTakeoff extends Pick<HoopsPlayerView, 'id' | 'side' | 'at' | 'heading'> {
+  /** First gather tick (the catch on a lob) and approach speed in m/s. */
+  start: number;
+  speed: number;
+  lob: boolean;
+}
+
+/** The defender contesting this attempt. Player numbers index the ten places on the floor. */
+export interface ShotChallenge {
+  defender: number;
+  shooter: number;
+  kind: 'chase' | 'rim' | 'close';
+  pressure: Exclude<Contest, 'open'>;
+  /** Gather and release ticks. A block is known only at release. */
+  start: number;
+  release: number;
+  blocked: boolean;
+  /** Metres from defender to shooter, held at the release positions during flight. */
+  dx: number;
+  dy: number;
+}
+
 export interface HoopsSnapshot {
   tick: number;
   events: HoopsEvent[];
@@ -252,6 +275,10 @@ export interface HoopsSnapshot {
   play: PlayView | null;
   /** The ball screen in this set. Both marks are current, including a switch from its decision tick. */
   screen?: { by: number; user: number; start: number; choice: ScreenChoice | null; onBall: number; onBig: number; speed: number };
+  /** Drawing reference for the shot, even when nobody is close enough to contest it. */
+  takeoff?: ShotTakeoff;
+  /** Gather through flight or loose block. Null means unguarded, including free throws. */
+  challenge?: ShotChallenge | null;
   phase: PhaseKind;
   finished: boolean;
   /** Defensive fouls by each side this half, and whether its next one gives the other side free throws. */

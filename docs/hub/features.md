@@ -67,6 +67,13 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Defending the shot.** A defender chasing a break reaches from behind. A big waiting at the rim
+  goes straight up with both hands. On a jumper the defender brakes with one hand high.
+  Watch the ball leave the fingertips before **BLOCK!** appears over the player.
+  Rewind a blocked lob and the shooter still takes off facing the same way
+  ([#213](https://github.com/ch-leon/big-coach-basketball/issues/213),
+  [#219](https://github.com/ch-leon/big-coach-basketball/issues/219)).
+
 - **Watch the defender’s hands.** A low swipe takes the dribble, two hands secure a clean
   interception and an open hand tips a pass loose. Step through a replay to see the defender
   draw the ball in before turning up court

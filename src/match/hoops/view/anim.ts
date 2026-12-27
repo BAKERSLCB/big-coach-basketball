@@ -9,7 +9,7 @@
 import { TICK_S } from '../../core/engine';
 import { attackDir, depthFrom, hoopOf, zoneOf, type Dir, type Side } from '../court';
 import { HOOPS } from '../knobs';
-import type { HoopsBall, HoopsEvent, HoopsSnapshot } from '../snapshot';
+import type { HoopsBall, HoopsEvent, HoopsSnapshot, ShotChallenge } from '../snapshot';
 import { FRAMES, GATHERED, RELEASED, screenAction, type HooperPicture, type ScreenAnim, type HoopsAnim, type View } from './art/hooper/picture';
 import type { Mood } from './art/crowd';
 import { NET, type NetFrame } from './art/hoop';
@@ -234,6 +234,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
 
 export interface AnimPick {
   recovery?: number | undefined;
+  challenge?: ShotChallenge['kind'] | undefined;
   anim: HoopsAnim;
   frame: number;
   /** Metres off the floor (a jump). */
@@ -334,7 +335,7 @@ export function easeLift(lift: number, target: number, dt: number): number {
 }
 
 /** Whether a man starting his gather at `speed` will let go at the rim: he runs on as he slows. */
-export function gathersAtRim(p: HoopsSnapshot['players'][number], speed: number): boolean {
+export function gathersAtRim(p: Pick<HoopsSnapshot['players'][number], 'at' | 'heading' | 'side'>, speed: number): boolean {
   const t = Math.min(ANIM.gather, speed / ANIM.gatherBrake);
   const on = speed * t - (ANIM.gatherBrake * t * t) / 2;
   return zoneOf({ x: p.at.x + p.heading.x * on, y: p.at.y + p.heading.y * on }, attackDir(p.side)) === 'rim';
@@ -343,6 +344,9 @@ export function gathersAtRim(p: HoopsSnapshot['players'][number], speed: number)
 /** The defender nearest a shooter (gathering or just released), if one is within `contestM`; else -1. */
 export function contester(s: HoopsSnapshot): number {
   if (s.exhibition) return -1;
+  // Explicit null is an open shot. Older snapshots and the standalone dunk
+  // reel have no contest record and still use the distance check below.
+  if (s.challenge !== undefined) return s.challenge?.defender ?? -1;
   const shooter = s.ball.kind === 'shot' ? s.ball.shooter : s.phase === 'shot' && s.ball.kind === 'held' ? s.ball.by : -1;
   if (shooter < 0) return -1;
   const sp = s.players[shooter]!;
@@ -417,6 +421,7 @@ export function shotShown(s: HoopsSnapshot, time: number): number {
  */
 export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPick {
   out.recovery = undefined;
+  out.challenge = undefined;
   out.moving = false;
   out.swipe = undefined;
   out.toRim = out.slam = out.yaw = out.roll = 0;
@@ -506,6 +511,32 @@ function boxOut(i: number, ctx: AnimContext): AnimPick['seal'] {
   return elapsed < ANIM.sealHold ? 'brace' : 'turn';
 }
 
+// Time the jump against the release, including after a seek. Recognition and
+// compression do not depend on whether the shot will be blocked or go in.
+function challenge(out: AnimPick, c: ShotChallenge, time: number, lob: boolean): AnimPick {
+  out.challenge = c.kind;
+  const age = since(time, c.release);
+  const launch = lob ? 0.18 : 0.08;
+  const startHeight = lob ? ANIM.jumpShot : ANIM.contest * 0.25;
+  if (age < -launch) {
+    const recognise = time - c.start < (c.release - c.start) * 0.35;
+    return set(out, 'contest', recognise ? 0 : 1, 0, false);
+  }
+  if (age < 0) return set(out, 'contest', 2, startHeight * smooth(1 + age / launch), false);
+
+  // A vertical contest keeps both arms up. A closeout brakes sooner, with less
+  // lift at arm's length. Preserve the same contact beat on every actual block.
+  const peak = c.blocked ? ANIM.blockHit : c.kind === 'close' ? 0.09 : 0.14;
+  const height = c.kind === 'close' ? ANIM.contest : ANIM.layup;
+  const reach = c.blocked ? (lob ? SHOW.lob : ANIM.block) : height * (c.pressure === 'tight' ? 1 : 0.72);
+  const land = lob ? 0.47 : c.kind === 'close' ? 0.38 : 0.43;
+  const lift = age < peak
+    ? startHeight + (reach - startHeight) * Math.sin(Math.PI * 0.5 * age / peak)
+    : reach * Math.cos(Math.PI * 0.5 * clamp01((age - peak) / (land - peak)));
+  const frame = age < 0.05 ? 2 : age < peak + 0.09 ? 3 : age < land ? 4 : 5;
+  return set(out, 'contest', frame, age >= land ? 0 : lift, false);
+}
+
 function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPick {
   const s = ctx.snap;
   const p = s.players[i]!;
@@ -568,27 +599,41 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   const sb = since(t, m.blockTick);
   if (sb >= 0 && s.phase === 'rebound' && b.kind === 'loose') {
     if (beaten(s, m, i, t)) {
-      const hit = sb >= ANIM.blockHit;
+      // Compare ticks directly. Converting a fractional tick back to
+      // seconds can round 120 ms down and leave the ball in his grip.
+      const hit = t >= m.blockTick + ANIM.blockHit / TICK_S;
       const down = Math.cos((Math.PI / 2) * clamp01((sb - ANIM.blockHit) / (ANIM.blockDown - ANIM.blockHit)));
       out.ball = !hit;
       if (m.blockOop) {
         out.toRim = SHOW.lobOver * down;
         return hit ? set(out, 'layup', sb < 0.3 ? 5 : 6, SHOW.lob * down, true) : set(out, 'lob', 3, SHOW.lob, true);
       }
-      if (m.blockRim) return set(out, 'layup', hit ? (sb < 0.3 ? 5 : 6) : RELEASED.layup! - 1, ANIM.layup * down, true);
-      return set(out, 'jumpShot', hit ? (sb < 0.3 ? 5 : 6) : RELEASED.jumpShot! - 1, ANIM.jumpShot * down, true);
+      // Keep rising from the actual gather. A defender can bump a big
+      // man out of dunk range with the ball still behind his head.
+      const rim = s.takeoff ? gathersAtRim(s.takeoff, s.takeoff.speed) : m.blockRim;
+      const start = rim ? ANIM.layup * 0.5 : ANIM.jumpShot;
+      const lift = Math.min((m.blockRim ? ANIM.layup : ANIM.jumpShot) * down, start + ANIM.riseRate * sb);
+      if (sb < TICK_S && rim && dunks(s, i, false)) return set(out, 'dunk', sb < TICK_S / 2 ? 3 : 4, lift, true);
+      const finish = m.blockRim ? 'layup' : 'jumpShot';
+      return set(out, finish, hit ? (sb < 0.3 ? 5 : 6) : RELEASED[finish]! - 1, lift, true);
+    }
+    if (i === m.blockPlayer && s.challenge?.blocked && s.challenge.defender === i && sb < 0.55) {
+      return challenge(out, s.challenge, t, m.blockOop);
     }
     if (i === m.blockPlayer && sb < 0.55) return set(out, 'contest', sb < 0.05 ? 2 : sb < 0.38 ? 3 : sb < 0.48 ? 4 : 5, (m.blockOop ? ANIM.blockLob : ANIM.block) * arc(sb, 0.55), false);
   }
 
   // The shooter: the gather with the ball, then the flight.
-  // (A man who comes down with a lob, or shoots again after one, has the ball to handle: only one still in the air is on his way in.)
-  const lobbed = i === m.lobTo && since(t, m.lobTick) < 3 && p.job !== 'handle';
+  // A previous lob can still be in the history when he shoots again.
+  // Only the lob he is catching now takes both men up early.
+  const lobbed = s.takeoff?.lob ?? (b.kind === 'held' && b.by === m.lobTo && since(t, m.lobTick) < 3 && s.players[b.by]!.job !== 'handle');
   if (s.phase === 'shot' && b.kind === 'held' && b.by === i) {
     if (lobbed) {
-      // He has it in the air, and hasn't come down.
-      const u = clamp01(Math.max(0, motion.gather) / ANIM.gather);
-      out.show = { part: 'catch', who: i, style: m.style, oop: true, a: SHOW.lobCaught * u, s: -1 };
+      // The catch tick survives a seek. Until release, use a neutral grip
+      // instead of borrowing the previous dunker's finish.
+      const age = s.caught ? since(t, s.caught.at) : motion.gather;
+      const u = clamp01(age / ANIM.gather);
+      out.show = { part: 'catch', who: i, style: 'tomahawk', oop: true, a: SHOW.lobCaught * u, s: -1 };
       out.toRim = SHOW.lobOver * smooth(u);
       return set(out, 'lob', u < 0.45 ? 2 : 3, SHOW.lob, true);
     }
@@ -631,7 +676,13 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     return set(out, 'lane', b.kind === 'shot' ? 3 : s.phase === 'shot' ? 2 : Math.floor(t * TICK_S * 1.6 + i * 0.7) % 2, 0, null);
   }
 
-  if ((ctx.under ?? contester(s)) === i) {
+  const pressure = s.challenge;
+  if (pressure?.defender === i && !pressure.blocked && s.phase === 'shot' &&
+      since(t, pressure.release) < (spent ? 0.6 : 0.55)) {
+    const lob = b.kind === 'shot' ? !!b.oop : lobbed;
+    return challenge(out, pressure, t, lob);
+  }
+  if (pressure === undefined && (ctx.under ?? contester(s)) === i) {
     // Loaded while the shooter gathers, up with the release.
     if (b.kind !== 'shot') return set(out, 'contest', 1, 0, false);
     const e = Math.max(0, since(t, b.t0));
@@ -718,7 +769,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     if (u > SHOW.lobFrom) {
       // Off the floor to meet it, up there when it comes.
       const w = (u - SHOW.lobFrom) / (1 - SHOW.lobFrom);
-      out.show = { part: 'lob', who: i, style: m.style, oop: true, a: w, s: -1 };
+      out.show = { part: 'lob', who: i, style: 'tomahawk', oop: true, a: w, s: -1 };
       return set(out, 'lob', w < 0.45 ? 0 : 1, SHOW.lob * (1 - (1 - w) ** 2.2), true);
     }
   }
@@ -844,10 +895,17 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     out.y = p.at.y - mark.at.y;
     return true;
   }
+  if (pick.challenge && s.challenge) {
+    // Hold the line to the shooter through the plant. The loose ball can already be behind him.
+    out.x = s.challenge.dx;
+    out.y = s.challenge.dy;
+    return Math.hypot(out.x, out.y) > 0.01;
+  }
   if (pick.faceHoop === true) {
     const h = hoopOf(p.side);
-    out.x = h.x - p.at.x;
-    out.y = h.y - p.at.y;
+    const from = s.takeoff?.id === i ? s.takeoff.at : p.at;
+    out.x = h.x - from.x;
+    out.y = h.y - from.y;
     return true;
   }
   if (pick.swipe && s.ball.kind === 'pass') {

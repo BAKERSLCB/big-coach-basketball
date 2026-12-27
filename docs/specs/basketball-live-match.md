@@ -1150,3 +1150,37 @@ Watch Red #31 in Red v Blue seed 7 at ticks 555, 557 and 567, then the loose bal
 pickup at 584. At the other end Blue #24 sets at 2577, braces at 2580 and turns
 at 2593. Red #18 shows the power variation at 6429. Compare all three box-out rows
 in the art viewer at frame indices 0, 3 and 6.
+
+### Defending the release · 27 December 2026
+
+Implemented for review under [#213](https://github.com/ch-leon/big-coach-basketball/issues/213)
+and [#219](https://github.com/ch-leon/big-coach-basketball/issues/219). The camera shows
+the defender applying pressure in the shot calculation. At release, a recorded block or foul
+identifies that defender. Open shots and free throws have no invented challenge.
+
+- On the break both players must be travelling towards the hoop, with a trailing defender
+  gaining at least a body radius before the gather. He takes a running jump with one arm
+  extended. A defender already protecting the rim sets his feet and goes up with both hands.
+  Away from the rim he brakes, reaches high and comes back down sooner.
+- The gather gives away no result. A defender can arrive or leave as the shooter goes up.
+  The picture keeps the shooter’s approach in `snapshot.takeoff` separately from
+  `snapshot.challenge`. The first gather tick, position, heading and speed let a replay
+  start on the same foot even if the shooter started unguarded. On a lob the approach
+  comes from the pass and the gather starts at the catch.
+- The defender faces the release through the landing. On a block, his open hand meets
+  the ball 120 ms after release. The deflection starts at the fingers even on a high lob
+  near the top of the screen. **BLOCK!** appears over the player a tick later. The live
+  rebound decides possession. A failed challenge can end in a clean dunk.
+- When perspective puts a real block just beyond the open fingers, carry the
+  jump up or across by at most 24 world px per axis. Keep both arm segments and
+  the release point fixed. Compare the fingertip line with the 3.5 px ball
+  radius just before contact, at 120 ms and just after. Red v Blue seeds 166
+  (5332) and 815 (6822) exercise a long reach and a high lob respectively.
+- A held shooting pose and a blocking hand get painted on the requested frame even when
+  other players have used the usual three new pictures. This applies to makes, misses
+  and blocked releases alike. Red v Blue seed 3 at 1399 exercises a busy release.
+- A blocked lob carries its own descent through the plant. Compare seed 1 from the catch
+  at 10267 to the block at 10274 and the grounded recovery at 10286, live and after a seek.
+- Tick history drives the same read after a seek. Existing shot odds, decisions, scores and
+  match speed stay intact. For review use Red v Blue seeds 11 (tick 5736), 32 (1152),
+  3 (1399) and 11 (10290) for the break, opposite lob, standing block and jumper.
