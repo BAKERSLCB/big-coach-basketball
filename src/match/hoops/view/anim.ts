@@ -559,7 +559,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     const f = down < 0.12 ? 0 : down > SHOW.floored - 0.16 ? 3 : 1 + (Math.floor(down * 5) % 2);
     return set(out, 'floored', f, f === 0 ? 0.25 : 0, true);
   }
-  if (sm >= 0 && sm < ANIM.celebrate && !s.exhibition && !out.ball && (scored || assisted)) {
+  if (sm >= 0 && sm < ANIM.celebrate && !s.exhibition && !out.ball && !liveAgain && (scored || assisted)) {
     if (assisted && m.makeOop) return set(out, 'swagger', 4 + (Math.floor(sm * SHOW.strutFps) % 2));
     return set(out, 'celebrate', Math.floor(sm * ANIM.party + (scored ? 0 : 4)) % FRAMES.celebrate);
   }

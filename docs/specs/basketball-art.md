@@ -165,7 +165,8 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   If the scorer contests the next inbound he finishes his dunk reaction before
   reaching. Both the tipper and the chaser stay where the play has moved, even
   when they are different players. The drawing tracks the tipper until the
-  loose play ends. Check seed 23 at 3185, seed 150 at 1182 and seed 294 at 3046.
+  loose play ends. The same priority applies to a normal make and to the passer.
+  Check seed 23 at 3185, seed 150 at 1182, seed 294 at 3046 and seed 350 at 12769.
   A pass beyond reach drops untouched. The ball follows its loose path until the
   actual recovery. A broken-up lob comes down to chest height at the tip. A reach
   foul or an unrecorded miss gets no steal.

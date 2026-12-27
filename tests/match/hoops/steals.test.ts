@@ -292,7 +292,7 @@ it('keeps the tipper off the rim after somebody else starts chasing the loose ba
   const r = new Runner(game, 294);
   r.seek(2990);
   const stage = new Stage(r.cur);
-  while (r.tick < 3058) {
+  while (r.tick < 3061) {
     r.step();
     const { prev, cur, history } = r;
     readMoments(history, cur.tick, stage.moments, cur.men, stage.dunks);
@@ -303,6 +303,7 @@ it('keeps the tipper off the rim after somebody else starts chasing the loose ba
       if (cur.tick >= 3045) expect(Math.hypot(x - body.x, ground - body.ground)).toBeLessThan(3);
     }
     if (cur.tick >= 3045) expect(cur.tipper).toBe(cur.phase === 'loose' ? 3 : undefined);
+    if (cur.tick === 3060) expect(stage.ball.by).toBe(8);
     if (cur.tick === 3045) {
       expect(cur.ball).toMatchObject({ kind: 'loose', chaser: 8 });
       expect(body.picture).toMatchObject({ anim: 'steal', swipe: 'tip', ball: false });
@@ -319,5 +320,24 @@ it('keeps the tipper off the rim after somebody else starts chasing the loose ba
         expect(frame.show).toBeNull();
       }
     }
+  }
+});
+
+it('cuts the ordinary celebration short too on a quick inbound', () => {
+  const r = new Runner(game, 350);
+  r.seek(12765);
+  const stage = new Stage(r.cur);
+  while (r.tick < 12775) {
+    r.step();
+    const { prev, cur, history } = r;
+    readMoments(history, cur.tick, stage.moments, cur.men, stage.dunks);
+    stage.update(prev, cur, 1, 0, true, history);
+    const picture = stage.bodies[8]!.picture;
+    if (cur.tick === 12767) expect(picture.anim).toBe('swagger');
+    if (cur.tick === 12768 || cur.tick === 12769) {
+      expect(picture).toMatchObject({ anim: 'steal', swipe: 'tip', ball: false });
+      expect(stage.ball.by).toBe(-1);
+    }
+    if (cur.tick > 12769) expect(picture.anim).not.toBe('celebrate');
   }
 });
