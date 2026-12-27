@@ -1,4 +1,4 @@
-name: Basketball match comparisons for living-court
+name: Basketball match comparisons for camera-calls
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -15,12 +15,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: 46a060b3fb01691974a32d0f5fe0454365df1ee4
-          path: life-before
+          path: air-before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 3ed3d2e1638d5640beba0b5578e8b885c26bf48e
-          path: life-after
+          ref: 5aed7c28a06adca888a8754de97ff194c8d00be9
+          path: air-after
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,16 +30,16 @@ jobs:
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: |
-          cp scripts/evidence.mjs "life-before/scripts/"
-          (cd "life-before" && npm ci --no-audit --no-fund)
-          cp scripts/evidence.mjs "life-after/scripts/"
-          (cd "life-after" && npm ci --no-audit --no-fund)
-          (cd "life-before" && test "$(git rev-parse HEAD)" = "46a060b3fb01691974a32d0f5fe0454365df1ee4" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/life-before" node scripts/evidence.mjs "life-before" "46a060b3fb01691974a32d0f5fe0454365df1ee4" "../scripts/life.json")
-          (cd "life-after" && test "$(git rev-parse HEAD)" = "3ed3d2e1638d5640beba0b5578e8b885c26bf48e" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/life-after" node scripts/evidence.mjs "life-after" "3ed3d2e1638d5640beba0b5578e8b885c26bf48e" "../scripts/life.json")
-          node scripts/compare-evidence.mjs life
+          cp scripts/evidence.mjs "air-before/scripts/"
+          (cd "air-before" && npm ci --no-audit --no-fund)
+          cp scripts/evidence.mjs "air-after/scripts/"
+          (cd "air-after" && npm ci --no-audit --no-fund)
+          (cd "air-before" && test "$(git rev-parse HEAD)" = "46a060b3fb01691974a32d0f5fe0454365df1ee4" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/air-before" node scripts/evidence.mjs "air-before" "46a060b3fb01691974a32d0f5fe0454365df1ee4" "../scripts/air.json")
+          (cd "air-after" && test "$(git rev-parse HEAD)" = "5aed7c28a06adca888a8754de97ff194c8d00be9" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/air-after" node scripts/evidence.mjs "air-after" "5aed7c28a06adca888a8754de97ff194c8d00be9" "../scripts/air.json")
+          node scripts/compare-evidence.mjs air
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-living-court
+          name: basketball-camera-calls
           path: results
           retention-days: 90
           if-no-files-found: error
