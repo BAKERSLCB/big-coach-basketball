@@ -5,6 +5,8 @@
 [Seasons](../specs/basketball-seasons.md) · [Club features](../specs/basketball-club-features.md) ·
 [Match](../specs/basketball-live-match.md) · [The Clipboard](../specs/basketball-clipboard.md)
 
+[Match presentation plan](../superpowers/plans/2026-12-28-basketball-showtime.md) · 28 December 2026. Five first builds and five further directions.
+
 ## The game
 
 Coach one small-town club. Build the place up, look after 12 players and climb three leagues of
