@@ -287,3 +287,37 @@ it('does not pull a chasing defender back to his earlier dunk after a missed int
     }
   }
 });
+
+it('keeps the tipper off the rim after somebody else starts chasing the loose ball', () => {
+  const r = new Runner(game, 294);
+  r.seek(2990);
+  const stage = new Stage(r.cur);
+  while (r.tick < 3058) {
+    r.step();
+    const { prev, cur, history } = r;
+    readMoments(history, cur.tick, stage.moments, cur.men, stage.dunks);
+    const body = stage.bodies[3]!;
+    for (let k = 1; k <= perTick; k++) {
+      const { x, ground } = body;
+      stage.update(prev, cur, k / perTick, 1 / 60, false, history);
+      if (cur.tick >= 3045) expect(Math.hypot(x - body.x, ground - body.ground)).toBeLessThan(3);
+    }
+    if (cur.tick >= 3045) expect(cur.tipper).toBe(cur.phase === 'loose' ? 3 : undefined);
+    if (cur.tick === 3045) {
+      expect(cur.ball).toMatchObject({ kind: 'loose', chaser: 8 });
+      expect(body.picture).toMatchObject({ anim: 'steal', swipe: 'tip', ball: false });
+    }
+    if (cur.tick === 3046) {
+      const replay = new Runner(game, 294);
+      replay.seek(cur.tick);
+      const seek = new Stage(replay.cur);
+      readMoments(replay.history, cur.tick, seek.moments, replay.cur.men, seek.dunks);
+      seek.update(replay.prev, replay.cur, 1, 0, true, replay.history);
+      for (const frame of [stage, seek]) {
+        expect(frame.ball.by).toBe(-1);
+        expect(frame.bodies[3]!.picture.swipe).toBeUndefined();
+        expect(frame.show).toBeNull();
+      }
+    }
+  }
+});

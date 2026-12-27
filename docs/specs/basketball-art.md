@@ -163,8 +163,9 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   crossed his path. A fresh seek has no previous bounce to match the hand to.
   On a recorded deflection the open hand follows through for the first loose tick.
   If the scorer contests the next inbound he finishes his dunk reaction before
-  reaching. Chasing the loose ball keeps him on the floor where the play has moved.
-  Check seed 23 at tick 3185 and seed 150 at tick 1182.
+  reaching. Both the tipper and the chaser stay where the play has moved, even
+  when they are different players. The drawing tracks the tipper until the
+  loose play ends. Check seed 23 at 3185, seed 150 at 1182 and seed 294 at 3046.
   A pass beyond reach drops untouched. The ball follows its loose path until the
   actual recovery. A broken-up lob comes down to chest height at the tip. A reach
   foul or an unrecorded miss gets no steal.

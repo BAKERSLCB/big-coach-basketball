@@ -533,7 +533,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   const followTip = b.kind === 'loose' && s.phase === 'loose' && b.t0 === s.tick
     && incoming?.kind === 'pass' && incoming.fate === 'deflected' && incoming.by === i;
   const meetPass = b.kind === 'pass' && b.by === i && s.tick + 1 === b.t0 + b.ticks;
-  const liveAgain = meetPass || followTip || (s.phase === 'loose' && b.kind === 'loose' && b.chaser === i);
+  const liveAgain = meetPass || followTip || (s.phase === 'loose' && b.kind === 'loose' && (b.chaser === i || s.tipper === i));
   if (sm >= 0 && sm < SHOW.back && scored && !out.ball && !liveAgain && wasDunk(s, m)) {
     // On the ring, down off it, and pleased with himself.
     out.show = { part: 'after', who: i, style: m.style, oop: m.makeOop, a: 1, s: sm };

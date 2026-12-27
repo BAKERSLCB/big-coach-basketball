@@ -230,6 +230,8 @@ export interface HoopsSnapshot {
   ball: HoopsBall;
   /** The pass the current handler took, for the receiving motion even when seeking into it. */
   caught?: CatchView;
+  /** Defender who deflected the pass, only while the ball is still loose. */
+  tipper?: number;
   /** Direction back along the incoming miss while its winner still has the ball. */
   reboundLine?: Vec;
   /** Distance in metres from the named chaser to the landing, starting at the loose ball's t0. */
