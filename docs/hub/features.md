@@ -82,6 +82,9 @@ A career from the rugby league game does not open here.
 - **Watch the pick and roll.** On a ball screen or Up High, the big man braces and opens a hand when he cuts.
   Watch the two defenders turn to their new men on a switch
   ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212)).
+- **Watch the change of hand.** On a sharp turn the ball handler plants, drops a shoulder and bounces the ball
+  across to the other hand. Watch for a low guard in traffic and longer strides on an open break
+  ([#217](https://github.com/ch-leon/big-coach-basketball/issues/217)).
 - **The Cup has some bite.** The club from the lower league hosts, a win over a club from a higher league makes the front
   page and brings 60 more supporters, and the cups you win stand in your home court
   ([#108](https://github.com/ch-leon/big-coach-basketball/issues/108)).
