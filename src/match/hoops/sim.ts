@@ -32,6 +32,8 @@ import { playView } from './plays/show';
 
 export class HoopsSim implements MatchSim<HoopsSnapshot> {
   readonly state: HoopsState;
+  // Keep the line of the incoming miss for the brace after possession changes.
+  private reboundLine: Vec | undefined;
   // Presentation history only. A seek can skip building all the early snapshots
   // of a miss. Keep the chaser's distance on each tick until the ball lands.
   private readonly reboundApproach: number[] = [];
@@ -54,6 +56,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       clock: makeClocks(),
       swap: null,
       plan: { home: { offence: home.offence, defence: home.defence }, away: { offence: away.offence, defence: away.defence } },
+      matchUps: { home: home.matchUps ?? null, away: away.matchUps ?? null },
       rotation: { home: home.rotation, away: away.rotation },
       play: null,
       asked: { home: null, away: null },
@@ -97,6 +100,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   step(): void {
     const st = this.state;
     if (st.finished) return;
+    const before = st.ball;
     st.events = [];
     for (const c of this.calls) if (c.tick === st.tick) makeCall(st, c);
     st.tick++;
@@ -112,6 +116,10 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     stepInjuries(st);
     stepCalls(st);
     const b = st.ball;
+    if (b.kind !== 'held') this.reboundLine = undefined;
+    else if (before.kind === 'loose' && st.events.some(e => e.kind === 'rebound' && e.player === b.by)) {
+      this.reboundLine = { x: before.from.x - before.to.x, y: before.from.y - before.to.y };
+    }
     if (st.phase.kind === 'rebound' && b.kind === 'loose') {
       if (b.t0 === st.tick) this.reboundApproach.length = 0;
       if (st.tick - b.t0 < b.ticks) {
@@ -190,6 +198,11 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   snapshot(): HoopsSnapshot {
     const st = this.state;
     const place = ballPlace(st.ball, st.tick, (id) => st.players[id]!.body);
+    const screen = st.phase.kind === 'half-court' && st.phase.screen;
+    const big = screen && st.players[screen.by]!;
+    const drive = st.phase.kind === 'half-court' && st.phase.drive;
+    const beaten = drive && st.tick >= drive.revealAt && drive.outcome === 'blow-by' && st.ball.kind === 'held'
+      ? markOf(st, st.players[st.ball.by]!) : null;
     return {
       tick: st.tick,
       events: st.events.map((e) => (e.at ? { ...e, at: { ...e.at } } : { ...e })),
@@ -210,7 +223,10 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       men: st.men.map((m) => this.manView(m)),
       changes: st.subs.map((c) => ({ player: c.player, on: c.on, at: { ...c.at } })),
       ball: structuredClone(st.ball),
+      ...(st.ball.kind === 'held' && st.caught && { caught: { ...st.caught } }),
+      ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
       ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
+      ...(beaten && drive && { recovery: { defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel) } }),
       ballAt: place.at,
       ballLift: place.lift,
       score: { ...st.score },
@@ -220,11 +236,19 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       dir: attackDir(st.offence),
       possession: st.possession,
       play: playView(st),
+      ...(screen && big && {
+        screen: {
+          by: screen.by, user: screen.user, start: screen.start, choice: screen.choice,
+          onBall: markOf(st, st.players[screen.user]!).id, onBig: markOf(st, big).id,
+          speed: len(big.body.vel),
+        },
+      }),
       phase: st.phase.kind === 'free-throws' ? (st.phase.stage === 'gather' || st.phase.stage === 'flight' ? 'shot' : 'free-throw') : st.phase.kind,
       finished: st.finished,
       teamFouls: { ...st.teamFouls },
       penalty: { home: inPenalty(st, 'home'), away: inPenalty(st, 'away') },
       teams: { home: st.teams.home.name, away: st.teams.away.name },
+      matchUps: structuredClone(st.matchUps),
       calls: structuredClone(st.calls),
     };
   }
