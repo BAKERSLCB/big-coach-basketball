@@ -11,7 +11,8 @@ const { home, away } = labSides('red', 'blue');
 const sim = new HoopsSim(home, away, 7);
 const frames = new Map<number, HoopsSnapshot>();
 while (sim.tick <= 1525) {
-  if (sim.tick < 73 || (sim.tick >= 670 && sim.tick <= 737) || sim.tick >= 1500) frames.set(sim.tick, sim.snapshot());
+  const entry = [248, 605, 1089, 1285].some(t => sim.tick >= t && sim.tick <= t + 4);
+  if (entry || sim.tick < 73 || (sim.tick >= 670 && sim.tick <= 737) || sim.tick >= 1499) frames.set(sim.tick, sim.snapshot());
   sim.step();
 }
 
@@ -85,5 +86,32 @@ describe('receiving a pass, Red v Blue, seed 7', () => {
       expect(shown(731, alternate).bodies[to]!.picture).toEqual(p);
     }
     expect(shown(733).bodies[to]!.picture.anim).not.toBe('receive');
+  });
+
+  it.each([605, 1089, 1285])('brings a quick catch in before a first bounce at %i', (tick) => {
+    const s = frames.get(tick)!;
+    if (s.ball.kind !== 'held') throw Error('Expected a held catch');
+    const i = s.ball.by;
+    const offsets = [0, 1 / 3, 2 / 3].map(alpha => {
+      const stage = shown(tick, s, alpha);
+      expect(stage.bodies[i]!.picture.anim).toBe('receive');
+      return stage.ball.x - stage.bodies[i]!.x;
+    });
+    expect(Math.abs(offsets[0]! - offsets[1]!)).toBeLessThan(7);
+    expect(Math.abs(offsets[1]! - offsets[2]!)).toBeLessThan(7);
+    expect(Math.abs(offsets[2]!)).toBeLessThan(2);
+    expect(shown(tick + 1).bodies[i]!.picture.anim).toBe('dribble');
+  });
+
+  it('keeps the ball in front of the ribs as the receiver squares to the basket', () => {
+    for (const tick of [250, 1500]) {
+      const before = shown(tick - 1, frames.get(tick - 1), 2 / 3);
+      const after = shown(tick, frames.get(tick), 1 / 3);
+      const i = before.ball.by;
+      expect(before.bodies[i]!.picture.anim).toBe('receive');
+      expect(after.bodies[i]!.picture.anim).toBe('receive');
+      const x = (stage: Stage) => stage.ball.x - stage.bodies[i]!.x;
+      expect(Math.abs(x(before) - x(after))).toBeLessThan(5);
+    }
   });
 });

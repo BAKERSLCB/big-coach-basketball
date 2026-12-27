@@ -215,8 +215,8 @@ function keys(anim: HoopsAnim, view: View, stature: number): readonly Key[] {
         { dip: 5, lean: 4, near: [-16, 0, 0], far: [18, 6, -12], nearArm: { to: [v(0, 23, 12), 4], hand: 'open', aim: -55 }, farArm: { to: [v(12, 30, 26), -8], hand: 'open', aim: -70 } },
         { dip: 3, lean: 11, near: [-21, 0, 12], far: [26, 0, 0], ball: [v(19, 36, 39), 6], nearArm: { ...nearBall, hand: 'open', grip: [-20, 6] }, farArm: { ...farBall, hand: 'open', grip: [19, -3] } },
         { dip: 5, lean: 10, near: [-21, 0, 10], far: [26, 0, 0], ball: [v(18, 34, 38), 9], nearArm: nearBall, farArm: farBall },
-        { dip: 12, lean: 2, near: [-21, 0, 0], far: [26, 0, 0], ball: [v(4, 19, 29), 17], nearArm: { ...nearBall, bend: [-1, 0.6] }, farArm: farBall },
-        { dip: 15, lean: 7, near: [-19, 0, 0], far: [20, 0, 0], ball: [v(9, 26, 31), v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
+        { dip: 12, lean: 2, near: [-21, 0, 0], far: [26, 0, 0], ball: [0, 18], nearArm: { ...nearBall, bend: [-1, 0.6] }, farArm: farBall },
+        { dip: 15, lean: 7, near: [-19, 0, 0], far: [20, 0, 0], ball: [-4, v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
       ];
     case 'hold':
       return [

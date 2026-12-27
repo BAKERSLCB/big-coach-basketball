@@ -241,7 +241,8 @@ more than one dribble credits an assist.
 **Receiving a live pass (#218, 26 December 2026).** Show the target hands and reach over the
 last quarter-second of flight, compressed to fit a short pass. The receiver reaches even if the
 ball will be tipped or thrown away. The ball stays in flight until the actual catch. He gives
-at the elbows, draws the ball in and sets his feet over 0.15 seconds. A new pass, dribble or
+at the elbows and draws the ball between the hips within the first tick, before turning.
+The full load takes 0.15 seconds. A new pass, dribble or
 shot takes over immediately. The view reads the passer and catch tick from the current holder's
 snapshot, so a seek into the catch works too. The tap, inbound and alley-oop keep their own
 timing. In the Red v Blue lab at seed 7, compare Stoden catching at tick 683 and passing at 686
