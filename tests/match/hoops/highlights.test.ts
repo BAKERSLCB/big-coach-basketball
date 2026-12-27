@@ -209,6 +209,17 @@ describe('defence in the edit', () => {
     expect(reelSeconds(reel)).toBeLessThanOrEqual(REEL.target);
   });
 
+  it('shows the attempt if a second-chance alley-oop would start right on the block', () => {
+    const m = new HoopLabController(parseHoopLabHash('#hooplab?seed=69&home=forest.tall4&away=peach.legs56')).record();
+    expect(m.events.find(e => e.tick === 257 && e.kind === 'block')?.side).toBe('away');
+    const reel = pickMoments(m);
+    const play = at(reel, 361)!;
+    expect(play.why).toContain('alley-oop');
+    expect(at(reel, 257)).toBe(play);
+    expect(play.from).toBeLessThanOrEqual(247);
+    expect(reelSeconds(reel)).toBeLessThanOrEqual(REEL.target);
+  });
+
   it('leaves an unrelated later rebound and an intervening possession alone', () => {
     const r = pickMoments(match(shot(200), block(200), ball(210, 'away'), board(345, 'away'),
       ball(345, 'away'), make(434, 'away', { fast: true })));

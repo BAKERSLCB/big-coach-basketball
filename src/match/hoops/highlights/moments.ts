@@ -176,7 +176,7 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
   let start = 0;
   let steal: HoopsEvent | null = null;
   let beforeSteal = 0;
-  let blockedBreak: { rebound: number; from: number; side: Side } | null = null;
+  let recentBlock: { tick: number; rebound: number | null; from: number; side: Side } | null = null;
   // A score off a steal keeps the whole break. Only unconverted steals need their own place.
   const unconverted = new Map<HoopsEvent, Take>();
   let held: Side | null = null;
@@ -191,12 +191,12 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
     if (e.kind === 'quarter-start') {
       start = e.tick;
       steal = null;
-      blockedBreak = null;
+      recentBlock = null;
     }
     if (e.kind === 'possession') {
       trip = e.tick;
       if (steal && steal.tick !== e.tick) steal = null;
-      if (blockedBreak && blockedBreak.rebound !== e.tick) blockedBreak = null;
+      if (recentBlock && recentBlock.rebound !== e.tick) recentBlock = null;
     }
     const take = (lead: number, why: Reason[], worth: number, from = trip): Take => ({
       from: Math.max(start, from, e.tick - ticks(lead)),
@@ -209,10 +209,10 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
       const shot = m.events[i - 1];
       const next = m.events[i + 1];
       const denied = shot?.kind === 'shot' && shot.tick === e.tick && (shot.fast || shot.oop);
-      const won = next?.kind === 'rebound' && next.side === e.side && next.tick - e.tick <= ticks(REEL.lead);
+      const won: boolean = next?.kind === 'rebound' && next.side === e.side && next.tick - e.tick <= ticks(REEL.lead);
       const t = take(REEL.attempt, ['block'], WORTH.block + (won ? WORTH.regain : 0) + (denied ? WORTH.fast : 0), start);
       t.to = followStop(m, i);
-      if (won) blockedBreak = { rebound: next.tick, from: t.from, side: next.side };
+      recentBlock = { tick: e.tick, rebound: won ? next.tick : null, from: t.from, side: e.side };
       rest.push(t);
       if (isClosing(k)) closing.push({ ...t, why: ['block', 'closing'] });
     }
@@ -249,8 +249,8 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
       };
       const stole = steal !== null && steal.side === e.side && e.tick - steal.tick <= ticks(REEL.stealToScore);
       if (steal && stole) unconverted.delete(steal);
-      const fromBlock = e.fast && blockedBreak?.rebound === trip && blockedBreak.side === e.side
-        && e.tick - trip <= ticks(REEL.stealToScore) ? blockedBreak.from : null;
+      const fromBlock = e.fast && recentBlock?.rebound === trip && recentBlock.side === e.side
+        && e.tick - trip <= ticks(REEL.stealToScore) ? recentBlock.from : null;
       also(top.has(e.tick), 'run', WORTH.run);
       also(inRun.has(e.tick) && !top.has(e.tick), 'run', WORTH.inRun);
       also(led === otherSide(e.side) && held === e.side, 'lead', WORTH.lead);
@@ -268,6 +268,12 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
       const t = take(REEL.lead, why, worth, e.fast ? trip - ticks(REEL.turn) : trip);
       if (stole) t.from = beforeSteal;
       if (fromBlock !== null) t.from = fromBlock;
+      // If the offence got it back, a later score can still open right on the swat.
+      // Keep the shot that produced it, without giving the offence a fast-break bonus.
+      if (fromBlock === null && recentBlock && t.from <= recentBlock.tick && t.from > recentBlock.tick - ticks(REEL.turn)) {
+        t.from = recentBlock.from;
+        why.push('block');
+      }
       rest.push(t);
       lastBasket = t;
       if (inFront) winner = t;
