@@ -187,9 +187,9 @@ export class HoopLabController extends RunControl<HoopsSnapshot> {
   }
 
   /** The last `n` things that happened, newest first, in words, with the side that did each. */
-  feed(n: number): { text: string; side: 'home' | 'away' }[] {
+  feed(n: number, through = Infinity): { text: string; side: 'home' | 'away' }[] {
     return this.runner.history
-      .filter((e) => e.kind !== 'possession')
+      .filter((e) => e.tick <= through && e.kind !== 'possession')
       .slice(-n)
       .reverse()
       .map((e) => ({ text: e.text, side: e.side }));

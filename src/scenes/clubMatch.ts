@@ -27,6 +27,7 @@ import { HoopsScene, type HoopsSceneData } from '../match/hoops/view/hoopsScene'
 import type { HoopsLayout } from '../match/hoops/view/layout';
 import { colourBoards, Scoreboard } from '../match/hoops/view/scoreboard';
 import { ScoutCard } from '../match/hoops/view/scoutCard';
+import { publicThrough } from '../match/hoops/view/popups';
 import { aboveTicker, Ticker } from '../match/hoops/view/ticker';
 import { Commentary } from '../match/hoops/words/commentary';
 import { setMatchBack } from '../ui/back';
@@ -190,6 +191,7 @@ export class ClubMatchScene extends HoopsScene {
     this.offBall.read(this.runner.prev, cur);
     this.strip.read(cur, seen);
     this.words.hear(cur, seen, this.strip.tallied);
+    if (seen) this.watch.stepped(this.runner);
     if (seen && (tick - this.savedTick) * TICK_S >= SAVE_EVERY_S) this.saveProgress();
   }
 
@@ -197,9 +199,11 @@ export class ClubMatchScene extends HoopsScene {
     super.update(time, delta);
     const r = this.runner;
     this.booth.frame(r, this.stage, delta / 1000);
-    this.board.sync(r.cur);
-    this.strip.sync(r.cur);
-    this.ticker.sync(this.words.calls, r.speed);
+    const { snap, time: tick } = this.stage.ctx;
+    const through = publicThrough(snap, tick);
+    this.board.sync(snap);
+    this.strip.sync(r.cur, through, this.captionBusy || !!this.watching.waiting);
+    this.ticker.sync(this.words.calls, r.speed, through, snap.ball);
     this.scout?.label(this.watching.go === 'Result' ? 'See the result' : 'Tip off');
     this.scout?.sync(r);
     this.panel?.sync({

@@ -67,6 +67,12 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **See the play before the call.** The block, its sound and its caption follow the
+  reaching hand. Routine scores keep the name and points on one line. A rebound
+  takes over when it happens, even at high speed. Highlights stay for the payoff of
+  the coach’s call and show the right score at the break. The clip counter and coaching
+  question fit the same controls ([#214](https://github.com/ch-leon/big-coach-basketball/issues/214)).
+
 - **Taking a charge and chasing a loose ball.** A defender can skid onto one hip, plant
   a hand and get back up. Watch a player dive after a loose pass, tuck it in and find
   the outlet. On a close foul in the air the shooter can land on one foot and steady

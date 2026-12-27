@@ -326,10 +326,19 @@ export function stopsOf(m: MatchRecord, side: Side): Stop[] {
   return out;
 }
 
-/** What a call made at `tick` did: from there until the ball has changed hands twice. */
-export function followCall(m: MatchRecord, tick: number): Clip {
+/** Keep the existing two changes of possession, and stay for the result
+ * if the coach's first applicable trip ends later than that. */
+export function followCall(m: MatchRecord, tick: number, side?: Side): Clip {
   const trips = m.events.filter((e) => e.kind === 'possession' && e.tick > tick);
-  return { from: tick, to: Math.min(m.ticks, (trips[1] ?? trips[0])?.tick ?? m.ticks), why: ['call'] };
+  let outcome = (trips[1] ?? trips[0])?.tick ?? m.ticks;
+  // A plan change can arrive during a live order, and a timeout and
+  // an order may be pending together. Keep both through the recut.
+  for (const trip of m.callTrips ?? []) {
+    if (trip.side === side && trip.tick <= tick) outcome = Math.max(outcome, trip.until);
+  }
+  // The next possession can start on the exact tick the shot drops.
+  // Give the decision the same follow-through as a selected basket.
+  return { from: tick, to: Math.min(m.ticks, outcome + ticks(REEL.after)), why: ['call'] };
 }
 
 /** The reel: clips in match order, none overlapping, the last one running to full time. `also` goes in whatever it is worth. */

@@ -389,6 +389,22 @@ number of canvas pixels per art pixel at which 260 × 150 world px (`SET_VIEW`, 
 set) still fits: a standing player is about 74 CSS px at 844 × 390. Upright the window is
 capped at 350 world px high, and the panel takes the rest.
 
+## The picture clock
+
+In the club and the lab the court and scoreboard use the snapshot currently in view.
+`publicThrough` sets a limit on which events the play list, ticker and banner can
+describe. A blocked attempt stays in the permanent log at release. Its sound waits for
+the hand on the ball. The call follows one tick later. If the horn would interrupt the
+reach, the hand meets the ball on the last live tick and the call can share that tick.
+A deflected pass also gets time to reach the defender before commentary calls the tip.
+
+Ordinary attempts speak for themselves. A made two or three shows one small label
+with the scorer and points. The next call replaces it on screen when the next event
+is visible, even at ×4. A foul-out or injury takes priority over the replacement
+on the same tick. A dunk headline waits 90 ms after contact. Its tilted letters
+and the player underneath share one box clear of the ball and rim. A new period
+clears any remaining call. No caption stops the clock or advances a coaching decision.
+
 ## Banners (`banners.ts`)
 
 A strip in the bottom left corner of the court window, above the
@@ -405,6 +421,8 @@ A strip in the bottom left corner of the court window, above the
 - **One at a time.** Each stays up 3.5 seconds of match time and nothing cuts it short. The
   most important one waiting goes next, and one that has waited 6 seconds is dropped. A run
   that ends, or a man who fouls out, while his banner waits never gets it.
+- **Priority.** A banner waits while a shot is in flight, an on-court label is visible
+  or a decision needs the coach. A cut, timeout or break retires an interrupted banner.
 - **Seeking.** `readBanners` reads every tick in turn, through the controller's `onStep`,
   which runs in a seek's replay too. So a seek shows what playing to that tick shows.
 - **How often.** 3.1 a match over 60 lab matches (red v blue, seeds 1 to 60), 10 at most.

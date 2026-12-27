@@ -2,10 +2,12 @@
 // are picked, how long they take, and that cutting between them changes nothing about
 // the match, sounds nothing that was skipped and pops nothing up from it.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { clipAt, cutFrom, joinClips, pickMoments, REEL, reelSeconds, runsOf, stopsOf, type Clip } from '../../../src/match/hoops/highlights/moments';
-import type { MatchRecord } from '../../../src/match/hoops/highlights/record';
+import { clipAt, cutFrom, followCall, joinClips, pickMoments, REEL, reelSeconds, runsOf, stopsOf, type Clip } from '../../../src/match/hoops/highlights/moments';
+import { recordMatch, type MatchRecord } from '../../../src/match/hoops/highlights/record';
 import { Watch } from '../../../src/match/hoops/highlights/watch';
-import { HoopLabController, parseHoopLabHash } from '../../../src/match/hoops/lab/controller';
+import { COACH } from '../../../src/match/hoops/calls';
+import { hoopsFactory } from '../../../src/match/hoops/sim';
+import { HoopLabController, labMatch, parseHoopLabHash } from '../../../src/match/hoops/lab/controller';
 import type { Side } from '../../../src/match/hoops/court';
 import type { HoopsEvent } from '../../../src/match/hoops/snapshot';
 import { SoundBooth } from '../../../src/match/hoops/sound/booth';
@@ -482,6 +484,100 @@ describe('choosing how to watch', () => {
 });
 
 describe('a coach at the highlights', () => {
+  it('shows the result when the second possession changes on the scoring tick', () => {
+    const outcome = 2832;
+    const reel = match(ball(2550, 'home'), make(outcome, 'home', { points: 3 }), ball(outcome, 'away'));
+    const call = followCall(reel, 2466);
+    expect(call).toEqual({ from: 2466, to: outcome + 32, why: ['call'] });
+    expect(cutFrom([call, { from: 4292, to: 4344, why: ['three'] }], outcome + 1)).toBeNull();
+    expect(followCall(reel, reel.ticks - 1).to).toBe(reel.ticks);
+  });
+
+  it.each([
+    [19, 8732, 9117, 'make'],
+    [18, 7971, 8417, 'rebound'],
+    [53, 2660, 3194, 'rebound'],
+  ] as const)('stays for our actual trip when the other team receives first (seed %i)', (seed, tick, outcome, kind) => {
+    const c = new HoopLabController(parseHoopLabHash(`#hooplab?seed=${seed}&home=red&away=blue&tick=${tick}`));
+    c.make({ call: 'three' });
+    const reel = c.record();
+    expect(reel.events.some(e => e.tick === outcome && e.kind === kind)).toBe(true);
+    expect(followCall(reel, tick, 'home')).toEqual({ from: tick, to: outcome + 32, why: ['call'] });
+  });
+
+  it.each([['three', 'timeout'], ['timeout', 'three']] as const)(
+    'keeps the pending shot when the coach orders %s then %s', (first, second) => {
+      const { home, away } = labMatch('red', 'blue');
+      const reel = recordMatch(hoopsFactory(home, away, [
+        { tick: 8732, side: 'home', call: first }, { tick: 8752, side: 'home', call: second },
+      ]), 19);
+      expect(reel.events.some(e => e.kind === 'timeout' && e.tick === 8793)).toBe(true);
+      expect(reel.events.some(e => e.kind === 'make' && e.tick === 9284)).toBe(true);
+      expect(followCall(reel, 8752, 'home').to).toBe(9284 + 32);
+    });
+
+  it.each([[19, 8732, 'three', 9117], [3, 2466, 'press', 2865]] as const)(
+    'returns to Highlights without skipping a pending call, seed %i', (seed, tick, call, outcome) => {
+      const c = new HoopLabController(parseHoopLabHash(`#hooplab?seed=${seed}&home=red&away=blue&tick=${tick}`));
+      const w = new Watch();
+      w.open(c);
+      c.make({ call });
+      w.called();
+      c.play();
+      for (let i = 0; i < 20; i++) c.update(50);
+      w.choose('highlights');
+      expect(c.tick).toBe(tick + 20);
+      while (c.tick <= outcome) {
+        const at = c.tick;
+        c.update(50);
+        w.frame();
+        expect(c.tick).toBe(at + 1);
+      }
+    });
+
+  it.each([[1, 9083, 9178], [2, 8796, 9062]])(
+    'waits for a delayed timeout and the play out of it, seed %i', (seed, tick, taken) => {
+      const { home, away } = labMatch('red', 'blue');
+      const reel = recordMatch(hoopsFactory(home, away, [{ tick, side: 'home', call: 'timeout' }]), seed);
+      expect(reel.events.some(e => e.kind === 'timeout' && e.tick === taken)).toBe(true);
+      const after = reel.events.find(e => e.tick > taken && e.kind === 'possession')!;
+      expect(followCall(reel, tick, 'home').to).toBe(after.tick + 32);
+      expect(followCall(reel, tick, 'away').to).toBeLessThan(taken);
+    });
+
+  it('follows the right team when both coaches press at a break', () => {
+    const { home, away } = labMatch('red', 'blue');
+    const tick = 2466;
+    const reel = recordMatch(hoopsFactory(home, { ...away, calls: COACH }, [
+      { tick, side: 'home', call: 'press' }, { tick, side: 'away', call: 'press' },
+    ]), 3);
+    const trips = reel.events.filter(e => e.tick > tick && e.kind === 'possession');
+    expect(trips.slice(0, 3).map(e => e.side)).toEqual(['home', 'away', 'home']);
+    // Red presses on Blue’s first possession, Blue on Red’s. Neither
+    // must wait for the entire multi-trip order to expire.
+    expect(followCall(reel, tick, 'home').to).toBe(trips[2]!.tick + 32);
+    expect(followCall(reel, tick, 'away').to).toBe(trips[1]!.tick + 32);
+  });
+
+  it.each([1, 4])('holds a made three on the exact half-time tick at ×%i', speed => {
+    const watch = new Watch();
+    const c = new HoopLabController(parseHoopLabHash('#hooplab?seed=53&home=red&away=blue&tick=5811'), r => watch.stepped(r));
+    watch.open(c);
+    c.runner.setSpeed(speed);
+    watch.choose('highlights');
+    for (let i = 0; i < 100 && c.runner.playing; i++) c.update(16);
+    expect(c.runner.tick).toBe(5826);
+    expect(c.runner.alpha).toBe(0);
+    expect(c.runner.cur.score).toEqual({ home: 14, away: 18 });
+    expect(watch.waiting).toBe('break');
+    c.play();
+    c.update(50);
+    watch.frame();
+    expect(watch.waiting).toBeNull();
+    expect(c.runner.tick).toBeGreaterThan(5826);
+  });
+
+
   /** Watch the reel through, pressing play at each stop; `at` is told of each. */
   const through = (c: HoopLabController, w: Watch, at: (why: string) => void): void => {
     w.open(c);

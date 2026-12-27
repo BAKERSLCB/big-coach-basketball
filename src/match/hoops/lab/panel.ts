@@ -46,7 +46,7 @@ export class HoopLabPanel {
   private readonly watchBar: WatchBar;
   private readonly calls: CallSheet | null;
   private scrubbing = false;
-  private lastLen = -1;
+  private lastFeed: HoopLabController['runner']['history'][number] | undefined;
   private lastTick = -1;
 
   constructor(private readonly ctrl: HoopLabController, private readonly hooks: HoopLabPanelHooks) {
@@ -196,7 +196,7 @@ export class HoopLabPanel {
   }
 
   /** Refresh readouts (every frame). Returns the runner it shows, for the scoreboard beside it. */
-  sync(): HoopLabController['runner'] {
+  sync(through?: number): HoopLabController['runner'] {
     const r = this.ctrl.runner;
     this.watchBar.sync();
     this.calls?.sync();
@@ -211,9 +211,15 @@ export class HoopLabPanel {
         this.scrub.value = String(r.tick);
       }
     }
-    if (r.history.length !== this.lastLen) {
-      this.lastLen = r.history.length;
-      const lines = this.ctrl.feed(FEED_LINES);
+    // A button can refresh the controls between pictures. Only the scene
+    // knows when a delayed call has reached the picture.
+    if (through === undefined) return r;
+    let end = r.history.length;
+    while (end && r.history[end - 1]!.tick > through) end--;
+    const latest = r.history[end - 1];
+    if (latest !== this.lastFeed) {
+      this.lastFeed = latest;
+      const lines = this.ctrl.feed(FEED_LINES, through);
       // Each line carries its side's colour, so "#13" on either side reads apart.
       this.feed.replaceChildren(...lines.map((l, i) => el('div', { class: `hl-line hl-${l.side}${i === 0 ? ' hl-new' : ''}`, text: l.text })));
     }
@@ -274,11 +280,12 @@ html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 .hl-line.hl-new { color: #fff; font-weight: 700; }
 .hl-row { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .hl-panel .hl-btn {
+  transition: none;
   font: inherit; font-weight: 700; min-height: ${TOUCH_PX}px; min-width: ${TOUCH_PX}px; padding: 2px 9px; border-radius: 9px;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
 }
 .hl-panel .hl-btn:active { transform: translateY(1px); filter: brightness(0.9); }
-.hl-panel .hl-btn[data-active] { outline: 2px solid #ffe14d; }
+.hl-panel .hl-btn[data-active] { background: #ffe14d; color: #0b1220; outline: 2px solid #ffe14d; outline-offset: -2px; }
 .hl-readout { flex: 0 0 auto; min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; color: #c9d1ea; }
 .hl-scrub { flex: 1 1 ${TOUCH_PX}px; width: auto; min-width: ${TOUCH_PX}px; margin: 0; accent-color: #ffe14d; min-height: ${TOUCH_PX}px; touch-action: pan-x; }
 /* Eight across a phone upright. */

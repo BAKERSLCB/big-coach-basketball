@@ -657,6 +657,18 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
 - The scoreboard has a mark by a side's name for each timeout it has left.
 - **Highlights** stop at each quarter break, and once a half when the other side has scored 8 without reply. The button is there between stops
   too. After a call the rest of the match is a new one, so the reel is cut again from there, the call's own trips first.
+  Keep the usual two changes of possession. If the other team receives first, stay through
+  the first trip the live call actually affects, on offence or defence. A timeout can take
+  several changes of possession to arrive. Include the huddle and the trip coming out of
+  it. A later plan change, another call or switching from Full to Highlights keeps the
+  pending result in view. The reel uses the
+  match's own count of trips left, including when the call expires. The clip includes the next
+  1.6 seconds of play, or stops at full time, so the result and scorer can be seen. A decision
+  shows the score at its actual tick even at ×4. Resuming from there or a paused seek holds
+  that picture until the match advances. In Red v Blue choose Let it fly at 2466 on seed 3
+  and watch Ashley make the three at 2832. With Blue receiving first, try the same call at
+  8732 on seed 19 for Molford’s make at 9117, or at 7971 on seed 18 for the miss and
+  Fenmore’s rebound at 8417. Seed 53 shows 14–18 at the break at 5826.
 - In the lab you coach the home side. A Flag code and the address carry its calls, so they open on the same match.
 - **In the club** the Coach's Office sets what both coaches get each half (`OFFICE_CALLS`): 2 calls and 1 timeout without one, then 4, 6 and 8 calls
   and 2 timeouts at levels 1 to 3. The rival's coach always calls for himself. Yours never does, so a match skipped or never watched has only the calls you made.
@@ -1200,8 +1212,9 @@ identifies that defender. Open shots and free throws have no invented challenge.
   start on the same foot even if the shooter started unguarded. On a lob the approach
   comes from the pass and the gather starts at the catch.
 - The defender faces the release through the landing. On a block, his open hand meets
-  the ball 120 ms after release. The deflection starts at the fingers even on a high lob
-  near the top of the screen. **BLOCK!** appears over the player a tick later. The live
+  the ball 120 ms after release, or on the last live tick when the horn comes sooner.
+  The deflection starts at the fingers even on a high lob
+  near the top of the screen. **BLOCK!** appears a tick later if time allows. The live
   rebound decides possession. A failed challenge can end in a clean dunk.
 - When perspective puts a real block just beyond the open fingers, carry the
   jump up or across by at most 24 world px per axis. Keep both arm segments and
@@ -1244,7 +1257,8 @@ for the overlap on a block. Follow the first rebound or pass after each shot.
 Player labels must clear both the live ball and the hoop. Set the text resolution when
 creating the label so the drawn size on a high-density canvas matches its measured bounds.
 This also applies to the dunk headline and player name. Wait for the displayed
-rebound tick, including when the next snapshot has arrived early. If the rebound
-caption overlaps the preceding block or miss, the rebound takes its place then.
-Wider broadcast timing stays
-with [#214](https://github.com/ch-leon/big-coach-basketball/issues/214).
+rebound tick, including when the next snapshot has arrived early. The pickup replaces the
+preceding call at that point. The player, points, sound, match lab feed and commentary
+follow the [picture clock](basketball-art.md#the-picture-clock), including at a period end.
+Compare Red v Blue 9 at 157–169, 53 at 8849–8910 and 1972 at 11447–11508. The event
+record, score and game clock remain the simulation’s own.

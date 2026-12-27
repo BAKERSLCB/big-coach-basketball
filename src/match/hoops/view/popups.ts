@@ -2,14 +2,28 @@
 // to follow (spec §10): a shot, a make, a miss, a block, a rebound, a steal, a turnover, a foul,
 // a man fouled out, a change, a set play called, a trip to the line, each free throw and the tip, each naming the player.
 // Pure: an event and the players in, a line out.
+import { TICK_S } from '../../core/engine';
+import { blockContact } from './anim';
 import { PLAYS } from '../plays/book';
-import type { HoopsEvent, HoopsPlayerView } from '../snapshot';
+import type { HoopsEvent, HoopsPlayerView, HoopsSnapshot } from '../snapshot';
 
 // The runner reports events up to a tick before their frame is drawn. Keep
 // the block through contact and give the rebound its label on the pickup.
 export function popupTick(e: Pick<HoopsEvent, 'kind' | 'tick'>, blockHitTicks: number): number {
-  if (e.kind === 'block') return e.tick + blockHitTicks + 1;
-  return e.kind === 'rebound' ? e.tick : -Infinity;
+  if (e.kind !== 'block') return e.tick;
+  // A last-tick swat has no spare frame after contact.
+  return e.tick + blockHitTicks + (blockHitTicks <= 2 ? 0 : 1);
+}
+
+/** The latest tick the words can describe. The picture can lag the runner. */
+export function publicThrough(s: HoopsSnapshot, time: number): number {
+  if (s.finished) return s.tick;
+  const b = s.ball;
+  if (b.kind === 'loose' && s.challenge?.blocked && s.challenge.release === b.t0) {
+    const at = popupTick({ kind: 'block', tick: b.t0 }, blockContact(s, b.t0) / TICK_S);
+    if (time < at) return b.t0 - 1;
+  }
+  return Math.min(s.tick, Math.floor(time));
 }
 
 export interface Popup {
@@ -76,17 +90,42 @@ export function popupFor(e: HoopsEvent, players: readonly HoopsPlayerView[], dun
   }
 }
 
+/** Keep the full description in the log. In live play the release and an
+ * ordinary miss are visible, and a dunk gets its own call. */
+export function livePopup(e: HoopsEvent, players: readonly HoopsPlayerView[], dunk = false): Popup | null {
+  if (e.call === undefined && !e.free) {
+    if (e.kind === 'shot' || e.kind === 'miss') return null;
+    if (e.kind === 'make' && !e.fouled && !dunk && e.player !== undefined) {
+      const p = players[e.player];
+      if (p) return { text: `#${p.num} ${p.name} +${e.points ?? 2}`, player: p.id, big: false };
+    }
+  }
+  return popupFor(e, players, dunk);
+}
+
 /** The line under a dunk's word: whose it was, and that he goes to the line for one more if he was fouled on it. */
 export function dunkLine(num: number, name: string, fouled: boolean): string {
   return `${fouled ? 'AND ONE! ' : ''}#${num} ${name}`;
 }
 
-type CallBox = { x: number; y: number; displayWidth: number; displayHeight: number };
+type TimedCall = { kind: HoopsEvent['kind']; showAt: number };
 
-/** Calls are anchored at the bottom centre. A rebound can take over the
- * preceding block or miss, but must not dismiss another player's foul. */
-export function reboundReplaces(kind: HoopsEvent['kind'], old: CallBox, board: CallBox): boolean {
-  return (kind === 'block' || kind === 'miss')
-    && Math.abs(old.x - board.x) < (old.displayWidth + board.displayWidth) / 2
-    && old.y > board.y - board.displayHeight && board.y > old.y - old.displayHeight;
+function priority(kind: HoopsEvent['kind']): number {
+  switch (kind) {
+    case 'injury':
+    case 'foul-out': return 4;
+    case 'make':
+    case 'steal':
+    case 'block': return 3;
+    case 'foul':
+    case 'free-throws': return 2;
+    case 'substitution': return 0;
+    default: return 1;
+  }
+}
+
+/** One overhead at a time. A later event takes the space when it becomes
+ * visible, even at 4×. On the same beat, keep the reason for a substitution. */
+export function takesCaption(old: TimedCall, next: TimedCall): boolean {
+  return next.showAt > old.showAt || (next.showAt === old.showAt && priority(next.kind) >= priority(old.kind));
 }

@@ -37,7 +37,15 @@ export class WatchBar {
     this.root = el('div', { class: 'hl-row', attrs: { role: 'group', 'aria-label': 'How to watch' } }, ...this.buttons.map(([, b]) => b));
     this.root.style.flexWrap = 'nowrap';
     // The club's panel dresses its own.
-    if (cls === 'hl-btn') for (const [, b] of this.buttons) Object.assign(b.style, { flex: '1 1 auto', padding: '2px 4px', fontSize: '0.85em', letterSpacing: '0', textTransform: 'none', whiteSpace: 'nowrap' });
+    if (cls === 'hl-btn') {
+      // Allow two lines inside a single row. Keep all digits in the clip
+      // counter and the complete question when the coach needs to act.
+      this.root.style.gap = '3px';
+      for (const [mode, b] of this.buttons) Object.assign(b.style, {
+        flex: mode === 'highlights' ? '1.3 1 0' : '1 1 0',
+        padding: '2px 1px', fontSize: '0.85em', letterSpacing: '0', textTransform: 'none', whiteSpace: 'normal',
+      });
+    }
     this.sync();
   }
 
