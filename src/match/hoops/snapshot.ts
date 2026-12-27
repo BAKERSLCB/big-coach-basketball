@@ -253,6 +253,19 @@ export interface HoopsSnapshot {
   tick: number;
   events: HoopsEvent[];
   players: HoopsPlayerView[];
+  /** Current assignment behind a post or competing for a rebound, including switches. */
+  pressureMark?: number;
+  /** A whistle can change jobs immediately. Keep the original pair and line from fouler to recipient. */
+  impact?: {
+    kind: 'charge' | 'drive' | 'post' | 'shooting';
+    tick: number; by: number; on: number; byMan: number; onMan: number; dx: number; dy: number;
+    /** Where the defender took a charge before he moved to his next assignment. */
+    plant?: Vec;
+  };
+  /** The approach to a loose pass and the tick of the actual pickup, for drawing a seek. */
+  looseReach?: {
+    player: number; man: number; start: number; dx: number; dy: number; closing: number; caught?: number;
+  };
   /** Only during a revealed blow-by. The driver’s actual marker, including after a switch. */
   recovery?: { defender: number; start: number; speed: number; approach?: DriveApproach };
   /** All twenty, by id. */

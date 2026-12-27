@@ -42,6 +42,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   private readonly reboundApproach: number[] = [];
   private readonly challenges = new ShotChallenges();
   private driveApproach: DriveApproach | undefined;
+  private impact: HoopsSnapshot['impact'];
+  private looseReach: HoopsSnapshot['looseReach'];
 
   /** `calls` are the coach's, in the order he made them. It is read live, so one can be added as the match is played. */
   constructor(home: HoopsTeamSheet, away: HoopsTeamSheet, seed: number, private readonly calls: readonly CallInput[] = []) {
@@ -115,12 +117,17 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     else if (buzzer === 'shot') this.shotClockOut();
     else if (!stopsForHurt(st) && !takesTimeout(st)) this.stepPhase(this.ballAt());
     judgePlay(st);
+    // Keep the pair before a substitution or their first step towards the sideline.
+    if (st.events.length) this.trackWhistle(st);
     stepSubs(st);
     moveBodies(st);
     stepFatigue(st);
     stepInjuries(st);
     stepCalls(st);
     const b = st.ball;
+    if (this.impact && !(b.kind === 'shot' && b.fouled) &&
+        !(b.kind === 'loose' && (st.phase.kind === 'inbound' || st.phase.kind === 'free-throws'))) this.impact = undefined;
+    if (this.looseReach || st.phase.kind === 'loose') this.trackPickup(st);
     if (st.phase.kind !== 'loose') this.tipper = undefined;
     else if (before.kind === 'pass' && before.fate === 'deflected') this.tipper = before.by ?? undefined;
     if (b.kind !== 'held') this.reboundLine = undefined;
@@ -146,6 +153,41 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       for (const q of st.players) if (q.side !== p.side && q !== marker) room = Math.min(room, dist(p.body.pos, q.body.pos));
       this.driveApproach = { man: p.man.id, at: p.body.pos, mark: marker.body.pos, room };
     }
+  }
+
+  /** Drawing facts only. The foul event already names both players. */
+  private trackWhistle(st: HoopsState): void {
+    const e = st.events.find(e => e.kind === 'foul');
+    if (e?.player === undefined || e.to === undefined) return;
+    if (e.detail !== 'charge' && e.detail !== 'drive' && e.detail !== 'post' && e.detail !== 'shooting') return;
+    const by = st.players[e.player]!, on = st.players[e.to]!;
+    this.impact = {
+      kind: e.detail, tick: st.tick, by: by.id, on: on.id, byMan: by.man.id, onMan: on.man.id,
+      dx: on.body.pos.x - by.body.pos.x, dy: on.body.pos.y - by.body.pos.y,
+      ...(e.detail === 'charge' && { plant: { ...on.body.pos } }),
+    };
+  }
+
+  /** Keep the approach through the pickup, even if the chaser runs past
+   * the ball. A seek must see the same shoulder leading as in play. */
+  private trackPickup(st: HoopsState): void {
+    const b = st.ball;
+    if (b.kind !== 'loose' || st.phase.kind !== 'loose') {
+      if (b.kind === 'held' && b.by === this.looseReach?.player) this.looseReach.caught ??= st.tick;
+      else this.looseReach = undefined;
+      return;
+    }
+    if (b.t0 === st.tick) this.looseReach = undefined;
+    if (this.looseReach) return;
+    // A straight drop can start at his feet. On a longer chase wait
+    // until the ball is coming down and he is within a few strides.
+    const early = st.tick - b.t0 < b.ticks / 2;
+    if (early && (b.from.x !== b.to.x || b.from.y !== b.to.y)) return;
+    const p = st.players[b.chaser]!, gap = dist(b.to, p.body.pos);
+    if (gap > (early ? 1.3 : 2.2)) return;
+    const dx = b.to.x - p.body.pos.x, dy = b.to.y - p.body.pos.y;
+    const closing = (dx * p.body.vel.x + dy * p.body.vel.y) / Math.max(gap, 0.01);
+    this.looseReach = { player: p.id, man: p.man.id, start: st.tick, dx, dy, closing };
   }
 
   /** Still in the offence's hands (or loose, or between them) when the shot clock runs out. */
@@ -226,6 +268,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     const approach = this.driveApproach;
     const screen = st.phase.kind === 'half-court' && st.phase.screen;
     const big = screen && st.players[screen.by]!;
+    const claim = st.phase.kind === 'half-court' && st.phase.post && st.ball.kind === 'held' ? st.ball.by
+      : st.phase.kind === 'rebound' && st.phase.blocked === undefined && st.ball.kind === 'loose' ? st.ball.chaser : undefined;
     const drive = st.phase.kind === 'half-court' && st.phase.drive;
     const beaten = drive && st.tick >= drive.revealAt && drive.outcome === 'blow-by' && st.ball.kind === 'held'
       ? markOf(st, st.players[st.ball.by]!) : null;
@@ -250,6 +294,9 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       changes: st.subs.map((c) => ({ player: c.player, on: c.on, at: { ...c.at } })),
       ball: structuredClone(st.ball),
       ...(st.ball.kind === 'held' && st.caught && { caught: { ...st.caught } }),
+      ...(claim !== undefined && { pressureMark: markOf(st, st.players[claim]!).id }),
+      ...(this.impact && { impact: structuredClone(this.impact) }),
+      ...(this.looseReach && { looseReach: { ...this.looseReach } }),
       ...(this.tipper !== undefined && { tipper: this.tipper }),
       ...(takeoff && { takeoff }),
       ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),

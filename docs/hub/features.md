@@ -67,6 +67,11 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Taking a charge and chasing a loose ball.** A defender can skid onto one hip, plant
+  a hand and get back up. Watch a player dive after a loose pass, tuck it in and find
+  the outlet. On a close foul in the air the shooter can land on one foot and steady
+  himself ([#257](https://github.com/ch-leon/big-coach-basketball/issues/257)).
+
 - **Highlights follow the stop.** Watch a stop at the rim through the scramble for the
   rebound, or see the pass that a defender tipped before stealing it. A defensive play
   can make the reel even if the next shot misses

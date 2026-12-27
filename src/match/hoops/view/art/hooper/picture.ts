@@ -32,6 +32,16 @@ export interface Slide {
 
 export type Flair = 'breaker' | 'bite' | 'spinMove' | 'stepBack' | 'floater' | 'scoop';
 
+/** Pickup poses. An interrupted gather can play the half frames between these. */
+export const PICKUP = { grip: 5, up: 10, last: 12 } as const;
+
+export interface Weight {
+  move: 'post' | 'shoulder' | 'resist' | 'charge' | 'finish' | 'brace' | 'board' | 'give' | 'dive' | 'scoop';
+  beat: number;
+  /** Approach lane and current ball centre, in unmirrored drawing texels. */
+  approach?: readonly [number, number, number, number];
+}
+
 export interface HooperPicture {
   /** A variation on a live drive, the guard's recovery or a shot. */
   flair?: Flair | undefined;
@@ -41,6 +51,8 @@ export interface HooperPicture {
   plant?: { x: number; y: number } | undefined;
   /** The guard reaches for the fake on this side of his own body. */
   biteLeft?: boolean | undefined;
+  /** A pressure or floor pose over the current action. */
+  weight?: Weight | undefined;
   /** Plant, turn and first strides of a recovery following a real blow-by. */
   recovery?: number | undefined;
   anim: HoopsAnim;
@@ -58,8 +70,8 @@ export interface HooperPicture {
   swat?: Swat | undefined;
   /** Eyes shut for a moment. */
   blink?: boolean;
-  /** Side of the previous grip on screen, for the start of the first bounce only. */
-  entry?: -1 | 0 | 1 | undefined;
+  /** Side of the previous grip on screen. A quick shot draws it halfway in before rising. */
+  entry?: -1 | -0.5 | 0 | 0.5 | 1 | undefined;
   /** Which hand takes the bounce and how he draws it in before a pass or shot. */
   handle?: 'off' | 'cross' | 'reverse' | 'shield' | 'push' | 'scoop' | 'centre' | undefined;
   /** A live defender guarding the ball. Box-outs keep their own stance. */
