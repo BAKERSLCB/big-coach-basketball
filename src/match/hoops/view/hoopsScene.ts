@@ -24,9 +24,9 @@ import { PlayMarks } from './playMarks';
 import { blockContact, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
 import type { Show } from './show/choreo';
-import { bigShot, calmDevice, playback, slowMotion, type Playback } from './moment';
+import { calmDevice, directPlay, slowMotion, type Direction } from './moment';
 import { ShowFx, type ShowSight } from './show/fx';
-import { callFor, isDunkMake, STYLES } from './show/styles';
+import { callFor, STYLES } from './show/styles';
 import { KIT_BASE } from './art/look';
 import { arenaMap, paintArena } from './art/arena';
 import { HOUSE, type Venue } from './art/hall';
@@ -95,6 +95,7 @@ const HOOP_TEX = 'hoops-hoop-';
 const CROWD_TEX: Readonly<Record<CrowdView, string>> = { front: 'hoops-crowd-front', back: 'hoops-crowd-back' };
 
 interface LivePopup {
+  behindWord?: boolean;
   kind: HoopsEvent['kind'];
   /** Match tick, including fractions. A pause cannot bring a block call forward. */
   showAt: number;
@@ -178,7 +179,7 @@ export class HoopsScene extends Phaser.Scene {
   /** The ten off the court, by their seats. */
   private bench: Body[] = [];
   /** How to play what was on screen last frame, and the point the camera leans in on. */
-  private how: Playback = { pace: 1, focus: 0 };
+  private how: Direction = { pace: 1, focus: 0 };
   private readonly aim = { x: 0, y: 0 };
   /** Every picture painted so far, bounded; it outlives a restart. */
   private readonly frames = new HooperFrames();
@@ -207,7 +208,6 @@ export class HoopsScene extends Phaser.Scene {
   private fx!: ShowFx;
   private readonly sight: ShowSight = { show: null, focus: 0, ball: { x: 0, y: 0 }, man: { x: 0, ground: 0, up: 0 }, rim: { x: 0, y: 0 }, window: this.window, captions: this.captionWindow, sprite: null, colour: 0xffffff };
   private lastShow: Show | null = null;
-  private shownTick = -1;
   /** The time on screen last frame, ticks. */
   private lastTime = NaN;
   // Scratch, reused every frame.
@@ -391,7 +391,9 @@ export class HoopsScene extends Phaser.Scene {
         this.fx.dropWord();
         continue;
       }
-      const p = livePopup(e, cur.players, isDunkMake(e, cur));
+      // A compact score is always available, including fast playback
+      // and reduced motion. Only a visible impact can replace it.
+      const p = livePopup(e, cur.players);
       if (!p) continue;
       // Keep the old call through the catch, even if the runner already
       // has the rebound in its next snapshot. No queue after a cut.
@@ -413,7 +415,8 @@ export class HoopsScene extends Phaser.Scene {
   override update(clock: number, delta: number): void {
     const r = this.ctrl.runner;
     // A big moment is played slowly; skimming through a match, it isn't.
-    r.update(delta * (r.playing && r.speed <= 1 ? this.how.pace : 1));
+    const direct = slowMotion.on && r.speed <= 1;
+    r.update(delta * (r.playing && direct ? this.how.pace : 1));
     const prev = r.prev;
     const cur = r.cur;
     // A seek, single step or coaching stop can paint cur in full. Until
@@ -438,11 +441,10 @@ export class HoopsScene extends Phaser.Scene {
     readMoments(r.history, cur.tick, this.stage.moments, cur.men, this.stage.dunks);
     this.stage.update(prev, cur, alpha, dt, jumped, r.history);
     // A highlight cut or a seek drops the previous zoom before drawing the new frame.
-    if (jumped && Math.abs(cur.tick - this.shownTick) !== 1) {
+    if (jumped || (!direct && (this.lastShow || this.fx.lean || this.fx.captioning))) {
       this.fx.clear();
       this.lastShow = null;
     }
-    this.shownTick = cur.tick;
     if (jumped) this.headroom = 0;
     this.placeCamera(dt);
     this.hallLights?.update(time, clock, r.playing);
@@ -456,7 +458,7 @@ export class HoopsScene extends Phaser.Scene {
     this.playMarks.draw(cur, this.stage.bodies);
     this.drawBall(dt);
     this.revealBall();
-    this.drawShow(cur, jumped, r.playing || cur.finished ? Math.min(delta, 50) / 1000 : 0);
+    this.drawShow(cur, direct, r.playing || cur.finished ? Math.min(delta, 50) / 1000 : 0);
     this.drawPopups(delta, prev, cur, alpha);
   }
 
@@ -481,7 +483,12 @@ export class HoopsScene extends Phaser.Scene {
     const top = y - w.h / 2 + shake.y;
     w.y = top - this.headroom * Math.exp(-6 * dt);
     const { show, bodies, ball } = this.stage;
-    guardBall(l, w, ball, show ? bodies[show.who] : undefined);
+    const contest = this.stage.ctx.snap.challenge;
+    const snap = this.stage.ctx.snap;
+    const duel = snap.recovery && snap.ball.kind === 'held' && bodies[snap.ball.by]?.picture.flair === 'breaker';
+    const player = show?.who ?? contest?.shooter ?? (duel ? ball.by : undefined);
+    const defender = contest?.defender ?? (duel ? snap.recovery?.defender : undefined);
+    guardBall(l, w, ball, player === undefined ? undefined : bodies[player], defender === undefined ? undefined : bodies[defender]);
     this.headroom = Math.max(0, top - w.y);
     w.x = snapPx(l, w.x);
     w.y = snapPx(l, w.y);
@@ -494,27 +501,37 @@ export class HoopsScene extends Phaser.Scene {
   }
 
   /** What goes on round a dunk, and time stopping as it goes in. */
-  private drawShow(cur: HoopsSnapshot, jumped: boolean, dt: number): void {
+  private drawShow(cur: HoopsSnapshot, direct: boolean, dt: number): void {
     const { stage, sight, fx } = this;
     let show = stage.show;
     // In at the buzzer: nobody hangs about on the ring, but it still counts.
     const last = this.lastShow;
     if (!show && cur.finished && last?.part === 'air' && stage.moments.makeTick === cur.tick) show = { ...last, part: 'after', a: 1, s: 0 };
-    // Stepped past the end of it: nothing plays while paused, so the camera is put back at once.
-    if (jumped && !show && !cur.finished) fx.clear();
-    this.lastShow = show && { ...show };
-    sight.show = show;
-    const shot = show ? null : bigShot(stage.ctx.snap, stage.moments, stage.ctx.time);
-    this.how = playback(show, shot, slowMotion.on);
+    this.how = directPlay(stage, direct, show);
+    const { cue } = this.how;
+    this.lastShow = direct ? show : null;
+    // In a match the word and sparks belong to the verified basket.
+    // The reel can keep its take-off, trails and landing effects.
+    const effects = cue === 'show' || cue === 'finish';
+    if (sight.show && !effects && !cur.finished) fx.clear();
+    sight.show = effects ? show : null;
     sight.focus = this.how.focus;
-    if (shot) {
-      // Between the ball and the ring, so both are in it.
-      const at = hoopAt(shot.by === 'home' ? 1 : -1);
+    const s = stage.ctx.snap;
+    const spot = this.ball.visible ? this.ball : this.gripCentre;
+    sight.ball.x = this.aim.x = spot.x;
+    sight.ball.y = this.aim.y = spot.y;
+    if (cue === 'lead' || cue === 'buzzer') {
+      // Keep the ball and the ring in the same picture.
+      const by = s.ball.kind === 'shot' ? s.players[s.ball.shooter]!.side : stage.moments.makeSide;
+      const at = hoopAt(by === 'home' ? 1 : -1);
       courtToWorld(at.x, at.y, LEAN.up, this.aim);
-      this.aim.x += (stage.ball.x - this.aim.x) / 2;
-      this.aim.y += (stage.ball.ground - stage.ball.height - this.aim.y) / 2;
-    }
-    if (show) {
+      this.aim.x = (spot.x + this.aim.x) / 2;
+      this.aim.y = (spot.y + this.aim.y) / 2;
+    } else if (cue === 'crossover' || cue === 'block') {
+      const guard = stage.bodies[cue === 'block' ? stage.moments.blockPlayer : s.recovery!.defender]!;
+      this.aim.x = (spot.x + guard.x) / 2;
+      this.aim.y = (spot.y + guard.ground - guard.up - FIGURE_ART_PX / 2) / 2;
+    } else if (show) {
       const side = cur.players[show.who]!.side;
       const hoop = hoopAt(side === 'home' ? 1 : -1);
       courtToWorld(hoop.x, hoop.y, LEAN.up, sight.rim);
@@ -527,20 +544,19 @@ export class HoopsScene extends Phaser.Scene {
       sight.man.up = b.up;
       sight.colour = KIT_BASE[side].jersey;
     }
-    const spot = this.ball.visible ? this.ball : this.gripCentre;
-    sight.ball.x = spot.x;
-    sight.ball.y = spot.y;
-    const struck = fx.update(sight, dt, (s) => {
+    const struck = fx.update(sight, last, dt, (s) => {
       const { makeTick } = stage.moments;
       const { num, name } = cur.players[s.who]!;
-      const fouled = this.ctrl.runner.history.some((e) => e.tick === makeTick && e.kind === 'make' && e.fouled === true);
+      const fouled = stage.moments.makeFouled === true;
       return [callFor(s.style, s.oop, makeTick), dunkLine(num, name, fouled)];
     }, this.layout);
-    // The word has the screen to itself.
+    // Keep this basket's small label available until the word is
+    // visible. Speeding up during the delay cancels the effect.
     if (struck) for (const p of this.popups) {
-      if (p.kind !== 'injury' && p.kind !== 'foul-out') p.age = POPUP_MS;
+      if (p.kind === 'make' && p.showAt === stage.moments.makeTick) p.behindWord = true;
+      else if (p.kind !== 'injury' && p.kind !== 'foul-out') p.age = POPUP_MS;
     }
-    if (struck && show && slowMotion.on && this.ctrl.runner.speed <= 1) this.ctrl.runner.freeze(LEAN.stop[STYLES[show.style].big - 1]!);
+    if (struck && show && cue === 'show') this.ctrl.runner.freeze(LEAN.stop[STYLES[show.style].big - 1]!);
   }
 
   private drawHoops(cur: HoopsSnapshot, time: number): void {
@@ -696,8 +712,9 @@ export class HoopsScene extends Phaser.Scene {
     let keep = 0;
     for (let k = 0; k < this.popups.length; k++) {
       const p = this.popups[k]!;
-      if (p.replaceAt <= this.lastTime) p.age = POPUP_MS;
-      if (p.showAt > this.lastTime && p.age < POPUP_MS) {
+      const behind = p.behindWord && this.fx.captioning;
+      if (p.replaceAt <= this.lastTime || (behind && !this.fx.awaitingCaption)) p.age = POPUP_MS;
+      if ((p.showAt > this.lastTime || behind) && p.age < POPUP_MS) {
         p.text.setVisible(false);
         this.popups[keep++] = p;
         continue;

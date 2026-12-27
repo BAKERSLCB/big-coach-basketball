@@ -38,8 +38,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   // Keep the line of the incoming miss for the brace after possession changes.
   private reboundLine: Vec | undefined;
   // Presentation history only. A seek can skip building all the early snapshots
-  // of a miss. Keep the chaser's distance on each tick until the ball lands.
-  private readonly reboundApproach: number[] = [];
+  // of a miss. Keep the chaser's steps, including the direction he took off in.
+  private readonly reboundApproach: Vec[] = [];
   private readonly challenges = new ShotChallenges();
   private driveApproach: DriveApproach | undefined;
   private impact: HoopsSnapshot['impact'];
@@ -138,7 +138,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       if (b.t0 === st.tick) this.reboundApproach.length = 0;
       if (st.tick - b.t0 < b.ticks) {
         const at = st.players[b.chaser]!.body.pos;
-        this.reboundApproach.push(dist(b.to, at));
+        this.reboundApproach.push({ ...at });
       }
     } else this.reboundApproach.length = 0;
     this.challenges.track(st);
@@ -300,7 +300,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       ...(this.tipper !== undefined && { tipper: this.tipper }),
       ...(takeoff && { takeoff }),
       ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
-      ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
+      ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.map(at => ({ ...at })) }),
       ...(beaten && drive && { recovery: {
         defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel),
         ...(approach && { approach: { ...approach, at: { ...approach.at }, mark: { ...approach.mark } } }),

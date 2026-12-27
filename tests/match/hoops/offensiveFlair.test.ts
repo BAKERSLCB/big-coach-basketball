@@ -276,7 +276,8 @@ describe('attacking the lane', () => {
     const { show, at } = passage(30, 5157, 5169);
     const id = at(5158).takeoff!.id;
     expect(show(5164).bodies[id]!.picture.anim).toBe('dunk');
-    expect(show(5165).bodies[id]!.picture.anim).toBe('layup');
+    expect(show(5165).show).toMatchObject({ who: id, part: 'air' });
+    expect(show(5165).ball.by).toBe(id);
     for (let t = 5158; t <= 5169; t++) expect(show(t).bodies[id]!.picture.flair).toBeUndefined();
   });
 

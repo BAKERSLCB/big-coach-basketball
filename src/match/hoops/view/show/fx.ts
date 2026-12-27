@@ -92,7 +92,6 @@ export class ShowFx {
   private knockFor = 0;
   private knockAge = 1;
   private hit = 1;
-  private lastS = -1;
   private owed = 0;
   private readonly calm: boolean;
 
@@ -108,6 +107,11 @@ export class ShowFx {
 
   get captioning(): boolean {
     return this.word !== null;
+  }
+
+  /** The impact has started but the hand has yet to clear the rim. */
+  get awaitingCaption(): boolean {
+    return this.word?.text.alpha === 0;
   }
 
   /** Knock the camera: `size` world px, dying away over `s` seconds. */
@@ -128,7 +132,8 @@ export class ShowFx {
     this.dropWord();
     this.knockAge = this.knockFor;
     this.hit = 1;
-    this.lastS = -1;
+    this.shake.x = this.shake.y = 0;
+    this.owed = 0;
     this.lean = 0;
   }
 
@@ -136,7 +141,7 @@ export class ShowFx {
    * One frame: `dt` real seconds (none while paused). True on the frame the ball goes
    * through, for the scene to stop time on.
    */
-  update(sight: ShowSight, dt: number, call: (show: Show) => readonly [word: string, who: string], textPx: { density: number; artPx: number }): boolean {
+  update(sight: ShowSight, previous: Show | null, dt: number, call: (show: Show) => readonly [word: string, who: string], textPx: { density: number; artPx: number }): boolean {
     const { show, rim, man } = sight;
     const big = show ? STYLES[show.style].big : 1;
     const want = this.calm ? 0 : sight.focus;
@@ -146,21 +151,21 @@ export class ShowFx {
     let struck = false;
     if (show && dt > 0) {
       if (!this.calm && (show.part === 'air' || show.part === 'catch')) this.tail.push({ x: sight.ball.x, y: sight.ball.y, age: 0 });
-      if (show.part === 'air' && show.a < 0.12 && this.lastS < -1e3) this.puff(man.x, man.ground, 7);
-      const s = show.part === 'after' ? show.s : show.part === 'air' ? show.s : -1;
-      if (show.part === 'after' && this.lastS < 0 && this.lastS > -1e3 && s >= 0 && s < 0.2) {
+      if (show.part === 'air' && show.a < 0.12 && !previous) this.puff(man.x, man.ground, 7);
+      const { s } = show;
+      // Never replay the impact when a cut opens on a landing.
+      if (show.part === 'after' && previous?.part === 'air' && previous.who === show.who && s >= 0 && s < 0.2) {
         struck = true;
         this.strike(rim, big, sight.colour);
         this.say(call(show), sight, textPx);
       }
-      if (this.lastS < SHOW.land && s >= SHOW.land && s < SHOW.land + 0.2) {
+      if (show.part === 'after' && !show.quick && previous?.part === 'after' && previous.s < SHOW.land && s >= SHOW.land && s < SHOW.land + 0.2) {
         this.puff(man.x, man.ground, 12);
         this.rings.push({ x: man.x, y: man.ground, age: 0, size: 26, flat: true });
         this.jolt(1.3, 0.2);
       }
-      this.lastS = s;
       if (!this.calm && (show.part === 'air' || show.part === 'catch' || show.part === 'lob')) this.twinkle(sight.window, dt);
-    } else if (!show) this.lastS = -1e4;
+    }
 
     this.step(dt);
     this.drawMan(sight, dt);

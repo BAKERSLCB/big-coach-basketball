@@ -7,7 +7,7 @@ import { PixelBuffer } from '../../../../../art/pixel';
 import { readFrame, storeFrame, type StoredFrame } from '../../../../../labs/art/trial/codec';
 import { FrameStore } from '../../../../../labs/art/trial/store';
 import { FRAME_H, FRAME_W, hooperHead, paintHooper, type Hooper } from './body';
-import { holding, reel, screenAction, type HooperPicture } from './picture';
+import { dunking, holding, reel, screenAction, type HooperPicture } from './picture';
 import { headView } from './signal';
 import { hooperPose } from './poses';
 
@@ -21,6 +21,7 @@ export function hooperTag(h: Hooper): string {
 
 /** One picture's key: two pictures that would paint the same pixels share it. */
 export function pictureKey(p: HooperPicture): string {
+  const grip = p.grip ? '/' + p.grip.from + p.grip.frame + ':' + p.grip.step + '/' : '';
   const weight = p.weight ? `/${p.weight.move}${p.weight.beat}/${p.weight.approach?.join(',') ?? ''}` : '';
   const s = p.signal;
   const signal = s ? `/${s.kind}${s.beat}${s.near ? '-' : '+'}${s.gaze}${s.pitch ?? ''}` : '';
@@ -31,7 +32,7 @@ export function pictureKey(p: HooperPicture): string {
   const recovery = p.recovery === undefined ? '' : 'r' + p.recovery;
   const slide = p.anim === 'defend' && p.slide ? `/${p.slide.dx},${p.slide.dy}${p.slide.tired ? 't' : ''}` : '';
   const flair = p.flair ? `/${p.flair}${p.rising ? '+' : ''}${p.biteLeft ? '<' : ''}${p.plant ? '@' + p.plant.x + ',' + p.plant.y : ''}` : '';
-  return `${weight}${recovery}${contact}${p.anim}${flair}${challenge}${swat}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && headView(p) !== 'back' ? 'z' : ''}${slide}${signal}`;
+  return `${grip}${p.tuck ? 't' + p.tuck : ''}${weight}${recovery}${contact}${p.anim}${flair}${challenge}${swat}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && headView(p) !== 'back' ? 'z' : ''}${slide}${signal}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */
@@ -90,7 +91,8 @@ export class HooperFrames {
     if (!this.frames.has(key)) {
       // Both hands must meet the same release, even before possession changes.
       // Keep the same priority whether the shot will be blocked or go through.
-      const shooting = ball && (p.anim === 'dunk' || p.anim === 'lob' || p.anim === 'layup' || p.anim === 'jumpShot');
+      // After release the body still hangs from the wrist in this pose.
+      const shooting = dunking(p.anim) || (ball && (p.anim === 'lob' || p.anim === 'layup' || p.anim === 'jumpShot'));
       const contact = shooting || p.weight?.move === 'dive' || p.weight?.move === 'scoop' || p.swipe !== undefined || p.swat !== undefined;
       // A catch, slide or whistle must retire the old signal even on a busy frame.
       const retired = on.signal && !p.signal;

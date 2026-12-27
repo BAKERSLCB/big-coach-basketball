@@ -150,6 +150,7 @@ export class ReelSim implements MatchSim<HoopsSnapshot> {
     const offence = dir > 0 ? 'home' : 'away';
     return {
       ...base,
+      reel: true,
       tick,
       events: this.events.map((e) => ({ ...e })),
       players: players.map((p) => ({ ...p, job: p.id === dunker ? ('drive' as const) : ('space' as const) })),

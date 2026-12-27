@@ -9,7 +9,9 @@ import { SLOW_MOTION_KEY as SLOW_KEY } from '../../../core/storageKeys';
 import { TICK_S } from '../../core/engine';
 import { distToHoop } from '../court';
 import type { HoopsSnapshot } from '../snapshot';
-import type { Moments } from './anim';
+import { blockContact, type Moments } from './anim';
+import type { Stage } from './stage';
+import { STYLES } from './show/styles';
 import { focusOf, paceOf, type Show } from './show/choreo';
 
 export const MOMENT = {
@@ -28,6 +30,8 @@ export const MOMENT = {
 export interface BigShot {
   by: 'home' | 'away';
   why: 'lead' | 'buzzer';
+  /** A shot can be both for the lead and on the horn. */
+  horn: boolean;
   a: number;
   /** Seconds since it went in; negative in the air. */
   s: number;
@@ -59,14 +63,14 @@ export function bigShot(s: HoopsSnapshot, m: Moments, time: number): BigShot | n
     const flight = (b.t0 + b.ticks - s.tick) * TICK_S;
     const left = s.clock.game - (s.clock.running ? flight : 0);
     const w = why(s, left, s.score[by === 'home' ? 'away' : 'home'] - s.score[by], b.points, left <= 1e-6);
-    return w && { by, why: w, a: clamp01((time - b.t0) / b.ticks), s: (time - b.t0 - b.ticks) * TICK_S, near: distToHoop(b.at ?? b.from, s.dir) <= MOMENT.far };
+    return w && { by, why: w, horn: left <= 1e-6, a: clamp01((time - b.t0) / b.ticks), s: (time - b.t0 - b.ticks) * TICK_S, near: distToHoop(b.at ?? b.from, s.dir) <= MOMENT.far };
   }
   // Down and in: the same shot, for as long as it takes to come back to full pace.
   const since = (time - m.makeTick) * TICK_S;
   if (!(since >= 0 && since < MOMENT.back) || m.makePoints < 2 || s.phase === 'over') return null;
   const left = s.clock.game + (s.clock.running ? (s.tick - m.makeTick) * TICK_S : 0);
   const w = why(s, left, s.score[m.makeSide === 'home' ? 'away' : 'home'] - (s.score[m.makeSide] - m.makePoints), m.makePoints, m.makeHorn);
-  return w && { by: m.makeSide, why: w, a: 1, s: since, near: true };
+  return w && { by: m.makeSide, why: w, horn: m.makeHorn, a: 1, s: since, near: true };
 }
 
 export interface Playback {
@@ -84,6 +88,61 @@ export function playback(show: Show | null, shot: BigShot | null, on: boolean): 
   if (!shot) return NORMAL;
   const slow = shot.s >= 0 ? 1 - smooth(shot.s / MOMENT.back) : smooth(shot.a / MOMENT.into);
   return { pace: 1 - (1 - MOMENT.pace) * slow, focus: shot.near ? MOMENT.focus : 0 };
+}
+
+export interface Direction extends Playback {
+  cue?: 'show' | 'finish' | 'lead' | 'buzzer' | 'lob' | 'trick' | 'crossover' | 'steal' | 'block';
+}
+
+/** A small change of pace at the touch, back to normal by the end of
+ * the gesture. The picture clock also selects it when seeking. */
+function touch(cue: 'block' | 'steal' | 'crossover', age: number, duration: number, strength: number): Direction {
+  if (age < 0 || age >= duration) return NORMAL;
+  const weight = Math.sin(Math.PI * age / duration) ** 2;
+  return { cue, pace: 1 - strength * weight, focus: (strength + 0.12) * weight };
+}
+
+/** One subject on screen. Only an actual basket can earn an impact call.
+ * An explicit contest or reel keeps the chosen show from its first step. */
+export function directPlay(stage: Stage, on: boolean, show = stage.show): Direction {
+  if (!on) return NORMAL;
+  const { ctx: { snap: s, time }, moments: m, bodies } = stage;
+  if (s.reel || s.exhibition) return show ? { cue: 'show', ...playback(show, null, true) } : NORMAL;
+  if (s.phase === 'over') return NORMAL;
+  const b = s.ball;
+  const shot = bigShot(s, m, time);
+  if (show?.part === 'after' && show.who === m.makePlayer && time >= m.makeTick) {
+    const gap = s.score[m.makeSide] - s.score[m.makeSide === 'home' ? 'away' : 'home'];
+    const ahead = gap > 0 && gap <= m.makePoints;
+    if (m.makeHorn || (ahead && (show.oop || shot?.why === 'lead')) || STYLES[show.style].big === 3) {
+      const w = 1 - smooth(show.s / 0.4);
+      return { cue: 'finish', pace: 1 - 0.5 * w, focus: w };
+    }
+  }
+  if (shot) {
+    const { horn } = shot;
+    const { pace, focus } = playback(null, shot, true);
+    return { cue: horn ? 'buzzer' : 'lead', pace: horn ? pace : Math.max(0.56, pace), focus };
+  }
+  if (show && show.part !== 'after' && show.part !== 'flop' && (show.oop || STYLES[show.style].big === 3)) {
+    // Watch the gather and flight. Leave the answer to the rim.
+    const w = show.part === 'lob' ? smooth((show.a - 0.65) / 0.35) : show.oop ? 1 : smooth(show.a / 0.35);
+    return { cue: show.oop ? 'lob' : 'trick', pace: 1 - 0.24 * w, focus: 0.55 * w };
+  }
+  if (b.kind === 'loose' && s.phase === 'rebound' && s.challenge?.blocked && b.t0 === m.blockTick) {
+    const age = (time - m.blockTick) * TICK_S - blockContact(s, m.blockTick);
+    return touch('block', age, 0.28, s.challenge.kind === 'chase' ? 0.52 : 0.36);
+  }
+  if (b.kind !== 'held') return NORMAL;
+  const stolen = (time - m.stealTick) * TICK_S;
+  if (b.by === m.stealPlayer && stolen >= 0 && stolen < 0.3 && s.clock.quarter >= s.clock.quarters &&
+    s.clock.game + (s.clock.running ? (s.tick - m.stealTick) * TICK_S : 0) <= 30 + 1e-6 &&
+    Math.abs(s.score.home - s.score.away) <= 3) return touch('steal', stolen, 0.3, 0.43);
+  const r = s.recovery;
+  if (r && bodies[b.by]!.picture.flair === 'breaker' && bodies[r.defender]!.picture.flair === 'bite') {
+    return touch('crossover', (time - r.start) * TICK_S, 0.15, 0.32);
+  }
+  return NORMAL;
 }
 
 // ── The switch ───────────────────────────────────────────────────────────────

@@ -22,7 +22,7 @@ function whistle(i: number, s: HoopsSnapshot, time: number, pick: AnimPick): Wei
   if (i !== by && i !== on) return;
   const b = s.ball;
   const age = (time - tick) * TICK_S;
-  const lob = b.kind === 'shot' ? b.oop : pick.show?.oop;
+  const lob = b.kind === 'shot' ? b.oop : pick.show?.oop ?? pick.landing?.oop;
   if (age < 0 || Math.hypot(dx, dy) > (lob ? LOB_M : BODY_M) ||
       s.players[by]!.man !== hit.byMan || s.players[on]!.man !== hit.onMan) return;
 
@@ -39,6 +39,10 @@ function whistle(i: number, s: HoopsSnapshot, time: number, pick: AnimPick): Wei
       return { move: 'finish', beat: age < 0.2 ? 0 : age < land - 0.1 ? 1 : age < land ? 2 : 3 };
     }
     if (i !== on || s.phase !== 'free-throw' || b.kind !== 'loose' || b.chaser !== i) return;
+    if (pick.landing) {
+      if (time - b.t0 < 1) return; // The first empty grip still belongs to the dunker.
+      return { move: 'finish', beat: pick.slam > 0 ? 2 : time - b.t0 < 4 ? 3 : 4 };
+    }
     if (pick.show) {
       const t = pick.show.s;
       if (pick.show.part === 'after' && t >= SHOW.hang && t < SHOW.up) {
@@ -78,8 +82,10 @@ function pickup(i: number, s: HoopsSnapshot, time: number): Weight | undefined {
     const near = drop >= 1 && remaining <= HOOPS.loose.reach;
     return { move, beat: near ? PICKUP.grip - 1 : Math.min(PICKUP.grip - 2, Math.round(u * (PICKUP.grip - 1))) };
   }
+  // If the horn beats him to his feet, keep the ball low in the
+  // hands that secured it. Only the other winners can raise both arms.
   if (b.kind !== 'held' || b.by !== i || b.dribbling || r.caught === undefined ||
-      (p.job !== 'chase' && p.job !== 'handle') || !['half-court', 'bring-up', 'fast-break'].includes(s.phase)) return;
+      (p.job !== 'chase' && p.job !== 'handle') || !['half-court', 'bring-up', 'fast-break', 'over'].includes(s.phase)) return;
   const beat = PICKUP.grip + Math.floor(time - r.caught);
   if (beat < PICKUP.grip || beat > PICKUP.last) return;
   return { move, beat };

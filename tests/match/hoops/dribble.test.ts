@@ -137,7 +137,9 @@ describe('one dribble on a change of direction', () => {
       let owner = -1;
       let x = 0;
       let released = false;
-      while (prev.tick <= tick + 10) {
+      // Seed 7 at 545 goes from the off hand into a missed windmill.
+      // A dunk stays in his hand until the rim, even on a miss.
+      while (prev.tick <= tick + 24 && !released) {
         sim.step();
         const now = sim.snapshot();
         history.push(...now.events);
@@ -154,6 +156,7 @@ describe('one dribble on a change of direction', () => {
           const b = stage.bodies[owner]!;
           if (prev.tick === tick && !j) expect(b.picture.anim).toBe(action);
           if (stage.ball.by !== owner) {
+            if (seed === 7 && tick === 545) expect(prev.tick).toBe(564);
             expect(b.picture.handle).toBeUndefined();
             released = true;
             continue;

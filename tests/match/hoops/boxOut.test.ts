@@ -78,6 +78,8 @@ describe('boxing out', () => {
     const moments = emptyMoments();
     const pick = (snap: HoopsSnapshot) => pickAnim(3, motion, { snap, time: snap.tick, moments }, newPick());
     expect(pick(shot).seal).toBe('brace');
+    shot.ball.made = true;
+    expect(pick(shot).seal).toBe('brace');
     shot.ball.fouled = true;
     expect(pick(shot).seal).toBeUndefined();
     while (sim.state.tick < 569) sim.step();

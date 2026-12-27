@@ -14,7 +14,7 @@ import { FRAMES } from '../../../src/match/hoops/view/art/hooper/picture';
 import { readMoments } from '../../../src/match/hoops/view/anim';
 import { courtToWorld } from '../../../src/match/hoops/view/layout';
 import { popupFor } from '../../../src/match/hoops/view/popups';
-import { afterwards, focusOf, inFlight, paceOf, ringBend, SHOW, type Move, type Show } from '../../../src/match/hoops/view/show/choreo';
+import { afterwards, focusOf, inFlight, paceOf, ringBend, FINISH, SHOW, type Move, type Show } from '../../../src/match/hoops/view/show/choreo';
 import { REEL, reelFactory, reelItems, ReelSim } from '../../../src/match/hoops/view/show/reel';
 import { callFor, DUNK_STYLES, isDunkMake, STYLES, styleOf } from '../../../src/match/hoops/view/show/styles';
 import { Stage } from '../../../src/match/hoops/view/stage';
@@ -118,7 +118,7 @@ describe('dunks in whole matches', () => {
       for (let k = 0; k < 3; k++) {
         stage.update(prev, cur, k / 3, 1 / 60, first);
         const show = stage.show;
-        const air = show && show.s < SHOW.land ? show.who : -1;
+        const air = show && show.s < (show.quick ? FINISH.land : SHOW.land) ? show.who : -1;
         stage.bodies.forEach((b, i) => {
           const w = was[i]!;
           const man = stage.ctx.snap.players[i]!.man;

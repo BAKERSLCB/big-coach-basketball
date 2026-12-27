@@ -27,7 +27,7 @@ describe('the court between score, controls and commentary', () => {
         const r = new HoopLabController(parseHoopLabHash(`#hooplab?seed=7&tick=${start - 25}`)).runner;
         const stage = new Stage(r.cur);
         const cams = phones.map(l => cameraTarget(l, r.cur));
-        let feet = Infinity, ball = Infinity, breaks = 0;
+        let feet = Infinity, ball = Infinity, head = Infinity, breaks = 0;
         r.setSpeed(speed);
         r.play();
         while (r.tick < end && !r.finished) {
@@ -39,15 +39,30 @@ describe('the court between score, controls and commentary', () => {
           phones.forEach((l, i) => {
             const cam = panCamera(cams[i]!, cameraTarget(l, cur), speed / 60);
             if (cur.tick < start) return;
-            // The pan itself should leave room, without the last-resort guard moving it.
+            // Test the pan alone through the break. Once in the air the
+            // missed dunk in 7/552 is now a real high grip. As in the scene,
+            // reserve room for both the ball and the player underneath it.
             const b = stage.ball;
-            ball = Math.min(ball, clearance(l, cam, { x: b.x, y: b.ground - b.height }));
+            const view = { ...cam };
+            if (stage.show) {
+              const man = stage.bodies[stage.show.who]!;
+              const w = { x: cam.x - l.view.w / 2, y: cam.y - l.view.h / 2, ...l.view };
+              guardBall(l, w, b, man);
+              view.x = snapPx(l, w.x) + w.w / 2;
+              view.y = snapPx(l, w.y) + w.h / 2;
+              head = Math.min(head, clearance(l, view, { x: man.x, y: man.ground - man.up - FIGURE_ART_PX }));
+            }
+            ball = Math.min(ball, clearance(l, view, { x: b.x, y: b.ground - b.height }));
             for (const p of stage.bodies) feet = Math.min(feet, clearance(l, cam, { x: p.x, y: p.ground }));
           });
         }
         expect(breaks).toBeGreaterThan(20);
         expect(feet).toBeGreaterThan(10);
         expect(ball).toBeGreaterThan(20);
+        if (dir === -1) {
+          expect(head).toBeGreaterThan(7);
+          expect(Number.isFinite(head)).toBe(true);
+        }
       }
     });
   }
@@ -80,6 +95,18 @@ describe('the court between score, controls and commentary', () => {
           expect(Math.min(left, l.court.w - left, top, l.court.h - TICKER_H - top)).toBeGreaterThan(8);
         }
       }
+    }
+  });
+
+  it('keeps both hands in the court above the ticker through a close contest', () => {
+    for (const l of phones) {
+      const w = { x: 98, y: 90, w: 180, h: 135 };
+      const shooter = { x: 122, ground: 156, up: 45 };
+      const blocker = { x: 88, ground: 151, up: 52 };
+      guardBall(l, w, { x: 110, ground: 156, height: 74 }, shooter, blocker);
+      expect(w.x).toBeLessThanOrEqual(88 - 13);
+      expect(w.y).toBeLessThan(151 - 52 - FIGURE_ART_PX);
+      expect(w.y + w.h * (1 - TICKER_H / l.court.h)).toBeGreaterThan(shooter.ground);
     }
   });
 

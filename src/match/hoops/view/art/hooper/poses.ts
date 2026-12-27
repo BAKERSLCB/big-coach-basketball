@@ -18,7 +18,7 @@ import type { Leg } from '../../../../../labs/art/chibi/limbs';
 import { carryStride } from '../../../../../labs/art/chibi/stride';
 import { CENTRE as RUGBY_CENTRE, FOOT as RUGBY_FOOT } from '../../../../../art/prototype/player';
 import { swatPose } from './swat';
-import { FRAMES, reel, screenAction, type ScreenAnim, type HooperPicture, type HoopsAnim, type Challenge, type Slide, type View } from './picture';
+import { dunking, FRAMES, holding, reel, screenAction, type ScreenAnim, type HooperPicture, type HoopsAnim, type Challenge, type Slide, type View } from './picture';
 
 /** The drawing: room to stretch both arms and the ball over the biggest man's head. */
 export const WIDTH = 224;
@@ -191,6 +191,7 @@ const TIMING: Readonly<Partial<Record<HoopsAnim, readonly number[]>>> = {
   lob: [0, 1, 2, 3],
   cower: [0, 1],
   floored: [0, 1, 2, 3],
+  nod: [0, 1, 2],
   swagger: [0, 1, 2, 3, 4, 5, 6, 7],
   spent: [0, 0.5, 1, 0.5],
   lane: [0, 1, 2, 3],
@@ -458,6 +459,15 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         { sat: 15, lean: -9, near: [30, 1, -55], far: [40, 3, -60], head: v(-6, -6, 0), nearArm: { to: [-24, 32], hand: 'palm', ...(back && { layer: 'over' as const }) }, farArm: { ...farUp([v(12, 14, 12), -26]) }, mouth: 'parted' },
         { dip: 24, lean: 18, near: [-24, 0, 14], far: [26, 0, 0], nearArm: { to: [-10, 36], hand: 'palm', ...(back && { layer: 'over' as const }) }, farArm: { to: [18, 32], hand: 'palm' }, mouth: 'parted' },
       ];
+    case 'nod': {
+      // Eyes up, chin down, then the first lean into the run back.
+      const stance = { near: [-19, 0, 0] as Foot, far: [20, 0, 0] as Foot, mouth: 'smile' as const };
+      return [
+        { ...stance, dip: 3, lean: 2, head: v(-5, -5, 0), nearArm: { to: [-15, 24], hand: 'fist', ...(back && { layer: 'over' as const }) }, farArm: { to: [24, 23], hand: 'fist' } },
+        { ...stance, dip: 8, lean: 8, head: v(13, 14, 0), tilt: v(4, 5, 0), nearArm: { to: [-14, 21], hand: 'fist', ...(back && { layer: 'over' as const }) }, farArm: { to: [27, 16], hand: 'fist' } },
+        { ...stance, dip: 3, lean: 5, head: v(-3, -3, 0), tilt: v(3, 3, 0), nearArm: { to: [-18, 20], hand: 'fist', ...(back && { layer: 'over' as const }) }, farArm: { to: [29, 14], hand: 'fist' } },
+      ];
+    }
     // Two frames each of flexing, thumping his chest, pointing, and a hand to his ear for the crowd.
     case 'swagger': {
       const stance = { near: [-22, 0, 0] as Foot, far: [23, 0, 0] as Foot, mouth: 'smile' as const };
@@ -959,7 +969,28 @@ function moveWrist(arm: Arm, dx: number, dy: number): void {
 
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
-  const base = action(a, p);
+  const finish = action(a, p);
+  const g = p.grip;
+  const from = g && basePose(a, { ...p, anim: g.from }, g.frame);
+  if (from && p.anim === 'dunkHang') {
+    // Follow the ball down to the rim. A through-the-legs finish uses
+    // the opposite wrist. Keep a balancing arm away from the ball.
+    for (const arm of [from.nearArm, from.farArm]) {
+      if (Math.hypot(arm.wrist[0] - from.ball[0], arm.wrist[1] - from.ball[1]) > 20) continue;
+      moveWrist(arm, (from.ball[0] - arm.wrist[0]) / 2, from.ball[1] + 20 - arm.wrist[1]);
+      arm.hand = 'palm';
+      arm.aim = 75;
+    }
+  }
+  const base = from ? blend(from, finish, g.step / 6) : finish;
+  if (p.tuck) {
+    const dx = (CENTRE - base.ball[0]) * p.tuck / 6;
+    for (const arm of [base.nearArm, base.farArm]) {
+      // Leave a balancing arm free. Only a hand on the ball follows it.
+      if (Math.hypot(arm.wrist[0] - base.ball[0], arm.wrist[1] - base.ball[1]) <= 20) moveWrist(arm, dx, 0);
+    }
+    base.ball = sum(base.ball, dx, 0);
+  }
   if (p.entry && (p.anim === 'layup' || p.anim === 'jumpShot')) {
     const from: P = [CENTRE + Math.sign(p.entry) * (p.left ? -9 : 9), FLOOR - 44];
     const ball = mid(base.ball, from, Math.abs(p.entry));
@@ -992,6 +1023,12 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     return p.rising ? liftArc(blend(pose(f), pose(f + 1), 0.5), p, f) : pose(f);
   }
   const base = basePose(a, p, f);
+  if (dunking(p.anim) && p.anim !== 'dunkHang' && !holding(p)) {
+    // A miss leaves the exact grip open. Follow the ball down without
+    // the smile or clenched fists of a scoring reaction.
+    base.nearArm.hand = base.farArm.hand = 'open';
+    base.mouth = 'parted';
+  }
   const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
   if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
     // Keep the full running stride under the shoulder turn, including both foot plants.

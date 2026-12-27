@@ -41,8 +41,9 @@ let played: Played[];
 beforeAll(() => {
   const t = labSides('red', 'blue');
   start = new HoopsSim(t.home, t.away, 1).snapshot();
+  // Twelve whole games can exceed the default hook budget on a shared runner.
   played = Array.from({ length: SEEDS }, (_, i) => play(i + 1));
-});
+}, 60_000);
 
 /** What a fresh commentator says of `events`, all on one tick, with the score after them. */
 function told(events: (Omit<HoopsEvent, 'tick' | 'text' | 'kind'> & { kind: string })[], over: { home?: number; away?: number; quarter?: number; game?: number; finished?: boolean } = {}): Call | null {

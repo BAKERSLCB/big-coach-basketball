@@ -150,12 +150,18 @@ describe('weight of a contest', () => {
     expect(move(shooter)).toBe('finish');
     expect(move(defender)).toBe('brace');
     expect(shooter.up).toBeGreaterThan(0);
-    expect(s.ball.by).toBe(-1);
+    expect(s.ball.by).toBe(4);
+    expect(s.show).toMatchObject({ part: 'air', oop: true });
     const clean = structuredClone(r.cur);
     if (clean.ball.kind !== 'shot') throw Error('expected shot');
     clean.ball.fouled = false;
     expect(draw(clean).bodies.some(move)).toBe(false);
     r.seek(2302);
+    expect(r.cur.events.map(e => e.kind)).toContain('miss');
+    const rim = draw();
+    expect(rim.ball.by).toBe(-1);
+    expect(rim.bodies[4]!.up).toBeGreaterThan(0);
+    r.seek(2305);
     const landing = draw().bodies[4]!;
     expect(move(landing)).toBe('finish');
     expect(landing.up).toBe(0);
@@ -164,10 +170,19 @@ describe('weight of a contest', () => {
     expect(seek(1, 2638).draw().bodies.some(move)).toBe(false);
   });
 
+  it('keeps the same contact range on a missed lob as the ball leaves his hands', () => {
+    const { r, draw } = seek(58, 1133);
+    const { on, dx, dy } = r.cur.impact!;
+    expect(Math.hypot(dx, dy)).toBeGreaterThan(1.2);
+    expect(move(draw().bodies[on]!)).toBe('finish');
+    r.seek(1145);
+    expect(draw().bodies[on]!.picture.weight).toEqual({ move: 'finish', beat: 3 });
+  });
+
   it('lands a fouled lob on the same shoe at the same height in play and on a seek', () => {
     const { r, draw } = seek(1, 2287);
     const stage = draw();
-    while (r.tick < 2303) {
+    while (r.tick < 2308) {
       r.step();
       readMoments(r.history, r.tick, stage.moments, r.cur.men, stage.dunks);
       for (const u of [1 / 3, 2 / 3, 1]) stage.update(r.prev, r.cur, u, TICK_S / 3, false, r.history);

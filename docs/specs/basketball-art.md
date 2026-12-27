@@ -192,9 +192,9 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   dive and outlet, and seed 3 tick 4805 with seed 4 tick 619 for a low pickup
   and a clean steal. Seed 1 shows the drive at 339, a fouled lob at 1693, the
   post before 2629 and the push at 7359. Seed 3 has a close board at 151.
-- **Dunk.** A made shot at the rim by a big man, or by anyone on a break. He keeps the ball
-  all the way up and is carried to the ring, so his hand is on it when the sim scores. A
-  shot that will miss is a layup.
+- **Dunk.** At the rim a big, a runner on a break or a lob receiver can try one.
+  He carries the ball right to the ring on a make or a miss. A defender can still
+  get a hand on it. See [dunks and alley-oops](#dunks-and-alley-oops-show).
 - **Tired.** Under 60 legs (`ANIM.tired`) a man with nothing to do stands with his hands on his
   knees, and runs head down with short arms. In a lab match that is about 4.5% of all the time
   men spend on the floor, nearly all of it late.
@@ -263,30 +263,49 @@ any signals.
 
 ## Dunks and alley-oops (`show/`)
 
-A made shot at the rim by a big man, or by anyone on a break, is a dunk, and a dunk is a
-show. None of it reaches the sim: the shot is as long as it ever was, and only the picture
-of it is played slowly.
+**Live games · 28 December 2026 · #232.** Judge the attempt from the kind of shot and the
+player. The outcome stays hidden until the rim. This is presentation on the ordinary match
+clock. The game still chooses every basket, miss, foul, steal and rebound.
 
-- **Eight of them** (`styles.ts`): tomahawk, hammer, star jump, windmill, through the
-  legs, full spin, reverse and the head-over-heels flip, each with poses, a height (4.4 to
-  5.4 m off the floor) and words of its own. The style comes from the match's own events,
-  so a replay shows the same ones, and never either of the last two seen. A snapshot may name a
-  `style`, which wins.
-- **The choreography** (`choreo.ts`, `SHOW`): up fast, a hang at the top, the slam; then
-  half a second on the ring, down off it, a strut at the camera, and back into the play by
-  2.2 s, sooner if the ball is his to get. The man who contested it, settled as he takes off, is knocked down.
-- **Time and the camera** (`hoopsScene.ts`, `LEAN`): at ×1 and slower the match plays at
-  0.28 to 0.42 of its pace through the hang (`SHOW.slow`) and stops for 70 to 125 ms at the
-  ring. The camera leans in to as much as twice its zoom. At ×2 and ×4 nothing slows. The same
-  switch as [big shots](#big-shots-momentts) turns it off.
-- **Effects** (`fx.ts`): the arena dims, cameras flash in the stands, the dunker has a
-  light round him, copies behind him and a tail on the ball; at the ring a burst, a
-  shake, a bent rim and the word for it. With *reduce motion* set, the slow motion, zoom,
-  shake and flashes stay off. `ShowFx.lean` and `ShowFx.shake` are the scene's one camera director.
-- **One call at a time.** The word has the screen to itself. A dunk he was fouled on says
-  `AND ONE!` on the line under it, with his number and name, and not in a pop-up as well.
-  Whatever small pop-ups are up go away as the word lands.
-  Pop-ups stay the same size on the page while the camera leans in, and never pass the window's edges.
+- **Eight finishes.** Tomahawk, hammer, star jump, windmill, through the legs, full spin,
+  reverse and flip. Use the [player's signature and recent attempts](basketball-live-match.md#signature-dunks).
+  A named finish in a contest or the reel wins.
+- **Takeoff.** Both hands meet a lob. A big goes up strong. A guard can go from a layup
+  to a windmill on the break. A bump can carry a jumper into range. Keep the last grip and
+  lift, bring the ball through the centre as the shoulders turn and carry the wrists with it.
+  In a match a regular takeoff peaks near the backboard and the descent starts 61% through
+  the flight. Keep the original catch height for a lob and the full jump in a contest or reel.
+- **Miss.** The same hand leaves the ball at the ring, opens and comes down. The feet plant in
+  0.15 seconds. A rebound or other live assignment can take over. A missed dunk earns no word,
+  hang, fall or cheers for scoring. A raised hand on the far side takes the bounce over
+  the ring. A low catch comes round the lip, below the net and into the first grip.
+  Use the rebounder's steps at take-off to choose the same path on a seek. The
+  shooter plants before rising for his own miss. Compare Red v Blue seed 145 at
+  4148, seed 578 at 3934, seed 1452 at 7780 and seed 4399 at 1069.
+  A foul still goes to the line. At a quarter break carry the ball off the near lip
+  and land from the actual release. If the final horn coincides with the miss, freeze
+  on the lip. If it comes during the bounce, keep the ball on its arc. Everyone lands.
+  If the quarter ends on or before the earliest possible rebound, keep the ball loose
+  all the way to the horn. The clock runs before the rebound can be awarded.
+  Compare seed 155 at 6854, seed 230 at 11414, seed 4032 at 12062 and seed 2037 at
+  11564. In seed 2215, the first possible rebound and the break both fall on 9241.
+  If the chaser starts outside the catch radius and time is short enough to interrupt
+  the gather, he reaches with open hands. Follow the incoming side of the bounce
+  and close his grip only on a real rebound. In seeds 4434 and 5048 he runs out of
+  time at 6503 and 12290. In seed 344 he secures it at 3058 with one tick left.
+- **Score.** Follow the finishing wrist down to the bent ring. Start a reverse from
+  the turned grip. On a through-the-legs finish, shift weight from the far hand as
+  the other comes overhead. Paint the grip before a less urgent running pose, even
+  on a busy frame. Compare seed 3 at 6919 and seed 115 at 5899 in play and after a seek.
+  On a routine finish the ring snaps back after 0.24 seconds, feet land by 0.42
+  and he rises by 0.56. Give a nod to the actual passer still on the floor until 0.80. Start
+  back straight away without a passer. The movement ends by 1.18 seconds or when the next
+  play needs him. A whistle keeps the landing. The scripted tumble belongs to the reel.
+  A player recovering a loose ball at full time keeps his grip while teammates can celebrate.
+- **One subject.** The [camera](#big-shots-momentts) can follow a lob or rare trick in flight.
+  Only a confirmed special finish earns the call and sparks. Keep an injury or foul-out
+  notice. The full dim, trails, flash and brief stop on impact belong to a scripted show.
+  Both ends of the reel and the All-Star contest keep their named moves and longer timing.
 - **The reel**: `#hooplab?reel=all` (the *Dunks* button) plays every one at both ends, from the moment it opens;
   `reel=oop` the alley-oops; `reel=windmill` and so on one of them. It is not a match, so it
   has no banners, commentary, scout report or highlights, and the row for how to watch is
@@ -356,18 +375,23 @@ and the last heave. `atmosphere.test.ts` and `benchView.test.ts` check the seque
 
 ## Big shots (`moment.ts`)
 
-Two kinds of shot from the floor are played at 0.4 of the pace, with the camera leaning in: one
-that would put a side in front in the last minute of the last quarter or an overtime, and one still
-in the air as the clock runs out in any quarter. About two or three a match.
+At normal speed or slower, `directPlay` chooses one moment from the visible play.
 
-- **It doesn't give the result away.** The shot is slowed the same whether it goes in or not. A
-  make keeps the pace until it is through the net; a miss is back to full pace off the rim.
-- **It never changes the match.** The scene gives the Runner less real time, so the same ticks are
-  played, and pace and camera come only from what is on screen. A dunk's own show has the say
-  while there is one. At ×2 and ×4 nothing slows. A shot from over 9 m is slowed without the lean.
-- **Off:** the 🎬 button beside mute, in the lab and in the club's matches, kept on the device. It
-  is off, and stays off, when the device asks for reduced motion.
-- **The numbers** are `MOMENT`. None of them is a match knob.
+- Follow a possible lead change in the last minute or a shot in the air at the horn,
+  including a miss. The horn can slow to 0.4 pace. A possible lead change stays at
+  0.56 or faster. A long heave keeps its space. Keep the pause out of routine scores.
+- Briefly follow a real change of direction with a beaten marker, a block from visible
+  hand contact, or a steal in the final 30 seconds with at most three points in it.
+  A lob or rare trick can build anticipation before the result. Hold back the payoff
+  until a confirmed make. Recompute on a seek and clear a previous clip's reaction.
+- The 🎬 button beside mute in the club and the lab shares the device preference. At ×2,
+  ×4, with the switch off or with reduced motion, keep normal playback for the selected
+  speed and leave out the extra camera movement and effects.
+- Try Red v Blue at 1/106 (ordinary), 7/552–564 (missed windmill), 11/5736 (chase),
+  32/11801 (steal), 18/11754 (lead lob), 18/13415 (overtime miss), 40/12440 (tie),
+  201/11493 (winner) and 294/15288 (last recovery). The flight, contact and first
+  live touch matter as much as the result. See `finish.test.ts`, `direction.test.ts`,
+  `rimAttempt.test.ts` and `scripts/hoops-camera.mjs`.
 
 ## Camera
 
@@ -402,7 +426,9 @@ Ordinary attempts speak for themselves. A made two or three shows one small labe
 with the scorer and points. The next call replaces it on screen when the next event
 is visible, even at ×4. A foul-out or injury takes priority over the replacement
 on the same tick. A dunk headline waits 90 ms after contact. Its tilted letters
-and the player underneath share one box clear of the ball and rim. A new period
+and the player underneath share one box clear of the ball and rim. If the viewer
+speeds up or disables slow motion before the word appears, show the compact
+score instead. Once the word appears, the compact score retires. A new period
 clears any remaining call. No caption stops the clock or advances a coaching decision.
 
 ## Banners (`banners.ts`)
@@ -418,7 +444,7 @@ A strip in the bottom left corner of the court window, above the
 | Run | 8 points without reply, and again each time the same run grows by 6 more |
 | Milestone | A man reaches 10, 20, 30 or 40 points |
 
-- **One at a time.** Each stays up 3.5 seconds of match time and nothing cuts it short. The
+- **One at a time.** Each can stay up for up to 3.5 seconds of match time. The
   most important one waiting goes next, and one that has waited 6 seconds is dropped. A run
   that ends, or a man who fouls out, while his banner waits never gets it.
 - **Priority.** A banner waits while a shot is in flight, an on-court label is visible

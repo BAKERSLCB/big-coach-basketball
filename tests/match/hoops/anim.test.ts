@@ -29,6 +29,7 @@ import {
   pickAnim,
   readMoments,
   rimShake,
+  shotShown,
   type AnimPick,
   type Facing,
   type Moments,
@@ -120,7 +121,7 @@ describe('pickAnim: one state at a time', () => {
     expect(pick(2, s, { time: s.tick + 0.8 * T }).anim).not.toBe('jumpShot');
   });
 
-  it('at the rim: a guard lays it up; a big man goes up to dunk, and lays it in when it is not going to be one', () => {
+  it('at the rim a guard lays it up and a big man attacks the ring, whatever the result', () => {
     const s = base();
     const at = (shooter: number, made: boolean, fast = false): HoopsBall => ({ kind: 'shot', from: s.players[shooter]!.at, to: hoopOf(s.players[shooter]!.side), t0: s.tick, ticks: 12, shooter, made, zone: 'rim', points: 2, assist: null, fast });
     s.phase = 'shot';
@@ -142,12 +143,18 @@ describe('pickAnim: one state at a time', () => {
     expect(s.players[4]!.pos).toBe('C');
     s.ball = { kind: 'held', by: 4, dribbling: false };
     expect(pick(4, s, { motion: { gather: 0.01, atRim: true } })).toMatchObject({ anim: 'dunk', frame: 0, ball: true });
-    s.ball = at(4, false);
-    expect(pick(4, s)).toMatchObject({ anim: 'layup', frame: 4, ball: true });
-    expect(pick(4, s, { time: s.tick + 0.1 * T })).toMatchObject({ anim: 'layup', frame: 5, ball: false });
+    for (const made of [false, true]) {
+      s.ball = at(4, made);
+      expect(pick(4, s, { time: s.tick + 0.1 * T })).toMatchObject({ ball: true, show: { part: 'air', who: 4 } });
+      // Even an explicit layup override follows the same clock and grip.
+      if (s.ball.kind !== 'shot') throw Error('expected shot');
+      s.ball.dunk = false;
+      expect(pick(4, s)).toMatchObject({ anim: 'layup', frame: 5, ball: false });
+      expect(shotShown(s, s.tick + 6)).toBe(0.5);
+    }
   });
 
-  it('a dunk: he has the ball all the way to the ring, puts it through when the sim scores it, then lands where he took off', () => {
+  it('a named reel dunk: he has the ball all the way to the ring, puts it through when the sim scores it, then lands where he took off', () => {
     const s = base();
     clearAround(s, 4);
     standOff(s, 4, 0.8);
@@ -163,6 +170,7 @@ describe('pickAnim: one state at a time', () => {
     }
     expect(to).toBeCloseTo(1, 3);
     const m = emptyMoments();
+    s.reel = true;
     Object.assign(m, { makeTick: s.tick + 12, makePlayer: 4, makeSide: 'home', makeRim: true });
     s.ball = { kind: 'loose', from: hoopOf('home'), to: { x: 1, y: 1 }, t0: s.tick + 12, ticks: 20, fromLift: 3.05, chaser: 7 };
     expect(pick(4, s, { moments: m, time: s.tick + 12 })).toMatchObject({ anim: 'dunkHang', frame: 0, toRim: 1, slam: 1 });
@@ -233,6 +241,7 @@ describe('pickAnim: one state at a time', () => {
   it('the scorer and the passer who set it up celebrate, then play on', () => {
     const s = base();
     const m = emptyMoments();
+    s.phase = 'inbound';
     m.makeTick = s.tick;
     m.makePlayer = 3;
     m.makeAssist = 1;

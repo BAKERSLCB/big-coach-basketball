@@ -239,6 +239,29 @@ describe('a shirt number', () => {
 });
 
 describe('the ball', () => {
+  it('shows the grip through the turn behind his shirt and head', () => {
+    // Red v Blue, seeds 1 at 94–98 and 2 at 1694. These in-between
+    // poses sit between the ordinary frames checked below.
+    const frames = [
+      picture('dunkTwo', 0, { grip: { from: 'dunk', frame: 2, step: 2 } }),
+      picture('dunkTwo', 2, { grip: { from: 'dunkTwo', frame: 0, step: 3 } }),
+      picture('dunkMill', 0, { grip: { from: 'layup', frame: 4, step: 3 } }),
+      picture('dunkOne', 0, { grip: { from: 'layup', frame: 4, step: 3 } }),
+      picture('dunkOne', 1, { tuck: 3, grip: { from: 'dunkOne', frame: 0, step: 1 } }),
+      picture('dunkBack', 0, { tuck: 6 }),
+      picture('dunkBack', 1, { tuck: 5, grip: { from: 'dunkBack', frame: 0, step: 5 } }),
+    ];
+    for (const h of [home[0]!, away[4]!]) for (const left of [true, false]) for (const f of frames) {
+      const p = { ...f, view: 'back' as const, left };
+      const b = paintHooper(h, p);
+      const at = hooperAnchors(h.look, p).ball;
+      let seen = 0;
+      for (let y = -8; y < 8; y++)
+        for (let x = -8; x < 8; x++) if (leather(rgb(b, Math.round(ORIGIN_X + at.x) + x, Math.round(ORIGIN_Y + at.y) + y))) seen++;
+      expect(seen, pictureKey(p)).toBeGreaterThan(8);
+    }
+  });
+
   it('is in his hands, where the anchor says, in every frame he has it', () => {
     let held = 0;
     for (const h of [home[0]!, away[4]!])

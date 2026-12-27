@@ -279,8 +279,8 @@ export interface HoopsSnapshot {
   tipper?: number;
   /** Direction back along the incoming miss while its winner still has the ball. */
   reboundLine?: Vec;
-  /** Distance in metres from the named chaser to the landing, starting at the loose ball's t0. */
-  reboundApproach?: readonly number[];
+  /** Chaser's feet in metres, starting at the loose ball's t0. For the reach and its direction on a seek. */
+  reboundApproach?: readonly Vec[];
   /** Where the ball is on the floor plan, and how high, metres. */
   ballAt: Vec;
   ballLift: number;
@@ -309,6 +309,8 @@ export interface HoopsSnapshot {
   teams: Record<Side, string>;
   /** An All-Star contest, not a match: nobody guards anybody, and the rest watch. `cheer` is the man who has won it, once he has. */
   exhibition?: { cheer: number | null };
+  /** Only the lab's scripted dunk reel, including the lead-in to a lob. */
+  reel?: true;
   /** Who each side's coach has put on whom, or null when every man has his own. */
   matchUps: Record<Side, MatchUps | null>;
   /** Each side's timeouts and calls, or null for a side that has none. */

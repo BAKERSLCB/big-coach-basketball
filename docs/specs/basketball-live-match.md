@@ -774,27 +774,29 @@ from nothing on both.
 answer this before anything else is built. If it does not read, the fallbacks are a
 court drawn larger than scale, and wider spacing in the offence's shapes.
 
-### Signature dunks (#213, #223 and #232, 26 December 2026)
+### Signature dunks
 
-The permanent drawing key with `/dunk-v1` picks one of eight finishes. A missing key gives a
-tomahawk. Use the scorer's roster identity even if they came off the bench. In normal play,
-use the favourite if it fits the play and neither of the last two made dunks used it. A miss,
-block or layup leaves that history alone. The reel and All-Star contest still name their moves.
+**28 December 2026 · #213, #223, #232.** The permanent drawing key with `/dunk-v1`
+selects one of eight preferences. A missing key gives a tomahawk. Use roster identity
+through substitutions. In a real game choose from the attempt, before its outcome.
+A layup or a block at release stays out of the rotation. Avoid both the two most recent
+attempts and the two most recent makes. The reel and All-Star contest can name a move.
 
-The first restrained mix is a **trial**. Only a specialist on a break, in the open or catching a
-lob can spin, flip or go through the legs. A lob rules out through the legs and the reverse.
-Leave at least two ordinary dunks between tricks. A hash of the shot tick allows a flip on
-one in six eligible attempts or a spin or through-the-legs finish on one in three. Otherwise
-pick a fresh ordinary move from the same tick. The animation, camera and call use that one
-selection. Contact and landing keep their existing timing. No new match draws, save fields,
-pauses or Highlights clips.
+A specialist can flip, spin or go through the legs on an open attempt or a break with
+a trailing contest. Allow one eligible tick hash in six for a flip, one in three for
+the others. Halve those rates with the trailing contest. Leave room between tricks.
+The player's ordinary alternative is a reverse for the flip, hammer for the spin and
+windmill for through the legs. A lob normally uses the hammer, windmill, tomahawk or
+star jump. If the last two attempts and last two makes rule out all four, use a reverse.
+The call, camera and [player art](basketball-art.md#dunks-and-alley-oops-show) use the same
+choice. No extra match draw, save field or reward.
 
-In Red v Blue seed 7, compare #19's reverse at 2659–2671, #31's hammer at 3157–3169
-and reserve #36's tomahawk at 6472–6485. Seed 3 shows #42 through the legs at 1727–1739.
-Across Red v Blue seeds 1–100, the same 823 made dunks gave 39 tricks (previously 191),
-including 7 flips (previously 67). The longest run of tricks fell from four to one. The style
-matched the player's favourite 363 times (previously 122 by chance). No style repeated within
-the last two in either pass. Still open in #232 are device review and the final mix.
+Across Red v Blue seeds 1–100 the same 823 made dunks include 18 tricks, down from 39,
+and three flips, down from seven. All eight styles occur. The first choice appears on
+259 makes, down from 363. Another 118 use the specialist's named ordinary alternative.
+Across 1,350 attempts there are 27 tricks and no repeat of either of the previous two
+finishes. Check the trade between recognising a favourite and seeing less repetition
+at normal size on a handset.
 
 ## 11. Traits
 
