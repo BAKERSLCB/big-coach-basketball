@@ -38,6 +38,8 @@ export interface ShowSight {
   sprite: Phaser.GameObjects.Image | null;
   /** The window. */
   window: { x: number; y: number; w: number; h: number };
+  /** Leave the commentary strip free without cropping the court effects. */
+  captions?: ShowSight['window'];
   colour: number;
 }
 
@@ -306,7 +308,7 @@ export class ShowFx {
     this.word = { text, back, who, age: 0, fit: 1 / px.artPx };
   }
 
-  private drawWord({ window, rim, ball }: ShowSight, dt: number): void {
+  private drawWord({ window, captions, rim, ball }: ShowSight, dt: number): void {
     const o = this.word;
     if (!o) return;
     o.age += dt;
@@ -315,7 +317,7 @@ export class ShowFx {
     const t = o.age - 0.09;
     const pop = this.calm ? 1 : 0.8 + 0.2 * clamp01(t / 0.09);
     const alpha = t < 0 ? 0 : clamp01((FX.word - o.age) / 0.2);
-    const box = headlineBox(window, rim, ball, o.back, o.who, o.fit);
+    const box = headlineBox(captions ?? window, rim, ball, o.back, o.who, o.fit);
     o.text.setPosition(box.x, box.top).setScale(box.size * pop).setAlpha(alpha);
     o.back.setPosition(box.x + 1, box.top + 1).setScale(box.size * pop).setAlpha(alpha);
     o.who.setPosition(box.x, box.bottom).setScale(box.small).setAlpha(alpha);

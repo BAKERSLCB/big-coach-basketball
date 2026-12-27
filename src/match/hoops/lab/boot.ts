@@ -105,6 +105,7 @@ export function bootHoopLab(): void {
       if (params.reel) return;
       n.read(r.cur, !watch.skipping);
       said.hear(r.cur, !watch.skipping, n.tallied);
+      watch.stepped(r);
     });
     panel?.destroy();
     const p = new HoopLabPanel(ctrl, { restart: start, notify, sound: mute, watch });

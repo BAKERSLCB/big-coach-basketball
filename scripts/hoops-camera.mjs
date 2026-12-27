@@ -124,6 +124,141 @@ try {
   });
   assert.ok(overtime.tick >= 11515 && overtime.first >= 11447 && overtime.first < 11449 && overtime.last < 11508, JSON.stringify(overtime));
   console.log('Horn call ends before overtime', overtime);
+  // A paused seek paints the whole tick. Play must not take the first
+  // fraction back to the previous shot or repeat an aria-live call.
+  for (const [seed, tick] of [[7, 110], [9, 161]]) {
+    await page.goto('about:blank');
+    await page.goto(`http://${HOST}:${port}/#hooplab?seed=${seed}&home=red&away=blue&tick=${tick}`);
+    await page.waitForFunction(at => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === at, tick);
+    const frames = await page.evaluate(() => {
+      const { game } = window.__hooplab;
+      const scene = game.scene.getScene('HoopLab');
+      game.loop.sleep();
+      let now = performance.now();
+      const next = () => {
+        game.step(now += 1000 / 60, 1000 / 60);
+        return {
+          time: scene.stage.ctx.time,
+          score: [...document.querySelectorAll('.hb-score')].map(el => el.textContent).join('-'),
+          call: document.querySelector('.hl-new')?.textContent,
+          ticker: document.querySelector('.ht-strip')?.textContent,
+        };
+      };
+      const before = next();
+      document.querySelector('button[title="Play or pause"]').click();
+      return [before, next(), next(), next(), next(), next()];
+    });
+    const [before] = frames;
+    assert.equal(before.time, tick);
+    if (seed === 7) assert.equal(before.score, '2-0');
+    assert.ok(before.call && before.ticker);
+    assert.ok(frames.at(-1).time > tick);
+    for (const frame of frames) {
+      assert.ok(frame.time >= tick, JSON.stringify(frames));
+      if (frame.time < tick + 1) assert.deepEqual({ ...frame, time: tick }, before);
+    }
+    console.log('Resume keeps the visible play', seed, tick, before.call);
+  }
+  // A 16 ms browser frame straddles the half-time bucket. At fast speed
+  // several ticks may be due, but the decision belongs on 5826 itself.
+  for (const speed of [1, 4]) {
+    await page.goto('about:blank');
+    await page.goto(`http://${HOST}:${port}/#hooplab?seed=53&home=red&away=blue&tick=5811`);
+    await page.waitForFunction(() => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === 5811);
+    const decision = await page.evaluate(speed => {
+      const { game, ctrl } = window.__hooplab;
+      const r = ctrl.runner;
+      game.loop.sleep();
+      let now = performance.now();
+      const step = () => game.step(now += 16, 16);
+      r.setSpeed(speed);
+      document.querySelector('[data-watch=highlights]').click();
+      for (let i = 0; i < 200 && r.playing; i++) step();
+      const read = () => ({
+        tick: r.tick,
+        shown: game.scene.getScene('HoopLab').stage.ctx.time,
+        score: [...document.querySelectorAll('.hb-score')].map(el => el.textContent).join('-'),
+        playing: r.playing,
+      });
+      const stopped = read();
+      step();
+      const held = read();
+      document.querySelector('button[title="Play or pause"]').click();
+      step();
+      return { stopped, held, resumed: read() };
+    }, speed);
+    assert.deepEqual(decision.stopped, { tick: 5826, shown: 5826, score: '14-18', playing: false });
+    assert.deepEqual(decision.held, decision.stopped);
+    assert.ok(decision.resumed.shown >= 5826 && decision.resumed.playing);
+    console.log('Half-time bucket is visible at the decision', speed, decision.held.score);
+  }
+  // Keep the result of the second possession after a call in the reel.
+  await page.goto('about:blank');
+  await page.goto(`http://${HOST}:${port}/#hooplab?seed=3&home=red&away=blue&tick=2460`);
+  await page.waitForFunction(() => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === 2460);
+  const lastCall = await page.evaluate(() => {
+    const { game, ctrl } = window.__hooplab;
+    const r = ctrl.runner;
+    const scene = game.scene.getScene('HoopLab');
+    game.loop.sleep();
+    let now = performance.now();
+    const step = () => game.step(now += 1000 / 60, 1000 / 60);
+    step();
+    document.querySelector('[data-watch=highlights]').click();
+    for (let i = 0; i < 300 && r.playing; i++) step();
+    step();
+    const stop = r.tick;
+    document.querySelector('[data-calls]').click();
+    document.querySelector('[data-call=three]').click();
+    let shown = 0;
+    for (let i = 0; i < 2400 && r.playing && r.tick < 3000; i++) {
+      step();
+      const { time } = scene.stage.ctx;
+      if (time < 2832 || time >= 3000) continue;
+      if ([...document.querySelectorAll('.hb-score')].map(el => el.textContent).join('-') === '10-6'
+        && scene.popups.some(p => p.text.visible && p.text.alpha > 0 && p.text.text.includes('Ashley'))) shown++;
+    }
+    return { stop, shown, next: r.tick };
+  });
+  console.log('Let it fly stays for the score', lastCall);
+
+  // Check the painted bounds, including the tilted shadow and and-one line.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('about:blank');
+  await page.goto(`http://${HOST}:${port}/#hooplab?seed=53&home=red&away=blue`);
+  await page.waitForFunction(() => window.__hooplab?.game.scene.getScene('HoopLab')?.sys.isActive());
+  const captions = await page.evaluate(() => {
+    const { game, ctrl } = window.__hooplab;
+    const r = ctrl.runner;
+    const scene = game.scene.getScene('HoopLab');
+    game.loop.sleep();
+    let now = performance.now(), checked = 0, margin = Infinity;
+    const step = () => game.step(now += 16, 16);
+    step();
+    r.setSpeed(4);
+    document.querySelector('[data-watch=highlights]').click();
+    for (let i = 0; i < 2000 && r.tick < 743; i++) {
+      step();
+      const bar = document.querySelector('.ht-strip');
+      if (bar.hidden) continue;
+      const top = bar.getBoundingClientRect().top;
+      const camera = scene.cameras.main;
+      const word = scene.fx.word;
+      const labels = scene.popups.map(p => p.text);
+      if (word) labels.push(word.who, word.back);
+      for (const label of labels) {
+        if (!label.visible || label.alpha <= 0) continue;
+        const box = label.getBounds();
+        const bottom = (camera.y + (box.bottom - camera.scrollY) * camera.zoom) / scene.layout.density;
+        margin = Math.min(margin, top - bottom);
+        checked++;
+      }
+    }
+    return { checked, margin };
+  });
+  console.log('Captions clear the commentary strip', captions);
+  assert.ok(lastCall.stop === 2466 && lastCall.shown >= 24 && lastCall.next >= 3000, JSON.stringify(lastCall));
+  assert.ok(captions.checked > 0 && captions.margin >= -0.5, JSON.stringify(captions));
 } finally {
   await browser?.close();
   process.kill(-server.pid, 'SIGTERM');

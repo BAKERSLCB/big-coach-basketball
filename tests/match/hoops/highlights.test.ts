@@ -2,7 +2,7 @@
 // are picked, how long they take, and that cutting between them changes nothing about
 // the match, sounds nothing that was skipped and pops nothing up from it.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { clipAt, cutFrom, joinClips, pickMoments, REEL, reelSeconds, runsOf, stopsOf, type Clip } from '../../../src/match/hoops/highlights/moments';
+import { clipAt, cutFrom, followCall, joinClips, pickMoments, REEL, reelSeconds, runsOf, stopsOf, type Clip } from '../../../src/match/hoops/highlights/moments';
 import type { MatchRecord } from '../../../src/match/hoops/highlights/record';
 import { Watch } from '../../../src/match/hoops/highlights/watch';
 import { HoopLabController, parseHoopLabHash } from '../../../src/match/hoops/lab/controller';
@@ -482,6 +482,34 @@ describe('choosing how to watch', () => {
 });
 
 describe('a coach at the highlights', () => {
+  it('shows the result when the second possession changes on the scoring tick', () => {
+    const outcome = 2832;
+    const reel = match(ball(2550, 'home'), make(outcome, 'home', { points: 3 }), ball(outcome, 'away'));
+    const call = followCall(reel, 2466);
+    expect(call).toEqual({ from: 2466, to: outcome + 32, why: ['call'] });
+    expect(cutFrom([call, { from: 4292, to: 4344, why: ['three'] }], outcome + 1)).toBeNull();
+    expect(followCall(reel, reel.ticks - 1).to).toBe(reel.ticks);
+  });
+
+  it.each([1, 4])('holds a made three on the exact half-time tick at ×%i', speed => {
+    const watch = new Watch();
+    const c = new HoopLabController(parseHoopLabHash('#hooplab?seed=53&home=red&away=blue&tick=5811'), r => watch.stepped(r));
+    watch.open(c);
+    c.runner.setSpeed(speed);
+    watch.choose('highlights');
+    for (let i = 0; i < 100 && c.runner.playing; i++) c.update(16);
+    expect(c.runner.tick).toBe(5826);
+    expect(c.runner.alpha).toBe(0);
+    expect(c.runner.cur.score).toEqual({ home: 14, away: 18 });
+    expect(watch.waiting).toBe('break');
+    c.play();
+    c.update(50);
+    watch.frame();
+    expect(watch.waiting).toBeNull();
+    expect(c.runner.tick).toBeGreaterThan(5826);
+  });
+
+
   /** Watch the reel through, pressing play at each stop; `at` is told of each. */
   const through = (c: HoopLabController, w: Watch, at: (why: string) => void): void => {
     w.open(c);

@@ -99,6 +99,12 @@ export interface HoopsLayout {
 
 /** The commentary strip covers this much of the court, CSS px. */
 export const TICKER_H = 30;
+
+/** The court under the commentary strip is visible through it, but a
+ * ball or caption there would be hard to read. Use the current zoom. */
+export function clearHeight(l: HoopsLayout, win: Rect): number {
+  return win.h * Math.max(0, 1 - TICKER_H / l.court.h);
+}
 export const MIN_TEXT_PX = 12;
 /** The least a button is each way, CSS px: a fingertip. */
 export const TOUCH_PX = 44;
@@ -242,7 +248,7 @@ export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 
 /** After the pan and any moment zoom, protect the ball actually drawn, even on a cut.
  * The hand or flight can be well away from the snapshot's floor point. */
 export function guardBall(l: HoopsLayout, win: Rect, ball: { x: number; ground: number; height: number }, dunker?: { ground: number; up: number }): void {
-  const height = win.h * Math.max(0, 1 - TICKER_H / l.court.h);
+  const height = clearHeight(l, win);
   // A windmill can put his head well above the ball. Give him room first, then favour the ball.
   if (dunker) win.y = Math.min(win.y, dunker.ground - dunker.up - FIGURE_ART_PX - AIR);
   // Reserve the ball radius plus air for rounding to the pixel grid.

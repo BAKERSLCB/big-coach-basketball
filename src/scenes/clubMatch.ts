@@ -190,6 +190,7 @@ export class ClubMatchScene extends HoopsScene {
     const seen = !this.skipping && !this.watch.skipping;
     this.strip.read(cur, seen);
     this.words.hear(cur, seen, this.strip.tallied);
+    if (seen) this.watch.stepped(this.runner);
     if (seen && (tick - this.savedTick) * TICK_S >= SAVE_EVERY_S) this.saveProgress();
   }
 

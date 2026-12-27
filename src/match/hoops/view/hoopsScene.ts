@@ -18,7 +18,7 @@ import { fineBlitter } from '../../../scenes/fineBlitter';
 import { hoopAt, type Dir } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { cameraTarget, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
+import { cameraTarget, clearHeight, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
 import { dunkLine, livePopup, popupTick, takesCaption } from './popups';
 import { PlayMarks } from './playMarks';
 import { blockContact, netFrame, readMoments, rimBend, rimShake } from './anim';
@@ -187,6 +187,7 @@ export class HoopsScene extends Phaser.Scene {
   private readonly cam = { x: 0, y: 0 };
   /** The window in the world this frame. */
   private readonly window: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private readonly captionWindow: Rect = { x: 0, y: 0, w: 0, h: 0 };
   /** Extra space above a flight eases away as the ball comes down. */
   private headroom = 0;
   private lastTick = -1;
@@ -200,7 +201,7 @@ export class HoopsScene extends Phaser.Scene {
   private spin = 0;
   private playMarks!: PlayMarks;
   private fx!: ShowFx;
-  private readonly sight: ShowSight = { show: null, focus: 0, ball: { x: 0, y: 0 }, man: { x: 0, ground: 0, up: 0 }, rim: { x: 0, y: 0 }, window: this.window, sprite: null, colour: 0xffffff };
+  private readonly sight: ShowSight = { show: null, focus: 0, ball: { x: 0, y: 0 }, man: { x: 0, ground: 0, up: 0 }, rim: { x: 0, y: 0 }, window: this.window, captions: this.captionWindow, sprite: null, colour: 0xffffff };
   private lastShow: Show | null = null;
   private shownTick = -1;
   /** The time on screen last frame, ticks. */
@@ -232,6 +233,7 @@ export class HoopsScene extends Phaser.Scene {
     this.bench = [];
     this.how = { pace: 1, focus: 0 };
     this.lastTick = -1;
+    this.lastTime = NaN;
     this.crowdShown = '';
     this.calm = calmDevice();
   }
@@ -407,9 +409,12 @@ export class HoopsScene extends Phaser.Scene {
     const r = this.ctrl.runner;
     // A big moment is played slowly; skimming through a match, it isn't.
     r.update(delta * (r.playing && r.speed <= 1 ? this.how.pace : 1));
-    const alpha = r.finished || (!r.playing && r.alpha === 0) ? 1 : r.alpha;
     const prev = r.prev;
     const cur = r.cur;
+    // A seek, single step or coaching stop can paint cur in full. Until
+    // the runner advances, replaying part of prev would undo a public call.
+    const complete = (!r.playing && r.alpha === 0) || this.lastTime === cur.tick;
+    const alpha = r.finished || complete ? 1 : r.alpha;
     const l = this.layout;
     const time = prev.tick + (cur.tick - prev.tick) * alpha;
     // Seconds of match time this frame, as played (slowed, or stopped): it drives the strides, the dribbles and the camera. None while paused.
@@ -476,6 +481,11 @@ export class HoopsScene extends Phaser.Scene {
     w.x = snapPx(l, w.x);
     w.y = snapPx(l, w.y);
     this.cameras.main.setZoom(zoom).setScroll(w.x, w.y);
+    const captions = this.captionWindow;
+    captions.x = w.x;
+    captions.y = w.y;
+    captions.w = w.w;
+    captions.h = clearHeight(l, w);
   }
 
   /** What goes on round a dunk, and time stopping as it goes in. */
@@ -709,7 +719,7 @@ export class HoopsScene extends Phaser.Scene {
       this.ringBox.x = rim.x - RING_CLEAR.w / 2;
       this.ringBox.y = rim.y - RING_CLEAR.up;
       const ball = this.ball.visible ? this.ball : this.gripCentre;
-      const pos = popupClearOf(this.window, this.ringBox, x, y, p.text.displayWidth, h, ball);
+      const pos = popupClearOf(this.captionWindow, this.ringBox, x, y, p.text.displayWidth, h, ball);
       p.text.setPosition(snapPx(l, pos.x), snapPx(l, pos.y + h / 2)).setAlpha(Math.max(0, 1 - Math.max(0, p.age - POPUP_MS * 0.7) / (POPUP_MS * 0.3)));
       if (this.fx.captioning) this.fx.dropWord();
     }

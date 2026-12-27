@@ -113,6 +113,24 @@ export class Watch {
     this.stops = this.on!.side ? stopsOf(m, this.on!.side) : [];
   }
 
+  /** Stop on the exact decision tick, before the court and score are
+   * painted. A fast frame can otherwise run past it, and a partly
+   * elapsed frame can leave the previous score up for the whole call. */
+  stepped(r: Watched['runner']): void {
+    if (this._mode !== 'highlights' || !r.playing || r.finished || this._skipping || this.on?.runner !== r) return;
+    // A change of plan invalidates the old stops. Recut before testing
+    // even the first tick after a late call.
+    if (this.calledAt !== null) this.cut(this.calledAt);
+    const stop = this.stops.find(s => s.tick > this.stopped);
+    if (stop && stop.tick === r.tick) this.hold(stop, r);
+  }
+
+  private hold(stop: Stop, r: Watched['runner']): void {
+    this.stopped = stop.tick;
+    this.held = stop.why;
+    r.pause();
+  }
+
   /** Once a frame, after it is drawn and heard: past the end of a clip, cut to the next; at a stop, wait for the coach. */
   frame(): void {
     const r = this.on?.runner;
@@ -138,9 +156,7 @@ export class Watch {
       this.onCut();
     }
     if (stop && (unseen || stop.tick <= r.tick)) {
-      this.stopped = stop.tick;
-      this.held = stop.why;
-      r.pause();
+      this.hold(stop, r);
     } else if (cut) r.play();
   }
 
