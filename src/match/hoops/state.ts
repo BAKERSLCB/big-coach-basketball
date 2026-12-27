@@ -15,7 +15,7 @@ import { type HoopsPlayerSheet, type HoopsStats, type HoopsTeamSheet, type Rotat
 import type { PlayId, Role } from './plays/book';
 import type { MatchUps } from './matchups';
 import type { Plan } from './tactics';
-import type { HoopsBall, HoopsEvent, HoopsEventKind, Job, SubReason } from './snapshot';
+import type { CatchView, HoopsBall, HoopsEvent, HoopsEventKind, Job, SubReason } from './snapshot';
 
 export interface HoopsPlayer {
   id: number;
@@ -226,7 +226,7 @@ export interface HoopsState {
   drove: boolean;
   fast: boolean;
   /** The pass the holder caught, and when; null when he got it any other way. */
-  caught: { from: number; at: number } | null;
+  caught: CatchView | null;
 }
 
 /** Whole ticks in `s` seconds (at least one). */
@@ -320,8 +320,13 @@ export function emit(st: HoopsState, kind: HoopsEventKind, side: Side, text: str
 
 /** Give `p` the ball; `passer` when it came to him by a pass. */
 export function giveBall(st: HoopsState, p: HoopsPlayer, passer: number | null = null): void {
+  const flight = st.ball;
+  st.caught = passer === null ? null : {
+    from: passer, at: st.tick,
+    dx: flight.kind === 'pass' ? flight.from.x - flight.to.x : 0,
+    dy: flight.kind === 'pass' ? flight.from.y - flight.to.y : 0,
+  };
   st.ball = { kind: 'held', by: p.id, dribbling: false };
-  st.caught = passer === null ? null : { from: passer, at: st.tick };
   st.drove = false;
 }
 

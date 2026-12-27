@@ -26,6 +26,9 @@ export interface ArmPose {
 export interface Appearance extends HeadLook, FaceDetails {
   /** A drawing detail only, like the face details. The original renderer ignores them. */
   restingMouth?: Mouth;
+  /** Shooting motion travels with the figure, including in a training drill. */
+  shotForm?: 'standard' | 'snap' | 'high';
+  motion?: ReturnType<typeof import('../playerFigure').motionFor>;
   /** Hats, glasses, piercings and face paint. */
   flair?: Flair;
   build: Build;

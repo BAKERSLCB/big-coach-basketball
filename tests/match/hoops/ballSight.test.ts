@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y } from '../../../src/match/hoops/view/art/hooper/body';
 import { carriedCentre, throughPlayer } from '../../../src/match/hoops/view/ballSight';
-import { reboundReplaces } from '../../../src/match/hoops/view/popups';
+import { popupTick, reboundReplaces } from '../../../src/match/hoops/view/popups';
 import { popupClearOf } from '../../../src/match/hoops/view/layout';
 
 const source = new Uint8ClampedArray(4 * FRAME_W * FRAME_H).fill(255);
@@ -67,4 +67,10 @@ it('hands the call to the rebounder only when the preceding block or miss overla
   expect(reboundReplaces('foul', old, board)).toBe(false);
   expect(reboundReplaces('block', { ...old, y: 56 }, board)).toBe(false);
   expect(reboundReplaces('miss', { ...old, x: 228 }, board)).toBe(false);
+});
+
+it('waits for visible contact and the actual pickup before replacing a block with a rebound', () => {
+  // A club lob at 4590. The runner already knows the board when drawing 4601.
+  expect(popupTick({ kind: 'block', tick: 4590 }, 2.4)).toBeCloseTo(4593.4);
+  expect(popupTick({ kind: 'rebound', tick: 4602 }, 2.4)).toBe(4602);
 });

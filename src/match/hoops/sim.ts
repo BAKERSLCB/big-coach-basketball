@@ -2,7 +2,7 @@
 // one tick runs the clocks, steps the current phase (phases/) and moves every body, and
 // the snapshot is a plain-data copy. Deterministic: every roll comes from the one Rng made from the seed.
 import { TICK_S, type MatchSim } from '../core/engine';
-import { len, type Vec } from '../core/vec';
+import { dist, len, type Vec } from '../core/vec';
 import { makeRng } from '../../utils/rng';
 import { attackDir, type Side } from './court';
 import { makeClocks, runClocks } from './clock';
@@ -22,6 +22,7 @@ import { stepBringUp } from './phases/bringUp';
 import { stepFastBreak } from './phases/fastBreak';
 import { stepHalfCourt } from './phases/halfCourt';
 import { stepShot } from './phases/shot';
+import { ShotChallenges } from './shotChallenges';
 import { stepRebound } from './phases/rebound';
 import { stepLoose } from './phases/loose';
 import { stepFreeThrows } from './phases/freeThrows';
@@ -32,6 +33,14 @@ import { playView } from './plays/show';
 
 export class HoopsSim implements MatchSim<HoopsSnapshot> {
   readonly state: HoopsState;
+  // A tipper can release the ball to a different chaser. Kept for replays too.
+  private tipper: number | undefined;
+  // Keep the line of the incoming miss for the brace after possession changes.
+  private reboundLine: Vec | undefined;
+  // Presentation history only. A seek can skip building all the early snapshots
+  // of a miss. Keep the chaser's distance on each tick until the ball lands.
+  private readonly reboundApproach: number[] = [];
+  private readonly challenges = new ShotChallenges();
 
   /** `calls` are the coach's, in the order he made them. It is read live, so one can be added as the match is played. */
   constructor(home: HoopsTeamSheet, away: HoopsTeamSheet, seed: number, private readonly calls: readonly CallInput[] = []) {
@@ -95,6 +104,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   step(): void {
     const st = this.state;
     if (st.finished) return;
+    const before = st.ball;
     st.events = [];
     for (const c of this.calls) if (c.tick === st.tick) makeCall(st, c);
     st.tick++;
@@ -109,6 +119,21 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     stepFatigue(st);
     stepInjuries(st);
     stepCalls(st);
+    const b = st.ball;
+    if (st.phase.kind !== 'loose') this.tipper = undefined;
+    else if (before.kind === 'pass' && before.fate === 'deflected') this.tipper = before.by ?? undefined;
+    if (b.kind !== 'held') this.reboundLine = undefined;
+    else if (before.kind === 'loose' && st.events.some(e => e.kind === 'rebound' && e.player === b.by)) {
+      this.reboundLine = { x: before.from.x - before.to.x, y: before.from.y - before.to.y };
+    }
+    if (st.phase.kind === 'rebound' && b.kind === 'loose') {
+      if (b.t0 === st.tick) this.reboundApproach.length = 0;
+      if (st.tick - b.t0 < b.ticks) {
+        const at = st.players[b.chaser]!.body.pos;
+        this.reboundApproach.push(dist(b.to, at));
+      }
+    } else this.reboundApproach.length = 0;
+    this.challenges.track(st);
   }
 
   /** Still in the offence's hands (or loose, or between them) when the shot clock runs out. */
@@ -132,8 +157,12 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
         return stepFastBreak(st, at);
       case 'half-court':
         return stepHalfCourt(st, at);
-      case 'shot':
-        return stepShot(st, at);
+      case 'shot': {
+        const shot = st.phase;
+        stepShot(st, at);
+        if (st.tick === shot.releaseAt) this.challenges.release(st, shot);
+        return;
+      }
       case 'rebound':
         return stepRebound(st);
       case 'loose':
@@ -180,8 +209,13 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   snapshot(): HoopsSnapshot {
     const st = this.state;
     const place = ballPlace(st.ball, st.tick, (id) => st.players[id]!.body);
+    const challenge = this.challenges.view(st);
+    const takeoff = this.challenges.takeoff();
     const screen = st.phase.kind === 'half-court' && st.phase.screen;
     const big = screen && st.players[screen.by]!;
+    const drive = st.phase.kind === 'half-court' && st.phase.drive;
+    const beaten = drive && st.tick >= drive.revealAt && drive.outcome === 'blow-by' && st.ball.kind === 'held'
+      ? markOf(st, st.players[st.ball.by]!) : null;
     return {
       tick: st.tick,
       events: st.events.map((e) => (e.at ? { ...e, at: { ...e.at } } : { ...e })),
@@ -195,12 +229,19 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
         at: { ...p.body.pos },
         heading: { ...p.body.heading },
         job: p.job,
+        ...(p.job === 'box-out' && { boxOut: { mark: markOf(st, p).id, speed: len(p.body.vel) } }),
         fouls: p.man.fouls,
         man: p.man.id,
       })),
       men: st.men.map((m) => this.manView(m)),
       changes: st.subs.map((c) => ({ player: c.player, on: c.on, at: { ...c.at } })),
       ball: structuredClone(st.ball),
+      ...(st.ball.kind === 'held' && st.caught && { caught: { ...st.caught } }),
+      ...(this.tipper !== undefined && { tipper: this.tipper }),
+      ...(takeoff && { takeoff }),
+      ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
+      ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
+      ...(beaten && drive && { recovery: { defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel) } }),
       ballAt: place.at,
       ballLift: place.lift,
       score: { ...st.score },
@@ -210,6 +251,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       dir: attackDir(st.offence),
       possession: st.possession,
       play: playView(st),
+      ...(challenge !== undefined && { challenge }),
       ...(screen && big && {
         screen: {
           by: screen.by, user: screen.user, start: screen.start, choice: screen.choice,

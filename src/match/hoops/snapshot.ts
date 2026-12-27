@@ -182,6 +182,8 @@ export interface HoopsPlayerView {
   at: Vec;
   heading: Vec;
   job: Job;
+  /** The switched matchup and current m/s, for drawing the box-out even on a seek. */
+  boxOut?: { mark: number; speed: number };
   /** Personal fouls. */
   fouls: number;
   /** Which of the twenty he is. A substitution changes this, the name, the number and the position; the place stays. */
@@ -206,15 +208,57 @@ export interface ClockView {
   shot: number | null;
 }
 
+/** Transient drawing reference. The passer can keep running across the flight. */
+export interface CatchView {
+  from: number;
+  at: number;
+  /** Direction back along the incoming pass, in court coordinates. */
+  dx: number;
+  dy: number;
+}
+
+/** Where the shooter approached from. A lob receiver can leave the floor before the catch. */
+export interface ShotTakeoff extends Pick<HoopsPlayerView, 'id' | 'side' | 'at' | 'heading'> {
+  /** First gather tick (the catch on a lob) and approach speed in m/s. */
+  start: number;
+  speed: number;
+  lob: boolean;
+}
+
+/** The defender contesting this attempt. Player numbers index the ten places on the floor. */
+export interface ShotChallenge {
+  defender: number;
+  shooter: number;
+  kind: 'chase' | 'rim' | 'close';
+  pressure: Exclude<Contest, 'open'>;
+  /** Gather and release ticks. A block is known only at release. */
+  start: number;
+  release: number;
+  blocked: boolean;
+  /** Metres from defender to shooter, held at the release positions during flight. */
+  dx: number;
+  dy: number;
+}
+
 export interface HoopsSnapshot {
   tick: number;
   events: HoopsEvent[];
   players: HoopsPlayerView[];
+  /** Only during a revealed blow-by. The driver’s actual marker, including after a switch. */
+  recovery?: { defender: number; start: number; speed: number };
   /** All twenty, by id. */
   men: ManView[];
   /** Changes on their way: the place on the floor, who is coming on (a `ManView`'s id) and where at the table the two meet. */
   changes: { player: number; on: number; at: Vec }[];
   ball: HoopsBall;
+  /** The pass the current handler took, for the receiving motion even when seeking into it. */
+  caught?: CatchView;
+  /** Defender who deflected the pass, only while the ball is still loose. */
+  tipper?: number;
+  /** Direction back along the incoming miss while its winner still has the ball. */
+  reboundLine?: Vec;
+  /** Distance in metres from the named chaser to the landing, starting at the loose ball's t0. */
+  reboundApproach?: readonly number[];
   /** Where the ball is on the floor plan, and how high, metres. */
   ballAt: Vec;
   ballLift: number;
@@ -231,6 +275,10 @@ export interface HoopsSnapshot {
   play: PlayView | null;
   /** The ball screen in this set. Both marks are current, including a switch from its decision tick. */
   screen?: { by: number; user: number; start: number; choice: ScreenChoice | null; onBall: number; onBig: number; speed: number };
+  /** Drawing reference for the shot, even when nobody is close enough to contest it. */
+  takeoff?: ShotTakeoff;
+  /** Gather through flight or loose block. Null means unguarded, including free throws. */
+  challenge?: ShotChallenge | null;
   phase: PhaseKind;
   finished: boolean;
   /** Defensive fouls by each side this half, and whether its next one gives the other side free throws. */

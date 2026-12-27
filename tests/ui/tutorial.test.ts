@@ -6,6 +6,7 @@ import {
   isEventStep,
   isTutorialActive,
   startTutorial,
+  setTutorialScreens,
   endTutorial,
   ANCHOR_RETRY_MS,
   sentenceCount,
@@ -407,6 +408,57 @@ it('comes back when he leaves a picked up first match before it has looked once 
     vi.advanceTimersByTime(ANCHOR_RETRY_MS);
     expect(root.querySelectorAll('[data-step="build"]')).toHaveLength(1);
   } finally { endTutorial(); vi.useRealTimers(); vi.unstubAllGlobals(); }
+});
+
+describe('the Week 2 choice when returning from the opening match (#101)', () => {
+  it.each(['review', 'events', 'invitation', 'after the guide'] as const)(
+    'keeps the current choice and resumes Build once, with the first poll at %s', async (when) => {
+      const { coachDocument } = await import('./coachDom');
+      const { openModal, dialogOpen, closeModal, openScreen, screenKey, closeScreen } = await import('../../src/ui/dom');
+      createNewGame('Test Club', 1);
+      const root = coachDocument();
+      vi.useFakeTimers();
+      const opened: string[] = [];
+      // The dock opens Office by clearing both the current dialog and the screen.
+      setTutorialScreens((id) => { opened.push(id); closeModal(); closeScreen(); });
+      const poll = () => vi.advanceTimersByTime(ANCHOR_RETRY_MS);
+      try {
+        document.body.classList.add('nrl-match-active');
+        setState({ week: 2 });
+        startTutorial();
+        document.body.classList.remove('nrl-match-active');
+        if (when === 'after the guide') poll();
+        else vi.advanceTimersByTime(ANCHOR_RETRY_MS - 1);
+
+        openModal(document.createElement('div'), { region: true });
+        if (when === 'review') poll();
+        expect(dialogOpen()).toBe(true);
+        closeModal();
+        openScreen(document.createElement('div'), undefined, 'events');
+        if (when === 'events') poll();
+        expect(screenKey()).toBe('events');
+
+        openModal(document.createElement('div'), { region: true });
+        poll();
+        expect(dialogOpen()).toBe(true);
+        expect(screenKey()).toBe('events');
+        closeModal();
+        poll();
+        poll();
+        expect(screenKey()).toBe('events');
+        expect(opened).toEqual(when === 'after the guide' ? ['office'] : []);
+        if (when !== 'after the guide') expect(root.textContent).toContain('Tap Club, then Build');
+        expect(root.querySelectorAll('[data-step="build"]')).toHaveLength(1);
+      } finally {
+        endTutorial();
+        closeModal();
+        closeScreen();
+        setTutorialScreens(() => {});
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 });
 
 // #611: the ring is measured as the step's sheet mounts, 12px low while the sheet rises;

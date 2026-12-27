@@ -72,19 +72,63 @@ A career from the rugby league game does not open here.
   rim still crosses a shot on its way through
   ([#221](https://github.com/ch-leon/big-coach-basketball/issues/221)).
 
+- **Defending the shot.** A defender chasing a break reaches from behind. A big waiting at the rim
+  goes straight up with both hands. On a jumper the defender brakes with one hand high.
+  Watch the ball leave the fingertips before **BLOCK!** appears over the player.
+  Rewind a blocked lob and the shooter still takes off facing the same way
+  ([#213](https://github.com/ch-leon/big-coach-basketball/issues/213),
+  [#219](https://github.com/ch-leon/big-coach-basketball/issues/219)).
+
+- **Watch the defender’s hands.** A low swipe takes the dribble, two hands secure a clean
+  interception and an open hand tips a pass loose. Step through a replay to see the defender
+  draw the ball in before turning up court
+  ([#219](https://github.com/ch-leon/big-coach-basketball/issues/219),
+  [#154](https://github.com/ch-leon/big-coach-basketball/issues/154)).
+
+- **Boxing out.** Watch a defender get between the basket and a nearby opponent,
+  sit low with feet wide and turn for the miss. Power players brace deeper and
+  spring players open up higher ([#220](https://github.com/ch-leon/big-coach-basketball/issues/220)).
+
+- **Watch the defender’s feet.** One guard spreads his arms and glides across the lane.
+  Another sits low with one hand high. Beat them off the dribble and watch the first
+  wrong step, the plant and the dash back. Tired legs take longer to turn
+  ([#219](https://github.com/ch-leon/big-coach-basketball/issues/219),
+  [#232](https://github.com/ch-leon/big-coach-basketball/issues/232)).
+
 - **A 3x3 before the season.** Week 2 has the Concrete Classic: eight clubs, three quick games and a short report. It is a run for
   the men who don't get one ([#109](https://github.com/ch-leon/big-coach-basketball/issues/109)).
+- **Week 2 keeps your place.** If you open Events straight after the first match, the coach waits
+  for your decision before guiding you back to Build
+  ([#101](https://github.com/ch-leon/big-coach-basketball/issues/101)).
 - **Recruit by need.** Recruit says the two things your side is shortest of against the clubs in your league:
   shooting, size, ball handling, defence at the rim or depth, each with its number and its place. Every free
   agent shows what he adds there, whose minutes he takes, any promise signing him would break, and
   whether he suits the plan you play
   ([#107](https://github.com/ch-leon/big-coach-basketball/issues/107)).
+- **Two hands to the pass.** Watch the receiver stretch for it, bring it into his chest and set his feet for
+  a quick shot, a dribble or the next pass ([#218](https://github.com/ch-leon/big-coach-basketball/issues/218)).
+- **Recognise a player in motion.** Look for the runner who glides up court, the guard who hangs
+  on the high bounce and the teammate who celebrates with two fist pumps. The stride follows
+  the player into training ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **Set plays for every club.** Take up to three of the six into a match on Matchday ▸ Game plan, where each says whether it suits
   your five. Call a timeout and you can pick the one to run next. Every rival has plays of its own
   ([#123](https://github.com/ch-leon/big-coach-basketball/issues/123)).
+- **A stronger screen.** Watch the big shorten his steps and fold his arms in. A stocky player
+  sinks lower and sets a wider base before the roll ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212)).
 - **Watch the pick and roll.** On a ball screen or Up High, the big man braces and opens a hand when he cuts.
   Watch the two defenders turn to their new men on a switch
   ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212)).
+- **Spot a runner on the break.** Some players glide upright with their hands low. Others lean
+  forward and kick their heels up. Look for the same stride in the chase drill
+  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
+- **Watch the change of hand.** On a sharp turn the ball handler plants, drops a shoulder and bounces the ball
+  across to the other hand. Runners swing from the shoulder in time with the opposite foot.
+  Watch for the free arm shielding the ball in traffic and longer strides on an open break
+  ([#217](https://github.com/ch-leon/big-coach-basketball/issues/217)).
+- **Two hands on the rebound.** Watch the winner take a miss above the head, pull it in
+  beside the cheek and land wide with the ball tucked in. Power rebounders sit deeper
+  to protect it ([#220](https://github.com/ch-leon/big-coach-basketball/issues/220),
+  [#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **The Cup has some bite.** The club from the lower league hosts, a win over a club from a higher league makes the front
   page and brings 60 more supporters, and the cups you win stand in your home court
   ([#108](https://github.com/ch-leon/big-coach-basketball/issues/108)).
@@ -102,10 +146,23 @@ A career from the rugby league game does not open here.
 - **Recognise your players.** A guard covering centre keeps his build and shoes. A junior who grows past
   190 or 202 cm stands taller on his card, at training and on the court. Replays use the height recorded that day
   ([#200](https://github.com/ch-leon/big-coach-basketball/issues/200)).
+- **Celebrate in character.** Look for a planted chest tap or an open-armed skip alongside the
+  fist pumps. A substitute no longer inherits the last scorer’s celebration
+  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
+- **Spot a shooter by the finish.** Some tuck the ball in and snap the wrist forward. Others stand tall
+  and leave the shooting hand up. Watch the same finish in Shoot Past the Bins
+  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **Juniors who might grow.** About half of the men who arrive aged 17 to 19 have height still to come, up to 10 cm.
   The card shows a range that is always true, and a better Academy narrows it. They grow between
   seasons and are done by 21. Men already in a career keep their height; new juniors can grow
   ([#106](https://github.com/ch-leon/big-coach-basketball/issues/106)).
+- **A favourite dunk.** Watch one player favour the two-handed hammer while another turns
+  for a reverse. Flips are rare in regular matches. The dunk reel and All-Star contest keep
+  all eight finishes ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223),
+  [#232](https://github.com/ch-leon/big-coach-basketball/issues/232)).
+- **See the chase on a fast break.** The camera follows the ball and the nearest chasing defender, with room
+  ahead for the pass and the runners’ feet clear of the commentary when they fit
+  ([#216](https://github.com/ch-leon/big-coach-basketball/issues/216)).
 - **Matches are easier to play on a phone.** Every button in a match is big enough for a finger, and none hides under the
   home bar. With the phone set to reduce motion, sparks, trails and the jumping crowd stop too. There are fewer
   short hitches when everyone moves at once ([#43](https://github.com/ch-leon/big-coach-basketball/issues/43)).

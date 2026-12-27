@@ -5,6 +5,13 @@
 import { PLAYS } from '../plays/book';
 import type { HoopsEvent, HoopsPlayerView } from '../snapshot';
 
+// The runner reports events up to a tick before their frame is drawn. Keep
+// the block through contact and give the rebound its label on the pickup.
+export function popupTick(e: Pick<HoopsEvent, 'kind' | 'tick'>, blockHitTicks: number): number {
+  if (e.kind === 'block') return e.tick + blockHitTicks + 1;
+  return e.kind === 'rebound' ? e.tick : -Infinity;
+}
+
 export interface Popup {
   text: string;
   /** The player it sits over. */

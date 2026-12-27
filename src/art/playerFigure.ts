@@ -2,6 +2,33 @@
 // uses its own scale, with the same three steps and the same feet on the floor.
 import type { RosterEntry } from '../sim/events';
 import { appearanceFor } from './prototype/player';
+import { hashString } from './match/kit';
+
+/** One permanent drawing choice, independent of position, ratings and the match RNG. */
+export function shotFormFor(key?: string) {
+  const forms = ['high', 'snap', 'standard'] as const;
+  return key ? forms[hashString(`${key}/shot-v1`) % forms.length]! : 'standard';
+}
+
+// Use the upper bits for the eight finishes so a given action (four choices)
+// does not force a player into the same two dunks.
+const FINISHES = ['tomahawk', 'hammer', 'windmill', 'legs', 'twirl', 'star', 'reverse', 'flip'] as const;
+export function dunkFor(key?: string) {
+  return key ? FINISHES[(hashString(`${key}/dunk-v1`) >>> 16) % FINISHES.length]! : 'tomahawk';
+}
+
+// Separate, versioned choices let a player keep a low dribble and a high shot.
+// No reroll on a transfer, a new role, a growth spurt or a change of shirt.
+export function motionFor(key?: string) {
+  const pick = <T extends string>(part: string, options: readonly T[]): T =>
+    options[key ? hashString(`${key}/${part}-v1`) % options.length : 0]!;
+  return {
+    stride: pick('stride', ['standard', 'glide', 'drive']),
+    handle: pick('handle', ['standard', 'low', 'hang']),
+    dunk: dunkFor(key),
+    action: pick('action', ['standard', 'spring', 'spark', 'power']),
+  };
+}
 
 export function statureFor(heightCm?: number): number {
   if (heightCm === undefined || !Number.isFinite(heightCm)) return 0;
@@ -13,7 +40,7 @@ export const courtStature = (stature: number): number => stature < 0 ? -3 : stat
 /** Pass the permanent art key, or the career ID for a player without one.
  * Keep the original face, build and shoes for that key, at his recorded height. */
 export function playerFigure(key: string, heightCm?: number) {
-  return { ...appearanceFor(key), stature: statureFor(heightCm) };
+  return { ...appearanceFor(key), shotForm: shotFormFor(key), motion: motionFor(key), stature: statureFor(heightCm) };
 }
 
 /** Volunteers use the lab cast. Generated rivals without a person ID keep

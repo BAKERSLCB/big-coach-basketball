@@ -57,14 +57,41 @@ function lift(frame: number): DrillPose {
 }
 
 /** The set, the dip, the rise past his face, the release at the top and the follow-through. */
-function shoot(frame: number): DrillPose {
+function shoot(frame: number, form: Appearance['shotForm']): DrillPose {
   const f = Math.max(0, Math.min(5, frame));
   const dip = [1, 3, 1, 0, 0, 0][f]!;
   const prop: Point = ([[25, 24], [25, 25], [25, 12], [26, 1]] as Point[])[Math.min(f, 3)]!;
   // The shooting hand is under the ball and the other beside it; after it has gone the wrist stays folded over.
+  if (f >= 4 && form === 'snap') {
+    return { body: standing(0, 2), near: [32, f === 4 ? 4 : 7], far: [24, 18], gaze: 2 };
+  }
+  if (f >= 4 && form === 'high') {
+    return { body: standing(), near: [24, 1], far: [f === 4 ? 29 : 31, f === 4 ? 6 : 15], gaze: 2 };
+  }
   const near: Point = f < 4 ? add(prop, -1, 3) : f === 4 ? [28, 3] : [27, 6];
   const far: Point = f < 4 ? add(prop, -3, 1) : f === 4 ? [23, 5] : [22, 9];
   return { body: standing(dip, f === 3 ? 1 : 0), near, far, ...(f < 4 ? { prop } : {}), gaze: f > 1 ? 2 : 1 };
+}
+
+// Six beats in the chase drill. The two styles share the same foot
+// contacts. The driving runner folds the heel up as the other foot lands.
+function practiceRun(frame: number, drive: boolean): DrillPose {
+  const beat = frame % 6;
+  const dip = drive ? [1, 2, -1][beat % 3]! : 0;
+  const hip: Point = [19, 27 + dip];
+  const shoulder = add(hip, drive ? 5 : 0, drive ? -6 : -7);
+  function step(i: number, side: number): [Point, Point] {
+    const x = [4, 0, -4, -6, 0, 5][i]!;
+    const lift = (drive ? [0, 0, 2, 6, 5, 3] : [0, 0, 1, 2, 2, 1])[i]!;
+    const foot: Point = [hip[0] + side + x, 34 - lift];
+    return [add(hip, side + x * 0.5 + 2, 3 - lift * 0.6), foot];
+  }
+  const swing = [1, 0.5, -0.5, -1, -0.5, 0.5][beat]!;
+  const hand = (u: number) => add(shoulder, 3 + (drive ? 5 : 2) * u, drive ? 4 - 3 * u : 6 - u);
+  return {
+    body: body(hip, shoulder, add(shoulder, -7, -17), ...step(beat, 2), ...step((beat + 3) % 6, -2)),
+    near: hand(-swing), far: hand(swing),
+  };
 }
 
 function stair(frame: number): DrillPose {
@@ -97,15 +124,16 @@ function bath(progress: number): DrillPose {
 }
 
 /** Body and hand targets in logical paint pixels, shared with the larger trial figure. */
-export function drillPose(pose: DrillPlayerPose, frame: number): DrillPose | undefined {
+export function drillPose(pose: DrillPlayerPose, frame: number, form?: Appearance['shotForm'], stride?: NonNullable<Appearance['motion']>['stride']): DrillPose | undefined {
   const progress = frame / 8;
   switch (pose) {
+    case 'run': return stride && stride !== 'standard' ? practiceRun(frame, stride === 'drive') : undefined;
     case 'pass': return pass(progress, false);
     case 'catch': return pass(progress, true);
     case 'lift': return lift(frame);
     case 'liftSetup': return { body: blendBody(readyLift, lowLift, progress),
       near: blend([24, 26], add(lowGrip, 0, 1), progress), far: blend([15, 27], add(lowGrip, -5, 0), progress), prop: lowGrip };
-    case 'shoot': return shoot(frame);
+    case 'shoot': return shoot(frame, form);
     case 'watch': return watch(progress);
     case 'bath': return bath(progress);
     case 'stair': return stair(frame);
@@ -141,7 +169,7 @@ function bareLegged(kit: Kit, draw: (kit: Kit) => PixelBuffer): PixelBuffer {
  */
 export function drawDrillPlayer(look: Appearance, club: Kit, pose: DrillPlayerPose, frame: number): DrillPlayerFrame {
   const kit = onCourt(club, look);
-  const sample = drillPose(pose, frame);
+  const sample = drillPose(pose, frame, look.shotForm, look.motion?.stride);
   // Keep finer cuts and accessories when the very same match head is reduced
   // to the drill sprite's 17 × 18 mount. Paint once even for the three kit passes.
   const face = new PixelBuffer(17, 18);
@@ -149,7 +177,7 @@ export function drawDrillPlayer(look: Appearance, club: Kit, pose: DrillPlayerPo
   const gaze = Math.round(sample?.gaze ?? 0);
   face.blit(reduce(master, 4), 1, 2 - gaze);
   const actor = { ...look, headPixels: face };
-  if (pose === 'idle' || pose === 'run' || pose === 'launch') {
+  if (pose === 'idle' || (pose === 'run' && !sample) || pose === 'launch') {
     return { pixels: bareLegged(kit, k => drawPrototypePlayer(actor, k, pose === 'idle' ? 'idle' : 'run', frame, 'side', false,
       undefined, 0, pose === 'launch' ? 'drive' : undefined)) };
   }
@@ -160,12 +188,14 @@ export function drawDrillPlayer(look: Appearance, club: Kit, pose: DrillPlayerPo
   const brush = contactPainter(b);
   const p = fitLegs(sample.body);
   const arm = (shoulder: Point, hand: Point, far: boolean) => {
-    const points = bentContactArm(shoulder, hand, hand[1] < shoulder[1] ? -1 : 1);
+    // Keep the elbow behind the hand as it swings past the hip.
+    const reverse = pose === 'run' ? hand[0] <= shoulder[0] : hand[1] < shoulder[1];
+    const points = bentContactArm(shoulder, hand, reverse ? -1 : 1);
     brush.arm(points.shoulder, points.elbow, points.hand, look, far);
   };
   brush.legs(p, look, { ...kit, trim: kit.sock });
-  // In side view both shoulders turn toward the crate, leaving room for a paired grip.
-  arm(add(p.shoulder, sample.prop ? 0 : -4, 0), sample.far, true);
+  // The runner turns side-on. A paired grip turns both shoulders towards the crate.
+  arm(add(p.shoulder, pose === 'run' ? 1 : sample.prop ? 0 : -4, 0), sample.far, true);
   // The chin lifts with the gaze. Keep the neck joined to the shoulders.
   b.fillRect(p.shoulder[0], p.shoulder[1] - 4, 3, 5, shade(look.skin, .72));
   brush.torso(p, look, kit);
@@ -176,7 +206,7 @@ export function drawDrillPlayer(look: Appearance, club: Kit, pose: DrillPlayerPo
     face.set(x + 1, 15 - gaze, 0xe6756b);
   }
   b.blit(face, Math.round(p.head[0]), Math.round(p.head[1]));
-  arm(add(p.shoulder, 4, 0), sample.near, false);
+  arm(add(p.shoulder, pose === 'run' ? -1 : 4, 0), sample.near, false);
   b.outline(OUTLINE);
   const stature = pose === 'bath' ? 0 : look.stature;
   return { pixels: stand(b, stature),

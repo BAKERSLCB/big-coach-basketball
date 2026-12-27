@@ -238,6 +238,18 @@ Passing from 60 adds or takes 0.2. A pass that fails is deflected to a loose bal
 intercepted (35%) or thrown away (15%). A basket within two seconds of the catch and no
 more than one dribble credits an assist.
 
+**Receiving a live pass (#218, 26 December 2026).** Show the target hands and reach over the
+last quarter-second of flight, compressed to fit a short pass. The receiver reaches even if the
+ball will be tipped or thrown away. The ball stays in flight until the actual catch. He gives
+at the elbows and draws the ball in within the first tick, before turning. Seen from behind,
+he sits over the planted foot and keeps the ball visible just outside the hip.
+The full load takes 0.15 seconds. A new pass, dribble or
+shot takes over immediately. The view reads the incoming direction and catch tick from the holder's
+snapshot. Tracking the flight through contact keeps the hands on the same side when the
+passer cuts across the lane (seed 4, tick 4098), including on a seek. The tap, inbound and alley-oop keep their own
+timing. In the Red v Blue lab at seed 7, compare Stoden catching at tick 683 and passing at 686
+with Wesrett catching at 1514 and beginning his corner shot at 1517.
+
 **The alley-oop (added).** With a man cutting to the rim, or a runner on a break, and nobody waiting
 there, the passer may throw it up at the hoop instead. Tall men and good finishers are thrown it most.
 It goes over the defence but is harder to complete (−8), and the man who catches it is already on his
@@ -674,7 +686,8 @@ would keep him resting, orange once it wants him off.
 
 - **View.** Isometric, on the rugby match's own 2:1 grid: home attacks down-right, away
   up-left. Everything on court goes through one projection.
-- **Camera** on the half of the court in play; it travels with the ball in transition.
+- **Camera.** Frame the half in play between the scoreboard and commentary. On a break, follow the ball and nearest
+  chasing defender, leaving space for the pass ahead. The [camera rules](basketball-art.md#camera) give the ball priority when the pack stretches out.
 - **Ball-handler ring**, as now. It turns in the last three seconds of the shot clock.
 - **The shot** draws its arc. The result is called at the rim: through the net, off the
   rim, off the backboard.
@@ -740,6 +753,28 @@ from nothing on both.
 **The readability risk.** Ten bodies share half a court on a phone. Slice M1 exists to
 answer this before anything else is built. If it does not read, the fallbacks are a
 court drawn larger than scale, and wider spacing in the offence's shapes.
+
+### Signature dunks (#213, #223 and #232, 26 December 2026)
+
+The permanent drawing key with `/dunk-v1` picks one of eight finishes. A missing key gives a
+tomahawk. Use the scorer's roster identity even if they came off the bench. In normal play,
+use the favourite if it fits the play and neither of the last two made dunks used it. A miss,
+block or layup leaves that history alone. The reel and All-Star contest still name their moves.
+
+The first restrained mix is a **trial**. Only a specialist on a break, in the open or catching a
+lob can spin, flip or go through the legs. A lob rules out through the legs and the reverse.
+Leave at least two ordinary dunks between tricks. A hash of the shot tick allows a flip on
+one in six eligible attempts or a spin or through-the-legs finish on one in three. Otherwise
+pick a fresh ordinary move from the same tick. The animation, camera and call use that one
+selection. Contact and landing keep their existing timing. No new match draws, save fields,
+pauses or Highlights clips.
+
+In Red v Blue seed 7, compare #19's reverse at 2659–2671, #31's hammer at 3157–3169
+and reserve #36's tomahawk at 6472–6485. Seed 3 shows #42 through the legs at 1727–1739.
+Across Red v Blue seeds 1–100, the same 823 made dunks gave 39 tricks (previously 191),
+including 7 flips (previously 67). The longest run of tricks fell from four to one. The style
+matched the player's favourite 363 times (previously 122 by chance). No style repeated within
+the last two in either pass. Still open in #232 are device review and the final mix.
 
 ## 11. Traits
 
@@ -981,6 +1016,175 @@ Still open. Each needs Leon, O9 before Stage 2 and the rest at the slice named:
   the save keys and the hosting names all take it. *Recommendation:* work under "Big
   Coach Basketball" and settle the name before Stage 2 begins.
 
+### Personal reactions (#223, #232, 26 December 2026)
+
+Use the existing eight celebration frames. A power player stays grounded, pulls one fist to his chest
+and lifts his chin. A spring player lifts one leg and opens both palms. The standard two-arm cheer and
+the spark player's alternating pumps remain available. All four share the existing celebration window.
+In the pose viewer compare the rows on frame 3. In Red v Blue try seed 3 near tick 7195 for #13
+and seed 7 near 7790 for #3.
+
+A score can only trigger the scorer's and passer's live reactions once its make event arrives. Check
+their recorded roster identities when available so a replacement in the same slot cannot claim the
+play. A fresh ball touch wins over the routine reaction. Dunk landings, the lob passer, contest
+exhibitions and the full-time selection retain their existing treatment. No added pause, camera
+effect, result change or new career data. Crowd and mascot responses remain under #230.
+
+### Signature jump shots (#223, first study, 26 December 2026)
+
+The ordinary jumper is joined by two finishes. A compact shooter loads low, drops the guide hand early and folds the wrist forward through the landing. A high shooter rises upright and spreads the guide arm while keeping the shooting hand up. Both meet the original ball at frame 4 and release on frame 5. The same finish appears after the release in Shoot Past the Bins. No change to flight, timing, odds or the match engine.
+
+Use one permanent drawing choice per player. The appearance key takes precedence over the career ID. A generated rival without either uses the same name as the face. The lab uses its original team and roster index. The drawing key with the suffix `/shot-v1` picks one of high, snap and standard, with standard for a missing key. This resolves competing styles once, even for a player with several traits. There is no automatic change with age, height, ability, trait level, lineup slot or club. The drawing affects no save fields. The existing frame store includes the full look in its key.
+
+In the art viewer compare all three rows for the same shooter in six directions. In Red v Blue seed 7, watch #53 Wesrett at tick 1524, #42 Ashley at 1801 and #48 Pelster at 2907.
+
+
+### Off-ball stride contrast (#223, 26 December 2026)
+
+Leon asked for clearer differences at match speed. Glide stays tall with level hips, low hands
+and a shallow heel lift. Drive leans into the run, dips on contact and brings the heel up before
+the knee comes through. In profile the arms swing through a wider arc on Drive. From the front
+and back, both styles keep the standard elbow bend relative to the shoulder.
+
+Both runs keep the twelve court beats and the original planted shoes. Only the free foot changes
+height and pitch. The six-beat chase drill shows the same posture, arm swing and heel recovery,
+with both styles landing together. The standard run, launch, tired run and dribble stay as drawn.
+Compare the three run rows at frames 0, 2 and 5, then play the loop at normal speed.
+
+### Player movement (#223, 26 December 2026)
+
+Leon approved individual running styles, dribble rhythms, shooting forms and signature moves.
+The match reads a permanent drawing key at cast time. Use the appearance key, then the career ID.
+A named generated rival with neither uses the same name as the face. The lab uses its roster key.
+Missing keys use the standard motion. No age, ratings or gameplay traits change the drawing.
+
+The four choices in `motionFor` have separate versioned suffixes. A player's run, ordinary dribble,
+signature action and preferred dunk can coexist with any shot form. Each action has one owner. For example,
+Red #53 has the standard stride, a hesitation, the snap release and alternating fist pumps.
+A crossover or protected dribble keeps its own hand path, even for a player with a hesitation.
+The tired run and established finishes also keep their existing timing.
+
+| Choice | What to watch | Red v Blue example in the combined preview |
+| --- | --- | --- |
+| Glide | Reduced rise and lower heel recovery | Seed 7, #45 near tick 5469 |
+| Drive | Forward lean and a higher heel after push-off | Seed 7, #3 near tick 364 |
+| Low | Early push and a deeper shoulder drop | Seed 7, #42 near tick 3693 |
+| Hang | High hesitation and a late downward push | Seed 3, #53 near tick 1124 |
+| Power | Braced rebound load and landing, including the opening toss | Seed 3, #13 near tick 1402 |
+| Spring | Coil low before a contest | Seed 3, #3 near tick 8769 |
+| Spark | Alternate left and right fist pumps | Seed 7, #35 near tick 5440 |
+
+The existing running drill uses the same stride choice and the shooting drill keeps its shot form.
+The court uses a twelve-frame cycle and the small practice figure uses six beats. Neither changes
+world speed, shot odds or the match clock. The ordinary bounce still hits the floor at frame index
+6. Rebounds keep both wrists fixed and contests return to the base pose at contact. The frame
+cache already keys on the entire look. No save data or random draw is added.
+
+For comparison, open `/src/match/hoops/view/review.html?player=2&frame=3`. The final label
+is the favourite dunk. Before that, the selector
+lists stride, handle, shot, then action. Compare the rows with the same player in each direction.
+The screen brace in #245 uses build and the rebound uses the power signature.
+Practice coverage beyond the existing drills and physical device checks remain open in #223.
+
+### Two-handed rebounds (#220, #223, 26 December 2026)
+
+A player close enough to jump faces the incoming miss through the landing. The open hands
+close around the existing ball anchor on frame index 3, 45% of the way through the fall.
+The winner pulls it past the cheek and plants both feet wide on frame 5 before tucking it
+on frame 6. The power variation lowers the hips while keeping both wrists and feet in place.
+The opening toss uses only the open-handed frames. A long chase stays on the floor.
+The recorded rebound tick still determines possession. A pass or whistle ends the brace.
+
+In Red v Blue, compare the two power recoveries after blocks in seed 3 (Red #13 at ticks
+1399–1411 and Blue #52 at 1530–1542). Red #19 takes an offensive board at 3920 and passes
+at 3927. Check seed 2 at 1470 for a foul and seed 7 at 564–596 for Red #53 chasing the
+long miss and collecting it at 584. Compare the standard and power rows in the art viewer
+through frame indices 2–6.
+
+For a direct seek into a miss, the snapshot carries the chaser's distance from the landing point
+at each elapsed tick of the fall. The view checks the same early reach window at any playback
+speed. Getting close only after that window means chasing the loose ball on the floor. Compare
+Red v Blue seed 7, ticks 1683–1689, with the recovery at 1690. The distances are transient view
+data and do not feed the contest, the recorded rebound or the career save.
+
+The winner faces back along the flight even when seeking into a nearly vertical catch.
+The held snapshot keeps that same line through the landing, including a late pickup off
+the floor. Compare live play with a direct seek at seed 2 tick 8124, seed 5 tick 3871
+and seed 7 tick 584. A new flight clears the direction.
+
+### Staying in front and getting beaten (#219, #232, 27 December 2026)
+
+Leon asked for individual lateral footwork and desperate recoveries. In open play the
+lead shoe opens into the direction of travel and the other closes the gap. Glide guards
+spread both arms. Drive guards sit lower and alternate a high and low hand with direction.
+Tired guards carry their hands lower and sink into each step. They can rest when stopped.
+
+The guard's heading carries the plant into the turn, even with the driver closer than
+half a metre. Near vertical, he leads with the shoulder towards the attacking end.
+Compare Red 42 in seed 1 at ticks 945–949 and Blue 48 in seed 6 at 3912–3916,
+both live and stepping from a direct seek.
+
+Only a revealed blow-by lets the assigned defender lose his balance. The picture reads
+the same marking assignment as the drive, including a switch. One player throws his
+hands higher, another catches his weight on a wider base. He plants, turns and leans into
+his own running stride if moving. Low legs delay the upper-body recovery. His shoes still
+cover the same ground. A pass or shot ends this immediately so help and contests have
+priority. The marker, reveal tick and speed are view data only. A contained drive or a
+crossover alone earns no stumble. No extra miss, contact, steal or fall is inferred.
+
+### Defensive box-outs (#220, 27 December 2026)
+
+A defender on a box-out job backs up to the assigned opponent only when that opponent
+is crashing or chasing within 1.25 m. The defender must be within the short zone, with
+the basket within 60° of the direction away from the opponent. The snapshot includes
+the current matchup after switches and the defender’s speed for replay. Runners keep
+running. At sliding speed the feet shuffle, and at rest both shoes stay planted.
+
+The defender sets wide for the first 0.25 s of the shot, braces low and opens to the
+ball 0.15 s after it comes off the rim. Power players sit wider and lower. Spring
+players come up higher on the turn. The pose ends by the two-handed catch window
+and never moves either player, awards possession or delays the winner’s jump.
+A block has its own recovery.
+
+Watch Red #31 in Red v Blue seed 7 at ticks 555, 557 and 567, then the loose ball
+pickup at 584. At the other end Blue #24 sets at 2577, braces at 2580 and turns
+at 2593. Red #18 shows the power variation at 6429. Compare all three box-out rows
+in the art viewer at frame indices 0, 3 and 6.
+
+### Defending the release · 27 December 2026
+
+Implemented for review under [#213](https://github.com/ch-leon/big-coach-basketball/issues/213)
+and [#219](https://github.com/ch-leon/big-coach-basketball/issues/219). The camera shows
+the defender applying pressure in the shot calculation. At release, a recorded block or foul
+identifies that defender. Open shots and free throws have no invented challenge.
+
+- On the break both players must be travelling towards the hoop, with a trailing defender
+  gaining at least a body radius before the gather. He takes a running jump with one arm
+  extended. A defender already protecting the rim sets his feet and goes up with both hands.
+  Away from the rim he brakes, reaches high and comes back down sooner.
+- The gather gives away no result. A defender can arrive or leave as the shooter goes up.
+  The picture keeps the shooter’s approach in `snapshot.takeoff` separately from
+  `snapshot.challenge`. The first gather tick, position, heading and speed let a replay
+  start on the same foot even if the shooter started unguarded. On a lob the approach
+  comes from the pass and the gather starts at the catch.
+- The defender faces the release through the landing. On a block, his open hand meets
+  the ball 120 ms after release. The deflection starts at the fingers even on a high lob
+  near the top of the screen. **BLOCK!** appears over the player a tick later. The live
+  rebound decides possession. A failed challenge can end in a clean dunk.
+- When perspective puts a real block just beyond the open fingers, carry the
+  jump up or across by at most 24 world px per axis. Keep both arm segments and
+  the release point fixed. Compare the fingertip line with the 3.5 px ball
+  radius just before contact, at 120 ms and just after. Red v Blue seeds 166
+  (5332) and 815 (6822) exercise a long reach and a high lob respectively.
+- A held shooting pose and a blocking hand get painted on the requested frame even when
+  other players have used the usual three new pictures. This applies to makes, misses
+  and blocked releases alike. Red v Blue seed 3 at 1399 exercises a busy release.
+- A blocked lob carries its own descent through the plant. Compare seed 1 from the catch
+  at 10267 to the block at 10274 and the grounded recovery at 10286, live and after a seek.
+- Tick history drives the same read after a seek. Existing shot odds, decisions, scores and
+  match speed stay intact. For review use Red v Blue seeds 11 (tick 5736), 32 (1152),
+  3 (1399) and 11 (10290) for the break, opposite lob, standing block and jumper.
+
 ### Following the ball through traffic · 27 December 2026
 
 Implemented for review under [#221](https://github.com/ch-leon/big-coach-basketball/issues/221).
@@ -991,6 +1195,10 @@ has limited the height of a high pass or shot.
 - A nearby player only becomes translucent where their drawing covers the ball. A reaching
   hand stays visible across the near edge. When the arm folds over a held ball, draw the
   leather after the forearm and before the fingers. The ball keeps its radius and centre.
+- On a strip the outside hand scoops the ball past the free arm. When a defender
+  turns away after a strip or interception, soften the part of his own kit covering
+  the grip. Keep his number visible over the upper edge and his fingers on the ball.
+  Check Red v Blue seed 3 at ticks 221–230 and seed 4 at 6766–6775.
 - Soften only the patch of foreground glass, frame or support in the way. Keep both rim
   halves and the net in their original order so a ball passing behind the basket stays
   distinguishable from a make. Keep the possession ring and existing camera movement.
@@ -1003,5 +1211,8 @@ for the overlap on a block. Follow the first rebound or pass after each shot.
 
 Player labels must clear both the live ball and the hoop. Set the text resolution when
 creating the label so the drawn size on a high-density canvas matches its measured bounds.
-This also applies to the dunk headline and player name. If the rebound caption overlaps the preceding block or miss, the rebound takes its place. Wider broadcast timing stays
+This also applies to the dunk headline and player name. Wait for the displayed
+rebound tick, including when the next snapshot has arrived early. If the rebound
+caption overlaps the preceding block or miss, the rebound takes its place then.
+Wider broadcast timing stays
 with [#214](https://github.com/ch-leon/big-coach-basketball/issues/214).
