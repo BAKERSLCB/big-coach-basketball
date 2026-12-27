@@ -68,6 +68,15 @@ for(const f of all){
  unique.add(which(f));
 }
 const look={
+  "power/keep-it-open":"The loose ball is live until 6037. Follow the fingers through the entire approach.",
+  "power/supporting-hand":"Both palms wait for the recovery. Check the far hand in particular.",
+  "power/reach-right":"Watch the reach from the other side before the grip at 4763.",
+  "power/loose-fingers":"Keep an eye on the fingertips just before 8536.",
+  "power/quick-shot":"Watch the instant jump shot after the recovery. The ball stays on the gathering side.",
+  "power/side-jumper":"Follow the ball and shooting hand from the side.",
+  "power/front-layup":"Watch the recovery straight into a layup in the front view.",
+  "power/catch-to-post":"The loose-ball chase ends. The same player gets into the post and meets resistance.",
+  "power/immediate-post":"A quick change from picking up the ball to playing with his back to the basket.",
   "atmosphere/last-minute-clock":"Blue’s basket came before the last minute. Watch the visitors sit down and stay seated when the clock reaches one minute.",
   "atmosphere/on-the-inbound":"Compare the response to this earlier lob at the one-minute mark with the pass coming back into play. The crowd sits at the catch.",
   "atmosphere/level-then-live":"Red #53 levels it. Watch the coach as the game clock restarts on the inbound catch.",
