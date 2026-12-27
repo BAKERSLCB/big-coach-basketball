@@ -143,7 +143,12 @@ function rimLift(u: number, from = OVER_RIM, peak = RIM_RX): number {
 }
 /** Leave some speed at either end of a short reach, especially for a late jumper. */
 function reach(t: number): number {
-  return mix(smooth(t), clamp01(t), 0.25);
+  return mix(smooth(t), clamp01(t), 0.45);
+}
+/** The game clock runs before the rebound is awarded. On the same tick the horn wins. */
+function hornBeforeCatch(now: HoopsSnapshot, flight: Extract<HoopsSnapshot['ball'], { kind: 'loose' }>): boolean {
+  const left = flight.t0 + flight.ticks - now.tick;
+  return now.phase === 'over' || (now.clock.running && Math.round(now.clock.game / TICK_S) <= left);
 }
 /** A way of facing as a number, 0 to 5. */
 const turn = (f: Facing): number => (f.view === 'front' ? 0 : f.view === 'side' ? 2 : 4) + (f.left ? 1 : 0);
@@ -582,9 +587,8 @@ export class Stage {
     if (f.kind !== 'loose' || now.phase !== 'rebound') return;
     const m = this.moments;
     if (m.blockTick === f.t0 && (f.chaser === m.blockOn || f.chaser === m.blockPlayer)) return;
-    // A horn during the landing leaves no time to take the rebound.
-    // Don't pull the ball into hands that cannot get there.
-    if (now.clock.running && now.clock.game + (now.tick - f.t0) * TICK_S < ANIM.rimReady && dunkCarom(now, m)) return;
+    // A last-second miss can stay loose all the way to the horn.
+    if (hornBeforeCatch(now, f) && dunkCarom(now, m)) return;
     // Both bodies use the same early ticks in play and on a seek.
     const cutoff = ANIM.reboundBy * f.ticks;
     const there = now.reboundApproach?.some((at, tick) => tick < cutoff && dist(at, f.to) < ANIM.reboundM);
@@ -1016,7 +1020,9 @@ export class Stage {
           const arrival = Math.max(close, plant) / flight.ticks;
           catchUp = reach((u - arrival) / (ANIM.reboundTake - arrival));
         }
-        const near = up ? catchUp : u < 0.5 ? 0 : smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
+        let near = up ? catchUp : u < 0.5 ? 0 : smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
+        // Never pull it to a low catch either if the clock will run out first.
+        if (offRing && hornBeforeCatch(now, flight)) near = 0;
         // The path already joins the release. A distant chaser turning
         // before he influences it cannot cut it short.
         joined = (blocked || !!offRing) && (!near || Number.isNaN(this.path) || (!!offRing && up));

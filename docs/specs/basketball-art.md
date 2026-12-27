@@ -285,7 +285,10 @@ clock. The game still chooses every basket, miss, foul, steal and rebound.
   A foul still goes to the line. At a quarter break carry the ball off the near lip
   and land from the actual release. If the final horn coincides with the miss, freeze
   on the lip. If it comes during the bounce, keep the ball on its arc. Everyone lands.
-  Compare seed 155 at 6854, seed 230 at 11414 and seed 4032 at 12062.
+  If the quarter ends on or before the earliest possible rebound, keep the ball loose
+  all the way to the horn. The clock runs before the rebound can be awarded.
+  Compare seed 155 at 6854, seed 230 at 11414, seed 4032 at 12062 and seed 2037 at
+  11564. In seed 2215, the first possible rebound and the break both fall on 9241.
 - **Score.** Follow the finishing wrist down to the bent ring. Start a reverse from
   the turned grip. On a through-the-legs finish, shift weight from the far hand as
   the other comes overhead. Paint the grip before a less urgent running pose, even

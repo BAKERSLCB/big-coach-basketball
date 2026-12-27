@@ -174,7 +174,7 @@ describe('the last grip at the rim', () => {
     expect(missedDunk({ ...r.cur, phase: 'interval' }, stage.moments)).toBeUndefined();
   });
 
-  it.each([[4032, 12060], [4532, 12055], [2260, 10843]])('keeps the bounce when time runs out after the miss at %i/%i', (seed, miss) => {
+  it.each([[4032, 12060], [4532, 12055], [2260, 10843], [2037, 11557]])('keeps the bounce when time runs out after the miss at %i/%i', (seed, miss) => {
     const r = new Runner(factory, seed);
     r.seek(miss - 1);
     const stage = draw(r);
@@ -195,6 +195,23 @@ describe('the last grip at the rim', () => {
     expect(stage.ball).toEqual(draw(r).ball);
     if (stage.ball.ground - stage.ball.height >= ring.y) expect(Math.abs(stage.ball.x - ring.x)).toBeGreaterThan(RIM_RX);
     expect(stage.bodies.every(b => b.up === 0)).toBe(true);
+  });
+
+  it('leaves the ball loose when the quarter ends on the first possible rebound tick', () => {
+    const r = new Runner(factory, 2215);
+    r.seek(9227);
+    const stage = draw(r);
+    if (r.cur.ball.kind !== 'loose') throw new Error('expected a missed dunk');
+    const end = r.tick + r.cur.ball.ticks;
+    expect(Math.round(r.cur.clock.game / TICK_S)).toBe(r.cur.ball.ticks);
+    while (r.tick < end) {
+      r.step();
+      draw(r, stage, 1, TICK_S);
+      expect(stage.ball.by).toBe(-1);
+      expect(draw(r).ball.by).toBe(-1);
+      expect(r.cur.events.some(e => e.kind === 'rebound')).toBe(false);
+    }
+    expect(r.cur.phase).toBe('interval');
   });
 
   it('leaves both sides on their feet when the last miss ends the game', () => {
@@ -250,6 +267,8 @@ describe('the last grip at the rim', () => {
     [1189, 11129, 9], [1396, 3374, 1], [2023, 8910, 9], [2823, 10687, 3],
     // The original finisher lands, then goes back up for his own miss.
     [4399, 1069, 0],
+    // A long reverse off either side needs a quick, even flight back to his hands.
+    [359, 2390, 4], [1009, 6579, 8], [5875, 1471, 6],
     // The horn at either end on the miss, or one or two ticks later.
     [155, 6854, 9], [215, 8496, 3], [38, 5662, 4], [29, 5189, 9], [317, 8592, 8],
     // A late reach would otherwise pull it across the net and back at the break.
@@ -332,6 +351,16 @@ describe('the last grip at the rim', () => {
     if (r.cur.phase !== 'rebound') return;
     while (!r.cur.events.some(e => e.kind === 'rebound') && r.tick < rim + 60) {
       r.step();
+      // At 1009/6600 the whistle sends the ball straight out for an inbound.
+      if (r.cur.events.some(e => e.kind === 'foul')) {
+        expect(r.cur.events.find(e => e.kind === 'rebound')?.player).toBe(shooter);
+        expect(live.ball.by).toBe(shooter);
+        expect(live.bodies[shooter]!.picture.anim).toBe('rebound');
+        draw(r, live, 1, TICK_S);
+        expect(r.cur.phase).toBe('inbound');
+        expect(live.ball.by).toBe(-1);
+        return;
+      }
       draw(r, live, 1, TICK_S);
     }
     const board = r.cur.events.find(e => e.kind === 'rebound')!;
