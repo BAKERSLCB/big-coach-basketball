@@ -379,7 +379,7 @@ export class HoopsScene extends Phaser.Scene {
     // After a seek the old pop-ups are about another moment; one from this very frame is not.
     if (cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS) for (const p of this.popups) if (p.age > 0) p.age = POPUP_MS;
     this.lastTick = cur.tick;
-    readMoments(r.history, cur.tick, this.stage.moments, cur.men);
+    readMoments(r.history, cur.tick, this.stage.moments, cur.men, this.stage.dunks);
     this.stage.update(prev, cur, alpha, dt, jumped, r.history);
     // A highlight cut or a seek drops the previous zoom before drawing the new frame.
     if (jumped && Math.abs(cur.tick - this.shownTick) !== 1) {

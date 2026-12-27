@@ -118,6 +118,10 @@ A career from the rugby league game does not open here.
   The card shows a range that is always true, and a better Academy narrows it. They grow between
   seasons and are done by 21. Men already in a career keep their height; new juniors can grow
   ([#106](https://github.com/ch-leon/big-coach-basketball/issues/106)).
+- **A favourite dunk.** Watch one player favour the two-handed hammer while another turns
+  for a reverse. Flips are rare in regular matches. The dunk reel and All-Star contest keep
+  all eight finishes ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223),
+  [#232](https://github.com/ch-leon/big-coach-basketball/issues/232)).
 - **See the chase on a fast break.** The camera follows the ball and the nearest chasing defender, with room
   ahead for the pass and the runners’ feet clear of the commentary when they fit
   ([#216](https://github.com/ch-leon/big-coach-basketball/issues/216)).

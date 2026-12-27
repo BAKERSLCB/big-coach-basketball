@@ -20,7 +20,7 @@ import { FRAMES, GATHERED, holding, RELEASED, type HoopsAnim, type HooperPicture
 import { BENCH, BenchView, changeNo, offAt } from './bench';
 import { courtToWorld, headingToScreen, LIFT_PX } from './layout';
 import { SHOW, yawAt, type Show } from './show/choreo';
-import { STYLES } from './show/styles';
+import { STYLES, type DunkCast } from './show/styles';
 
 /** Where a tipped man's feet go so that he turns about his middle: world px from where they would be. */
 export function tipped(roll: number, out: { x: number; y: number }): void {
@@ -125,6 +125,7 @@ const nobody = (): never => {
 export class Stage {
   /** The twenty, by id. */
   readonly men: readonly Hooper[];
+  readonly dunks: DunkCast;
   /** Everyone who isn't. */
   readonly bench: BenchView;
   /** The ten places on the floor. */
@@ -156,6 +157,7 @@ export class Stage {
   /** For the match `s` is from, at whatever tick. */
   constructor(s: HoopsSnapshot, lookFor?: LookFor) {
     this.men = hooperMen(s.men, lookFor);
+    this.dunks = { preferred: this.men.map(h => h.look.motion?.dunk), chosen: new WeakMap() };
     this.bench = new BenchView(s);
     this.dribbles = s.players.map(() => new Dribble());
     this.bodies = s.players.map((p) => this.men[p.man]!).map((hooper, i) => ({
