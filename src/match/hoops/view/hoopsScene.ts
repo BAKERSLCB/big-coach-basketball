@@ -34,8 +34,10 @@ import { HallLights } from './lights';
 import { paintRing, paintShadow } from './art/floorMarks';
 import { crowd, CROWD_HZ, fanPose, paintCourtside, standShirts, type Courtside, type Fan } from './art/crowd';
 import { paintHoop, type HoopPart } from './art/hoop';
-import { BALL_CELL, BALL_TURNS, FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y, paintBasketball, type Hooper } from './art/hooper/body';
+import { BALL_CELL, BALL_TURNS, FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y, hooperAnchors, paintBasketball, type Hooper } from './art/hooper/body';
 import type { HooperPicture } from './art/hooper/picture';
+import { carriedCentre, throughPlayer } from './ballSight';
+import { hoopOpacity } from './hoopSight';
 import { HooperFrames, type Worn } from './art/hooper/frames';
 import type { LookFor } from './art/hooper/cast';
 
@@ -101,6 +103,9 @@ interface Body extends Worn {
   canvas: Phaser.Textures.CanvasTexture;
   image: ImageData;
   pixels: PixelBuffer;
+  changed: boolean;
+  cleared: boolean;
+  grip: { x: number; y: number };
 }
 
 interface HoopView {
@@ -153,6 +158,8 @@ export class HoopsScene extends Phaser.Scene {
   private courtside: Courtside[] = [];
   protected stage!: Stage;
   private bodies: Body[] = [];
+  private readonly sight = { x: 0, y: 0, depth: 0 };
+  private readonly scratch = new ImageData(FRAME_W, FRAME_H);
   /** The ten off the court, by their seats. */
   private bench: Body[] = [];
   /** How to play what was on screen last frame, and the point the camera leans in on. */
@@ -253,7 +260,8 @@ export class HoopsScene extends Phaser.Scene {
       const image = canvas.getContext().createImageData(FRAME_W, FRAME_H);
       const sprite = this.add.image(0, 0, key).setOrigin(ORIGIN_X / FRAME_W, ORIGIN_Y / FRAME_H).setScale(HOOPER_SCALE);
       const shadow = this.add.image(0, 0, SHADOW_TEX).setDepth(DEPTH.shadow);
-      return { sprite, shadow, canvas, image, pixels: new PixelBuffer(FRAME_W, FRAME_H, image.data), shown: '', man: null, ball: false, waited: 0 };
+      return { sprite, shadow, canvas, image, changed: false, cleared: false, grip: { x: 0, y: 0 },
+        pixels: new PixelBuffer(FRAME_W, FRAME_H, image.data), shown: '', man: null, ball: false, waited: 0 };
     };
     this.bodies = this.stage.bodies.map((_, i) => body(PLAYER_TEX + i));
     this.bench = this.stage.bench.seats.map((_, i) => body(BENCH_TEX + i));
@@ -390,6 +398,7 @@ export class HoopsScene extends Phaser.Scene {
     this.drawRings();
     this.playMarks.draw(cur, this.stage.bodies);
     this.drawBall(dt);
+    this.revealBall();
     this.drawShow(cur, jumped, r.playing || cur.finished ? Math.min(delta, 50) / 1000 : 0);
     this.drawPopups(delta, prev, cur, alpha);
   }
@@ -496,12 +505,21 @@ export class HoopsScene extends Phaser.Scene {
     }
   }
 
-  /** Put a picture of a man on his canvas, uploading it only when it changes. */
+  /** Hold the grip of the painted pose even if the next frame has to wait. */
   private dress(b: Body, hooper: Hooper, picture: HooperPicture): void {
     const key = this.frames.next(b, hooper, picture);
+    b.changed = key !== null;
     if (key === null) return;
     this.frames.read(hooper, picture, b.pixels, key);
-    b.canvas.getContext().putImageData(b.image, 0, 0);
+    if (b.ball) b.grip = hooperAnchors(hooper.look, picture).ball;
+  }
+
+  /** Never edit the saved picture. Upload it again when an obstruction clears,
+   * even when the player's pose hasn't changed or we just jumped in time. */
+  private uploadBody(b: Body, clear: boolean): void {
+    if (!clear && !b.cleared && !b.changed) return;
+    b.cleared = clear;
+    b.canvas.getContext().putImageData(clear ? this.scratch : b.image, 0, 0);
     b.canvas.refresh();
   }
 
@@ -515,6 +533,7 @@ export class HoopsScene extends Phaser.Scene {
       b.shadow.setVisible(!!man && t.doing !== 'sat');
       if (!man) return;
       this.dress(b, man, t.picture);
+      this.uploadBody(b, false);
       const [x, y] = [snapPx(l, t.x), snapPx(l, t.ground)];
       b.sprite.setPosition(x, y).setDepth(t.ground + i * 1e-3);
       b.shadow.setPosition(x, y);
@@ -533,6 +552,24 @@ export class HoopsScene extends Phaser.Scene {
       b.sprite.setPosition(x + this.pt.x, y - snapPx(l, at.up) + this.pt.y).setAngle(at.roll).setDepth(at.ground + i * 1e-3);
       const shrink = 1 / (1 + (at.up / LIFT_PX) * 0.9);
       b.shadow.setPosition(x, y).setScale(shrink).setAlpha(0.6 + 0.4 * shrink);
+    }
+  }
+
+  private revealBall(): void {
+    const { by, loose } = this.stage.ball;
+    const ball = loose ? this.ball : this.sight;
+    if (!loose) {
+      const carrier = this.bodies[by]!;
+      carriedCentre(this.sight, carrier.sprite, carrier.grip);
+    }
+    for (const h of this.hoops) {
+      for (const { part, image } of h.parts) {
+        if (part.name !== 'board' && part.name !== 'stanchion') continue;
+        image.setAlpha(image.depth > ball.depth ? hoopOpacity(part, ball.x - image.x, ball.y - image.y) : 1);
+      }
+    }
+    for (const b of this.bodies) {
+      this.uploadBody(b, throughPlayer(ball, b.sprite, b.image.data, this.scratch.data));
     }
   }
 
