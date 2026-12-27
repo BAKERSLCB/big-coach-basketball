@@ -15,6 +15,8 @@ import { hooperMen, type LookFor } from './art/hooper/cast';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { ANIM, beaten, contester, crowdMood, cycleRate, isDunk, easeLift, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
 import { hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
+import { CENTRE, FLOOR, hooperPose, WIDTH } from './art/hooper/poses';
+import { swatTarget } from './art/hooper/swat';
 import { FRAMES, GATHERED, holding, RELEASED, type HoopsAnim, type HooperPicture, type View } from './art/hooper/picture';
 import { BENCH, BenchView, changeNo, offAt } from './bench';
 import { courtToWorld, headingToScreen, LIFT_PX } from './layout';
@@ -144,6 +146,9 @@ export class Stage {
   private path = NaN;
   /** The tick the dunk in the air took off, or NaN. */
   private flight = NaN;
+  /** Face the release through the follow-through, even once both men start chasing the loose ball. */
+  private swatTick = NaN;
+  private swatLeft = false;
   /** The snapshot last shown. */
   private lastTick = -1;
   /** Where the ball was in the last picture. */
@@ -195,6 +200,7 @@ export class Stage {
     this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, mood, beat, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
     for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped);
     this.placeBall(prev, cur, alpha, dt, jumped);
+    this.swat(jumped);
   }
 
   /** Who a dunk is over is settled as it goes up: whoever else comes near while he hangs there, it is still that man. */
@@ -306,7 +312,9 @@ export class Stage {
     f.ball = pick.ball;
     f.blink = pick.blink;
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
-    const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away];
+    // The lateral reach in a block has its own easing back to the floor point.
+    const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away && !f.swat];
+    f.swat = undefined;
     b.x = this.pt.x;
     b.ground = this.pt.y;
     b.up = b.motion.lift * LIFT_PX;
@@ -484,6 +492,50 @@ export class Stage {
     return faceToward(this.vec.x, this.vec.y, f);
   }
 
+  /** One release point for the deflection and the hand which deflected it. */
+  private blockedFrom(): Spot {
+    const m = this.moments;
+    if (m.blockOop) return this.inHands(m.blockOn, 'lob', 3, SHOW.lob * LIFT_PX);
+    if (m.blockRim) return this.inHands(m.blockOn, 'layup', RELEASED.layup! - 1, ANIM.layup * LIFT_PX);
+    return this.inHands(m.blockOn, 'jumpShot', RELEASED.jumpShot! - 1, ANIM.jumpShot * LIFT_PX);
+  }
+
+  /** Meet the shot where the shooter holds it. Never follow the loose ball down. */
+  private swat(jumped: boolean): void {
+    const { snap, time, moments: m } = this.ctx;
+    if (snap.phase !== 'rebound' || snap.ball.kind !== 'loose' || snap.ball.t0 !== m.blockTick || m.blockOn < 0 || m.blockPlayer < 0) return;
+    const b = this.bodies[m.blockPlayer]!;
+    const p = b.picture;
+    if (p.anim !== 'contest') return;
+    if (jumped || this.swatTick !== m.blockTick) {
+      const dx = this.blockedFrom().x - b.x;
+      this.swatLeft = Math.abs(dx) > 4 ? dx < 0 : p.left;
+      this.swatTick = m.blockTick;
+    }
+    p.left = this.swatLeft;
+    if (p.frame !== 3) return;
+    const since = (time - m.blockTick) * TICK_S - ANIM.blockHit;
+    const weight = smooth(1 - Math.abs(since) / 0.065);
+    if (!weight) return;
+    const at = this.ball.by === m.blockOn ? this.ball : this.blockedFrom();
+    // Four drawing texels to a world pixel. Depth and stature change how high
+    // the blocker needs to jump. The shot itself is never moved for him.
+    const scale = HOOPER_SCALE / 2;
+    const arm = hooperPose(b.hooper.look, p).farArm;
+    const x = CENTRE + (at.x - b.x) * (p.left ? -1 : 1) / scale;
+    const y = FLOOR + (at.ground - at.height - b.ground + b.up) / scale;
+    const target = swatTarget(arm, x, y, WIDTH);
+    const up = b.ground + (target.y - FLOOR) * scale - (at.ground - at.height);
+    b.up = Math.max(0, b.up + weight * Math.max(-b.up / 2, Math.min(LIFT_PX, up - b.up)));
+    // Beyond arm's length, carry the jump sideways by at most half a body.
+    const across = (x - target.x) * scale;
+    if (Math.abs(across) > 1) {
+      b.x += weight * Math.max(-9, Math.min(9, across)) * (p.left ? -1 : 1);
+      b.away = true;
+    }
+    p.swat = target.swat;
+  }
+
   private placeBall(prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean): void {
     const o = this.ball;
     const was = this.was;
@@ -559,11 +611,7 @@ export class Stage {
         // Blocked: away from the hands it was in as the blocker got to it.
         const hit = ANIM.blockHit / TICK_S;
         const w = (1 - clamp01((time - flight.t0 - hit) / (flight.ticks - hit))) ** 2;
-        const h = m.blockOop
-          ? this.inHands(m.blockOn, 'lob', 3, SHOW.lob * LIFT_PX)
-          : m.blockRim
-            ? this.inHands(m.blockOn, 'layup', RELEASED.layup! - 1, ANIM.layup * LIFT_PX)
-            : this.inHands(m.blockOn, 'jumpShot', RELEASED.jumpShot! - 1, ANIM.jumpShot * LIFT_PX);
+        const h = this.blockedFrom();
         o.x = mix(o.x, h.x, w);
         o.ground = mix(o.ground, h.ground, w);
         o.height = mix(o.height, h.height, w);
@@ -575,7 +623,9 @@ export class Stage {
         const p = now.players[flight.chaser]!.at;
         const up = c.motion.boarding;
         ends = turn(c.facing) * 2 + (up ? 1 : 0);
-        const near = up ? smooth(u / ANIM.reboundTake) : u < 0.5 ? 0 : smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
+        // A rebounder's catch cannot pull a block out of the shooter's hands before contact.
+        const start = flight.t0 === m.blockTick ? ANIM.blockHit / (flight.ticks * TICK_S) : 0;
+        const near = up ? smooth((u - start) / (ANIM.reboundTake - start)) : u < 0.5 ? 0 : smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
         const h = up ? this.inHands(flight.chaser, 'rebound', GATHERED.rebound! - 1, c.up) : this.inHands(flight.chaser, 'hold', 0, c.up);
         o.x = mix(o.x, h.x, near);
         o.ground = mix(o.ground, h.ground, near);

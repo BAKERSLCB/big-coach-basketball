@@ -980,3 +980,21 @@ Still open. Each needs Leon, O9 before Stage 2 and the rest at the slice named:
 - **O9. The exact name.** D4 fixes the family, not the name. The Android and iOS ids,
   the save keys and the hosting names all take it. *Recommendation:* work under "Big
   Coach Basketball" and settle the name before Stage 2 begins.
+
+### Defending the release · 27 December 2026
+
+Implemented for review under [#213](https://github.com/ch-leon/big-coach-basketball/issues/213)
+and [#219](https://github.com/ch-leon/big-coach-basketball/issues/219). The camera shows
+the defender applying pressure in the shot calculation. At release, a recorded block or foul
+identifies that defender. Open shots and free throws have no invented challenge.
+
+- On the break both players must be travelling towards the hoop, with a trailing defender
+  gaining at least a body radius before the gather. He takes a running jump with one arm
+  extended. A defender already protecting the rim sets his feet and goes up with both hands.
+  Away from the rim he brakes, reaches high and comes back down sooner.
+- The gather gives away no result. A real block brings the open hand to the shot at 120 ms
+  after release. The ball deflects from the shooter, the call follows a tick later and the
+  actual rebound decides who has possession. A failed challenge can end in a clean dunk.
+- Tick history drives the same read after a seek. Existing shot odds, decisions, scores and
+  match speed stay intact. For review use Red v Blue seeds 11 (tick 5736), 32 (1152),
+  3 (1399) and 11 (10290) for the break, opposite lob, standing block and jumper.

@@ -2,6 +2,8 @@
 // player shows: his action, the frame of it, which way he is turned, whether his feet
 // are moving and whether the ball is in his hands. The scene chooses it (anim.ts), the
 // store keys on it and the pose is built from it.
+import type { Swat } from './swat';
+
 export type Challenge = 'chase' | 'rim' | 'close';
 export type ScreenAnim = 'brace' | 'roll' | 'protect' | 'trail' | 'drop' | 'switch' | 'hedge';
 export type HoopsAnim = ScreenAnim | 'idle' | 'defend' | 'run' | 'dribble' | 'hold' | 'pass' | 'jumpShot' | 'layup' | 'dunk' | 'rebound' | 'contest' | 'steal' | 'celebrate'
@@ -32,6 +34,8 @@ export interface HooperPicture {
   ball: boolean;
   /** A defender chasing down a runner, guarding the rim or closing out a shooter. */
   challenge?: Challenge | undefined;
+  /** Turn and bend of the blocking arm. Only a real block has one. */
+  swat?: Swat | undefined;
   /** Eyes shut for a moment. */
   blink?: boolean;
 }

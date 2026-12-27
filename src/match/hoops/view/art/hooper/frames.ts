@@ -21,8 +21,9 @@ export function hooperTag(h: Hooper): string {
 /** One picture's key: two pictures that would paint the same pixels share it. */
 export function pictureKey(p: HooperPicture): string {
   const loose = p.anim === 'dribble' || p.anim === 'defend' || screenAction(p.anim);
+  const swat = p.anim === 'contest' && p.swat ? `/${p.swat.angle}/${p.swat.bend}` : '';
   const challenge = p.anim === 'contest' && p.challenge ? '/' + p.challenge : '';
-  return `${p.anim}${challenge}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}`;
+  return `${p.anim}${challenge}${swat}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */
@@ -71,14 +72,14 @@ export class HooperFrames {
   /**
    * The key of the picture to put on a canvas now, or null to leave what is on it: it is the same
    * one, or it isn't painted and can wait. It can't for another man's, nor when the ball has come
-   * into his hands or left them: the ball would be drawn nowhere, or twice.
+   * into his hands or left them, or for the hand which deflects a blocked shot.
    */
   next(on: Worn, h: Hooper, p: HooperPicture): string | null {
     const key = this.key(h, p);
     if (key === on.shown) return null;
     const ball = holding(p);
     if (!this.frames.has(key)) {
-      if (this.left <= 0 && on.waited < PAINT.wait && on.man === h && on.ball === ball) {
+      if (this.left <= 0 && p.swat === undefined && on.waited < PAINT.wait && on.man === h && on.ball === ball) {
         on.waited++;
         return null;
       }

@@ -11,6 +11,7 @@ import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
 import type { Leg } from '../../../../../labs/art/chibi/limbs';
 import { carryStride } from '../../../../../labs/art/chibi/stride';
 import { CENTRE as RUGBY_CENTRE, FOOT as RUGBY_FOOT } from '../../../../../art/prototype/player';
+import { swatPose } from './swat';
 import { FRAMES, reel, screenAction, type Challenge, type ScreenAnim, type HooperPicture, type HoopsAnim, type View } from './picture';
 
 /** The drawing: room to stretch both arms and the ball over the biggest man's head. */
@@ -635,10 +636,14 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   if (p.anim === 'trudge') return trudge(a, p.view, f);
   if (p.anim === 'dribble') return dribble(a, p.view, f, p.moving);
   if (p.anim === 'defend') return defend(a, p.view, f, p.moving);
-  if (p.anim === 'contest' && p.challenge) return solve(a, p.view, contestKey(p.challenge, p.view, a.stature, f));
+  if (p.anim === 'contest' && p.challenge) {
+    const pose = solve(a, p.view, contestKey(p.challenge, p.view, a.stature, f));
+    return p.swat ? swatPose(pose, p.swat) : pose;
+  }
   const t = TIMING[p.anim]?.[f] ?? 0;
   const k = keys(p.anim, p.view, a.stature);
   const i = Math.min(k.length - 1, Math.floor(t));
   const from = solve(a, p.view, k[i]!);
-  return t === i ? from : blend(from, solve(a, p.view, k[i + 1]!), t - i);
+  const pose = t === i ? from : blend(from, solve(a, p.view, k[i + 1]!), t - i);
+  return p.anim === 'contest' && p.swat !== undefined ? swatPose(pose, p.swat) : pose;
 }

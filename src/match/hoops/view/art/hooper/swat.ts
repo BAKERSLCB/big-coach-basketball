@@ -1,0 +1,42 @@
+// Drawing texels, before the left-facing reflection. The wrist sits just outside
+// the ball and the open fingers (20 texels long) brush its surface.
+import type { Arm, Pose } from './poses';
+
+const RAD = Math.PI / 180;
+const PALM = 19;
+
+/** Degrees from vertical and how far the elbow folds in, in drawing texels. */
+export interface Swat {
+  angle: number;
+  bend: number;
+}
+
+const length = (a: Arm): number => Math.hypot(a.wrist[0] - a.shoulder[0], a.wrist[1] - a.shoulder[1]);
+
+/** Quantise both joints so moving a fraction of a pixel doesn't cost a new painting. */
+export function swatTarget(arm: Arm, x: number, y: number, width: number): { swat: Swat; x: number; y: number } {
+  const [sx, sy] = arm.shoulder;
+  const full = length(arm) + PALM;
+  const bend = 8 * Math.round(Math.max(0, Math.min(48, full - Math.hypot(x - sx, y - sy))) / 8);
+  const reach = full - bend;
+  // Keep the wrist above the shoulder and fingertips inside the frame.
+  const turn = Math.asin(Math.max(-1, Math.min(1, (x - sx) / reach))) / RAD;
+  const room = Math.asin(Math.min(1, (width - sx - 9) / reach)) / RAD;
+  const angle = Math.max(-48, Math.min(72, 6 * Math.floor(room / 6), 6 * Math.round(turn / 6)));
+  return { swat: { angle, bend }, x: sx + Math.sin(angle * RAD) * reach, y: sy - Math.cos(angle * RAD) * reach };
+}
+
+/** The two halves of a contest arm are equal. Keep their lengths as the elbow folds out. */
+export function swatPose(pose: Pose, { angle, bend }: Swat): Pose {
+  const arm = pose.farArm;
+  const [x, y] = arm.shoulder;
+  const hand = length(arm) - bend;
+  const half = Math.hypot(arm.elbow[0] - x, arm.elbow[1] - y);
+  const out = Math.sqrt(Math.max(0, half * half - hand * hand / 4));
+  const s = Math.sin(angle * RAD), c = Math.cos(angle * RAD);
+  return { ...pose, farArm: {
+    ...arm, hand: 'open', layer: 'top', aim: angle - 90,
+    elbow: [x + s * hand / 2 + c * out, y - c * hand / 2 + s * out],
+    wrist: [x + s * hand, y - c * hand],
+  } };
+}
