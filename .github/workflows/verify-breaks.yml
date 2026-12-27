@@ -1,4 +1,4 @@
-name: Basketball match comparisons for stands-and-coaches
+name: Basketball match comparisons for stands-final
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ebbc0168bbd981f9b7977ff3232f7ec70d141271
+          ref: 3d4d8df880670b1ada9f3835fcca2c97ccf469ff
           path: atmosphere-after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -35,11 +35,11 @@ jobs:
           cp scripts/evidence.mjs "atmosphere-after/scripts/"
           (cd "atmosphere-after" && npm ci --no-audit --no-fund)
           (cd "atmosphere-before" && test "$(git rev-parse HEAD)" = "8062e0bfb0be64c45786ccc240bb2af1c6e36012" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/atmosphere-before" node scripts/evidence.mjs "atmosphere-before" "8062e0bfb0be64c45786ccc240bb2af1c6e36012" "../scripts/atmosphere.json")
-          (cd "atmosphere-after" && test "$(git rev-parse HEAD)" = "ebbc0168bbd981f9b7977ff3232f7ec70d141271" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/atmosphere-after" node scripts/evidence.mjs "atmosphere-after" "ebbc0168bbd981f9b7977ff3232f7ec70d141271" "../scripts/atmosphere.json")
+          (cd "atmosphere-after" && test "$(git rev-parse HEAD)" = "3d4d8df880670b1ada9f3835fcca2c97ccf469ff" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/atmosphere-after" node scripts/evidence.mjs "atmosphere-after" "3d4d8df880670b1ada9f3835fcca2c97ccf469ff" "../scripts/atmosphere.json")
           node scripts/compare-evidence.mjs atmosphere
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-stands-and-coaches
+          name: basketball-stands-final
           path: results
           retention-days: 90
           if-no-files-found: error
