@@ -228,6 +228,39 @@ at normal speed, on single steps and from a direct seek.
 
 Shadows and the rings under the ball handler are in `art/floorMarks.ts`.
 
+## Off-ball signals
+
+Implemented for review on 28 December 2026 under [#258](https://github.com/ch-leon/big-coach-basketball/issues/258).
+
+- **Ask once.** An open cutter checks the handler and shows a palm in stride after three
+  ticks on the cut if the passing lane is still clear. When a defender goes under a
+  screen, switches or helps, an open teammate on the perimeter can raise a high hand.
+  The handler may pass elsewhere. A pass in any direction ends the request.
+- **Warn.** After a switch or hedge, a third defender with planted feet points at the big
+  man once he starts rolling. The two defenders assigned to the screen keep their hands.
+  A defender who needs to slide drops the signal immediately.
+- **Acknowledge the pass.** After an assisted field goal, a free teammate can nod and
+  give the passer a thumbs-up on the way back. Require the recorded make, both players
+  still on court and the clock running. End by the inbound pass.
+- **Keep it brief.** At most one attacker and one defender signal together. Stagger their
+  starts and return to the underlying pose within 0.6 seconds. Keep both feet and the
+  spare arm in stride. A new job, screen, substitution, whistle or broken set takes
+  priority. Reduced motion holds a single gesture. The hand nearest the target stays
+  on that side and drops if the players cross in the picture.
+
+A cut can span more than one pass and has no separate event. `view/offBall.ts` reads
+the jobs and player identities on each tick, including those skipped in Highlights or
+rebuilt by a seek. It keeps the last two ticks for interpolation. `Stage` adds the
+optional pose after placing the players and ball. No match or save data is added.
+
+In Red v Blue, compare seed 1 at tick 215 (#13 cuts, #53 gets the pass) with seed 5
+at 720 (#32 cuts, catches at 733). Try seed 7 at 668 for a high hand beside the
+screen, or seed 4 at 6724 for #39 asking before his catch at 6747. In seed 1,
+look for #32 pointing after the switch at 2252, #44 after the hedge at 5339, and
+#3 thanking #48 at 2654. Watch seed 7 from 475 to 583 for a break and miss without
+any signals.
+`offBall.test.ts` checks both ends, interruptions, the paint budget and playback modes.
+
 ## Dunks and alley-oops (`show/`)
 
 A made shot at the rim by a big man, or by anyone on a break, is a dunk, and a dunk is a

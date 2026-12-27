@@ -8,6 +8,7 @@ import { readFrame, storeFrame, type StoredFrame } from '../../../../../labs/art
 import { FrameStore } from '../../../../../labs/art/trial/store';
 import { FRAME_H, FRAME_W, hooperHead, paintHooper, type Hooper } from './body';
 import { holding, reel, screenAction, type HooperPicture } from './picture';
+import { headView } from './signal';
 import { hooperPose } from './poses';
 
 /** Room for a whole game's worth of pictures, both benches included (about 6,300 to 6,800, nearly 16 MB), and a ceiling on their memory. */
@@ -21,6 +22,8 @@ export function hooperTag(h: Hooper): string {
 /** One picture's key: two pictures that would paint the same pixels share it. */
 export function pictureKey(p: HooperPicture): string {
   const weight = p.weight ? `/${p.weight.move}${p.weight.beat}/${p.weight.approach?.join(',') ?? ''}` : '';
+  const s = p.signal;
+  const signal = s ? `/${s.kind}${s.beat}${s.near ? '-' : '+'}${s.gaze}${s.pitch ?? ''}` : '';
   const contact = p.contact ? `@${p.contact.x},${p.contact.up}` : '';
   const loose = p.anim === 'dribble' || p.anim === 'defend' || screenAction(p.anim);
   const swat = p.anim === 'contest' && p.swat ? `/${p.swat.angle}/${p.swat.bend}` : '';
@@ -28,7 +31,7 @@ export function pictureKey(p: HooperPicture): string {
   const recovery = p.recovery === undefined ? '' : 'r' + p.recovery;
   const slide = p.anim === 'defend' && p.slide ? `/${p.slide.dx},${p.slide.dy}${p.slide.tired ? 't' : ''}` : '';
   const flair = p.flair ? `/${p.flair}${p.rising ? '+' : ''}${p.biteLeft ? '<' : ''}${p.plant ? '@' + p.plant.x + ',' + p.plant.y : ''}` : '';
-  return `${weight}${recovery}${contact}${p.anim}${flair}${challenge}${swat}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}${slide}`;
+  return `${weight}${recovery}${contact}${p.anim}${flair}${challenge}${swat}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && headView(p) !== 'back' ? 'z' : ''}${slide}${signal}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */
@@ -40,6 +43,7 @@ export interface Worn {
   man: Hooper | null;
   ball: boolean;
   waited: number;
+  signal?: boolean;
 }
 
 export class HooperFrames {
@@ -88,7 +92,9 @@ export class HooperFrames {
       // Keep the same priority whether the shot will be blocked or go through.
       const shooting = ball && (p.anim === 'dunk' || p.anim === 'lob' || p.anim === 'layup' || p.anim === 'jumpShot');
       const contact = shooting || p.weight?.move === 'dive' || p.weight?.move === 'scoop' || p.swipe !== undefined || p.swat !== undefined;
-      if (this.left <= 0 && !contact && on.waited < PAINT.wait && on.man === h && on.ball === ball) {
+      // A catch, slide or whistle must retire the old signal even on a busy frame.
+      const retired = on.signal && !p.signal;
+      if (this.left <= 0 && !retired && !contact && on.waited < PAINT.wait && on.man === h && on.ball === ball) {
         on.waited++;
         return null;
       }
@@ -97,6 +103,7 @@ export class HooperFrames {
     on.shown = key;
     on.man = h;
     on.ball = ball;
+    on.signal = !!p.signal;
     on.waited = 0;
     return key;
   }
@@ -115,7 +122,7 @@ export class HooperFrames {
   /** One face, blink and expression in one view is one drawing, whatever the body is doing. */
   private face(h: Hooper, p: HooperPicture, key: string): PixelBuffer {
     const pose = hooperPose(h.look, p);
-    const name = `${key.slice(0, key.indexOf(' '))} ${p.view} ${pose.mouth ?? ''} ${pose.hairSway} ${p.blink ? 'z' : ''}`;
+    const name = `${key.slice(0, key.indexOf(' '))} ${headView(p)} ${pose.mouth ?? ''} ${pose.hairSway} ${p.blink ? 'z' : ''}`;
     const kept = this.heads.get(name);
     if (kept) return kept.pixels;
     const pixels = hooperHead(h, p, pose, !!p.blink);

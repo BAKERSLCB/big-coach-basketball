@@ -10,6 +10,7 @@ import { bitePose, driveKey, driveReach, liftArc, runnerFinish, shotKey } from '
 import { weightPose } from './weightPose';
 import { actionPose } from './actionStyle';
 import { handlePose } from './handleStyle';
+import { signalPose } from './signal';
 import { stridePose } from './strideStyle';
 import { sum, type P } from '../../../../../labs/art/chibi/ink';
 import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
@@ -26,7 +27,7 @@ export const HEIGHT = 240;
 export const CENTRE = 112;
 export const FLOOR = 220;
 
-export type HandShape = 'fist' | 'palm' | 'open' | 'guard';
+export type HandShape = 'fist' | 'palm' | 'open' | 'guard' | 'point' | 'thumb';
 export interface Arm {
   shoulder: P;
   elbow: P;
@@ -991,14 +992,14 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     return p.rising ? liftArc(blend(pose(f), pose(f + 1), 0.5), p, f) : pose(f);
   }
   const base = basePose(a, p, f);
+  const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
   if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
-    const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
     // Keep the full running stride under the shoulder turn, including both foot plants.
     const chase = blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.19);
     return { ...chase, hip: stride.hip, near: stride.near, far: stride.far };
   }
-  if (!a.motion) return base;
-  if (p.anim === 'run') return stridePose(base, a.motion.stride, p.view, f);
+  if (p.signal) return signalPose(stride, p.signal, p.view);
+  if (!a.motion || p.anim === 'run') return stride;
   // The initial push, protection and hand change have their own paths.
   if (p.anim === 'dribble' && !p.handle && p.entry === undefined) return handlePose(base, a.motion.handle, p.view, f);
   return actionPose(base, a.motion.action, p.anim, p.view, f);

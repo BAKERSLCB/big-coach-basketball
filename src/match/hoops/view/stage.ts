@@ -8,6 +8,7 @@
 //
 // It only reads the match. Nothing it does reaches the sim.
 import { chargeSlide, finishPickup, meetLob } from './contactWeight';
+import { OffBall } from './offBall';
 import { Dribble } from './dribble';
 import { driveMove, plantFrom, shotMove, type DriveMove } from './offensiveFlair';
 import { TICK_S } from '../../core/engine';
@@ -164,7 +165,7 @@ export class Stage {
   private readonly asked: HooperPicture = { anim: 'idle', frame: 0, view: 'front', left: false, moving: false, ball: true };
 
   /** For the match `s` is from, at whatever tick. */
-  constructor(s: HoopsSnapshot, lookFor?: LookFor) {
+  constructor(s: HoopsSnapshot, lookFor?: LookFor, readonly offBall = new OffBall(), private readonly calm = false) {
     this.men = hooperMen(s.men, lookFor);
     this.dunks = { preferred: this.men.map(h => h.look.motion?.dunk), chosen: new WeakMap() };
     this.bench = new BenchView(s);
@@ -229,6 +230,8 @@ export class Stage {
       if (thief.picture.swipe === 'tip' && thief.picture.frame === 2) this.reach(thief, true);
     }
     this.swat();
+    this.offBall.read(prev, cur);
+    this.offBall.show(this.ctx.snap, this.ctx.time, this.bodies, this.ball, this.calm);
   }
 
   /** Reach for the actual bounce or pass. Keep three distances and heights
@@ -394,6 +397,7 @@ export class Stage {
     // A charge slides back on its own clock, including on a seek.
     const wasCharge = f.weight?.move === 'charge';
     const previousLeft = f.left;
+    f.signal = undefined;
     f.anim = pick.anim;
     f.weight = pick.weight;
     f.recovery = pick.recovery;
