@@ -67,6 +67,11 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Follow the ball in a crowd.** A small patch of the backboard, support or player in
+  front softens around the ball. You can see the reaching fingers, and the front of the
+  rim still crosses a shot on its way through
+  ([#221](https://github.com/ch-leon/big-coach-basketball/issues/221)).
+
 - **Defending the shot.** A defender chasing a break reaches from behind. A big waiting at the rim
   goes straight up with both hands. On a jumper the defender brakes with one hand high.
   Watch the ball leave the fingertips before **BLOCK!** appears over the player.

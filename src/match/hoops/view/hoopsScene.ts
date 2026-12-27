@@ -19,7 +19,7 @@ import { hoopAt, type Dir } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { cameraTarget, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
-import { dunkLine, popupFor } from './popups';
+import { dunkLine, popupFor, popupTick, reboundReplaces } from './popups';
 import { PlayMarks } from './playMarks';
 import { ANIM, crowdMood, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
@@ -34,8 +34,10 @@ import { HallLights } from './lights';
 import { paintRing, paintShadow } from './art/floorMarks';
 import { crowd, CROWD_HZ, fanPose, paintCourtside, standShirts, type Courtside, type Fan } from './art/crowd';
 import { paintHoop, type HoopPart } from './art/hoop';
-import { BALL_CELL, BALL_TURNS, FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y, paintBasketball, type Hooper } from './art/hooper/body';
+import { BALL_CELL, BALL_TURNS, FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y, hooperAnchors, paintBasketball, type Hooper } from './art/hooper/body';
 import type { HooperPicture } from './art/hooper/picture';
+import { carriedCentre, throughPlayer } from './ballSight';
+import { softenHoop } from './hoopSight';
 import { HooperFrames, type Worn } from './art/hooper/frames';
 import type { LookFor } from './art/hooper/cast';
 
@@ -89,8 +91,10 @@ const HOOP_TEX = 'hoops-hoop-';
 const CROWD_TEX: Readonly<Record<CrowdView, string>> = { front: 'hoops-crowd-front', back: 'hoops-crowd-back' };
 
 interface LivePopup {
+  kind: HoopsEvent['kind'];
   /** Match tick, including fractions. A pause cannot bring a block call forward. */
   showAt: number;
+  replaceAt: number;
   text: Phaser.GameObjects.Text;
   player: number;
   age: number;
@@ -103,6 +107,9 @@ interface Body extends Worn {
   canvas: Phaser.Textures.CanvasTexture;
   image: ImageData;
   pixels: PixelBuffer;
+  changed: boolean;
+  cleared: boolean;
+  anchors: ReturnType<typeof hooperAnchors> | undefined;
 }
 
 interface HoopView {
@@ -110,7 +117,12 @@ interface HoopView {
   /** Its floor point in the world. */
   x: number;
   y: number;
-  parts: { part: HoopPart; image: Phaser.GameObjects.Image }[];
+  parts: {
+    part: HoopPart;
+    image: Phaser.GameObjects.Image;
+    mask: ImageData | null;
+    cleared: boolean;
+  }[];
   front: Phaser.GameObjects.Image;
   net: number;
 }
@@ -155,6 +167,8 @@ export class HoopsScene extends Phaser.Scene {
   private courtside: Courtside[] = [];
   protected stage!: Stage;
   private bodies: Body[] = [];
+  private readonly gripCentre = { x: 0, y: 0, depth: 0 };
+  private readonly scratch = new ImageData(FRAME_W, FRAME_H);
   /** The ten off the court, by their seats. */
   private bench: Body[] = [];
   /** How to play what was on screen last frame, and the point the camera leans in on. */
@@ -257,7 +271,8 @@ export class HoopsScene extends Phaser.Scene {
       const image = canvas.getContext().createImageData(FRAME_W, FRAME_H);
       const sprite = this.add.image(0, 0, key).setOrigin(ORIGIN_X / FRAME_W, ORIGIN_Y / FRAME_H).setScale(HOOPER_SCALE);
       const shadow = this.add.image(0, 0, SHADOW_TEX).setDepth(DEPTH.shadow);
-      return { sprite, shadow, canvas, image, pixels: new PixelBuffer(FRAME_W, FRAME_H, image.data), shown: '', man: null, ball: false, waited: 0 };
+      return { sprite, shadow, canvas, image, changed: false, cleared: false, anchors: undefined,
+        pixels: new PixelBuffer(FRAME_W, FRAME_H, image.data), shown: '', man: null, ball: false, waited: 0 };
     };
     this.bodies = this.stage.bodies.map((_, i) => body(PLAYER_TEX + i));
     this.bench = this.stage.bench.seats.map((_, i) => body(BENCH_TEX + i));
@@ -317,7 +332,9 @@ export class HoopsScene extends Phaser.Scene {
         if (!this.textures.exists(key)) upload(this, key, part.buf, part.frames, part.cellW, part.buf.h);
         // By where each piece stands: the stanchion and the board by their own floor point; the rim's halves either side of the ball.
         const depth = y + part.floorDy + (part.name === 'rimBack' ? -0.01 : part.name === 'rimFront' ? 0.01 : 0);
-        return { part, image: this.add.image(x - part.ax, y - part.ay, key, 0).setOrigin(0, 0).setDepth(depth) };
+        const mask = part.name === 'board' || part.name === 'stanchion' ? new ImageData(part.buf.w, part.buf.h) : null;
+        // Force a clean first upload as the texture may outlive the match.
+        return { part, mask, cleared: true, image: this.add.image(x - part.ax, y - part.ay, key, 0).setOrigin(0, 0).setDepth(depth) };
       });
       this.hoops.push({ dir, x, y, parts, front: parts.find((p) => p.part.name === 'rimFront')!.image, net: 0 });
     }
@@ -347,17 +364,18 @@ export class HoopsScene extends Phaser.Scene {
       if (e.kind === 'shot' && events.some((x) => x.kind === 'block' && x.tick === e.tick && x.to === e.player)) continue;
       const p = popupFor(e, cur.players, e.kind === 'shot' ? isDunk(cur) : isDunkMake(e, cur));
       if (!p) continue;
-      // One pop-up at a time over a player; the newest replaces his last.
-      for (const old of this.popups) if (old.player === p.player) old.age = POPUP_MS;
-      // Canvas takes the texture resolution at creation. Setting it later leaves the drawn call wider than its measured bounds.
+      // He can block or miss and get the rebound himself. Keep the current
+      // call until the next one becomes visible, including while paused.
+      const showAt = popupTick(e, ANIM.blockHit / TICK_S);
+      for (const old of this.popups) if (old.player === p.player) old.replaceAt = Math.min(old.replaceAt, showAt);
+      // Phaser Canvas reads the texture resolution set at construction.
+      // Setting it afterwards makes the visible label larger than its bounds.
       const text = this.add
         .text(0, 0, p.text, { resolution: this.layout.density, fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: `${p.big ? Math.round(this.layout.popupPx * 1.25) : this.layout.popupPx}px`, color: p.big ? '#ffe14d' : '#ffffff', stroke: '#000000', strokeThickness: 4 })
         .setOrigin(0.5, 1)
         .setScale(1 / this.layout.artPx)
         .setDepth(DEPTH.popup);
-      // Let the hand meet the ball and the deflection start before the headline.
-      const showAt = e.kind === 'block' ? e.tick + ANIM.blockHit / TICK_S + 1 : -Infinity;
-      this.popups.push({ text, player: p.player, age: 0, showAt });
+      this.popups.push({ text, kind: e.kind, player: p.player, age: 0, showAt, replaceAt: Infinity });
     }
   }
 
@@ -403,6 +421,7 @@ export class HoopsScene extends Phaser.Scene {
     this.drawRings();
     this.playMarks.draw(cur, this.stage.bodies);
     this.drawBall(dt);
+    this.revealBall();
     this.drawShow(cur, jumped, r.playing || cur.finished ? Math.min(delta, 50) / 1000 : 0);
     this.drawPopups(delta, prev, cur, alpha);
   }
@@ -509,12 +528,23 @@ export class HoopsScene extends Phaser.Scene {
     }
   }
 
-  /** Put a picture of a man on his canvas, uploading it only when it changes. */
+  /** Hold the grip of the painted pose even if the next frame has to wait. */
   private dress(b: Body, hooper: Hooper, picture: HooperPicture): void {
     const key = this.frames.next(b, hooper, picture);
+    b.changed = key !== null;
     if (key === null) return;
     this.frames.read(hooper, picture, b.pixels, key);
-    b.canvas.getContext().putImageData(b.image, 0, 0);
+    const a = picture.anim;
+    b.anchors = b.ball || a === 'contest' || a === 'steal' || a === 'rebound'
+      ? hooperAnchors(hooper.look, picture) : undefined;
+  }
+
+  /** Never edit the saved picture. Upload it again when an obstruction clears,
+   * even when the player's pose hasn't changed or we just jumped in time. */
+  private uploadBody(b: Body, clear: boolean): void {
+    if (!clear && !b.cleared && !b.changed) return;
+    b.cleared = clear;
+    b.canvas.getContext().putImageData(clear ? this.scratch : b.image, 0, 0);
     b.canvas.refresh();
   }
 
@@ -528,6 +558,7 @@ export class HoopsScene extends Phaser.Scene {
       b.shadow.setVisible(!!man && t.doing !== 'sat');
       if (!man) return;
       this.dress(b, man, t.picture);
+      this.uploadBody(b, false);
       const [x, y] = [snapPx(l, t.x), snapPx(l, t.ground)];
       b.sprite.setPosition(x, y).setDepth(t.ground + i * 1e-3);
       b.shadow.setPosition(x, y);
@@ -546,6 +577,31 @@ export class HoopsScene extends Phaser.Scene {
       b.sprite.setPosition(x + this.pt.x, y - snapPx(l, at.up) + this.pt.y).setAngle(at.roll).setDepth(at.ground + i * 1e-3);
       const shrink = 1 / (1 + (at.up / LIFT_PX) * 0.9);
       b.shadow.setPosition(x, y).setScale(shrink).setAlpha(0.6 + 0.4 * shrink);
+    }
+  }
+
+  private revealBall(): void {
+    const { by, loose } = this.stage.ball;
+    const ball = loose ? this.ball : this.gripCentre;
+    if (!loose) {
+      const carrier = this.bodies[by]!;
+      carriedCentre(this.gripCentre, carrier.sprite, carrier.anchors!.ball);
+    }
+    for (const h of this.hoops) {
+      for (const piece of h.parts) {
+        const { part, image, mask } = piece;
+        if (!mask) continue;
+        const clear = image.depth > ball.depth && softenHoop(part, ball.x - image.x, ball.y - image.y, mask.data);
+        if (!clear && !piece.cleared) continue;
+        if (!clear) mask.data.set(part.buf.data);
+        piece.cleared = clear;
+        const canvas = image.texture as Phaser.Textures.CanvasTexture;
+        canvas.getContext().putImageData(mask, 0, 0);
+        canvas.refresh();
+      }
+    }
+    for (const b of this.bodies) {
+      this.uploadBody(b, throughPlayer(ball, b.sprite, b.image.data, this.scratch.data, b.anchors));
     }
   }
 
@@ -588,6 +644,7 @@ export class HoopsScene extends Phaser.Scene {
     let keep = 0;
     for (let k = 0; k < this.popups.length; k++) {
       const p = this.popups[k]!;
+      if (p.replaceAt <= this.lastTime) p.age = POPUP_MS;
       if (p.showAt > this.lastTime && p.age < POPUP_MS) {
         p.text.setVisible(false);
         this.popups[keep++] = p;
@@ -614,8 +671,20 @@ export class HoopsScene extends Phaser.Scene {
       const rim = courtToWorld(hoop.x, hoop.y, HOOPS.court.rimHeight, this.pt);
       this.ringBox.x = rim.x - RING_CLEAR.w / 2;
       this.ringBox.y = rim.y - RING_CLEAR.up;
-      const pos = popupClearOf(this.window, this.ringBox, x, y, p.text.displayWidth, h);
+      const ball = this.ball.visible ? this.ball : this.gripCentre;
+      const pos = popupClearOf(this.window, this.ringBox, x, y, p.text.displayWidth, h, ball);
       p.text.setPosition(snapPx(l, pos.x), snapPx(l, pos.y + h / 2)).setAlpha(Math.max(0, 1 - Math.max(0, p.age - POPUP_MS * 0.7) / (POPUP_MS * 0.3)));
+      // A rebounder can be directly under the blocker. Hand off the label
+      // only once the pickup happens and only if both calls occupy that space.
+      if (p.kind === 'rebound') {
+        for (let i = 0; i < keep - 1; i++) {
+          const old = this.popups[i]!;
+          if (old.text.visible && reboundReplaces(old.kind, old.text, p.text)) {
+            old.text.setVisible(false);
+            old.age = POPUP_MS;
+          }
+        }
+      }
     }
     this.popups.length = keep;
   }

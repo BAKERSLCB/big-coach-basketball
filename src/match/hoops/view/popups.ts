@@ -5,6 +5,13 @@
 import { PLAYS } from '../plays/book';
 import type { HoopsEvent, HoopsPlayerView } from '../snapshot';
 
+// The runner reports events up to a tick before their frame is drawn. Keep
+// the block through contact and give the rebound its label on the pickup.
+export function popupTick(e: Pick<HoopsEvent, 'kind' | 'tick'>, blockHitTicks: number): number {
+  if (e.kind === 'block') return e.tick + blockHitTicks + 1;
+  return e.kind === 'rebound' ? e.tick : -Infinity;
+}
+
 export interface Popup {
   text: string;
   /** The player it sits over. */
@@ -72,4 +79,14 @@ export function popupFor(e: HoopsEvent, players: readonly HoopsPlayerView[], dun
 /** The line under a dunk's word: whose it was, and that he goes to the line for one more if he was fouled on it. */
 export function dunkLine(num: number, name: string, fouled: boolean): string {
   return `${fouled ? 'AND ONE! ' : ''}#${num} ${name}`;
+}
+
+type CallBox = { x: number; y: number; displayWidth: number; displayHeight: number };
+
+/** Calls are anchored at the bottom centre. A rebound can take over the
+ * preceding block or miss, but must not dismiss another player's foul. */
+export function reboundReplaces(kind: HoopsEvent['kind'], old: CallBox, board: CallBox): boolean {
+  return (kind === 'block' || kind === 'miss')
+    && Math.abs(old.x - board.x) < (old.displayWidth + board.displayWidth) / 2
+    && old.y > board.y - board.displayHeight && board.y > old.y - old.displayHeight;
 }

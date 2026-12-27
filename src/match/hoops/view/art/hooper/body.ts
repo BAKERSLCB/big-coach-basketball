@@ -65,17 +65,38 @@ function guardHand(b: PixelBuffer, arm: Arm, c: Colour): void {
   l(s[4], 3, -3, 7, -3);
 }
 
-function lowerArm(b: PixelBuffer, arm: Arm, c: Colour, a: ChibiLook): void {
+function lowerArm(b: PixelBuffer, arm: Arm, c: Colour, a: ChibiLook, cradled?: Pose): void {
   forearm(b, arm.elbow, arm.wrist, c, a);
+  if (cradled) basketball(b, cradled.ball, cradled.spin);
   // A fist and an open hand are drawn pointing up, the gripping hand pointing right.
   if (arm.hand === 'fist') fist(b, arm.wrist, arm.aim + 90, c);
   else if (arm.hand === 'guard') guardHand(b, arm, c);
   else if (arm.hand === 'open') callingHand(b, arm.wrist, arm.aim + 90, c);
   else grasp(b, arm.wrist, c, arm.aim);
 }
-function wholeArm(b: PixelBuffer, arm: Arm, c: Colour, a: ChibiLook): void {
+function wholeArm(b: PixelBuffer, arm: Arm, c: Colour, a: ChibiLook, cradled?: Pose): void {
   bareArm(b, arm.shoulder, arm.elbow, c, a);
-  lowerArm(b, arm, c, a);
+  lowerArm(b, arm, c, a, cradled);
+}
+
+// A steal ends with the grip centred behind the singlet. Save the ball and
+// fingers together before painting the body, then soften just the overlap.
+function behindShirt(out: PixelBuffer, at: P): () => void {
+  const r = BALL_R + 2;
+  const x = Math.round(at[0]) - r, y = Math.round(at[1]) - r;
+  const grip = new PixelBuffer(r * 2, r * 2);
+  grip.blit(out, -x, -y);
+  return () => {
+    for (let j = 0; j < grip.h; j++) for (let i = 0; i < grip.w; i++) {
+      const d = Math.hypot(i + 0.5 - r, j + 0.5 - r);
+      if (d >= r) continue;
+      const { color, alpha } = grip.get(i, j);
+      // The number sits across the upper half. Let it show through there
+      // while the lower half of the ball stays clear below the lettering.
+      const belowNumber = Math.max(0.25, 2 * (j + 0.5) / BALL_R - 1);
+      if (alpha) out.set(x + i, y + j, color, Math.min(1, belowNumber, (r - d) / 3));
+    }
+  };
 }
 
 /** The head's corner relative to the collar in each view, as the rugby players mount it. */
@@ -105,14 +126,24 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face }
   const dim = distant(c);
   const out = new PixelBuffer(WIDTH, HEIGHT);
   const back = p.view === 'back';
-  const { hip, neck, nearArm, farArm } = pose;
+  const { hip, neck } = pose;
   const ball = holding(p);
+  // Through strip contact and the scoop the outside hand takes the ball.
+  // Give that arm the nearer paint layer until both hands close on it.
+  const scoop = ball && p.anim === 'steal' && p.swipe === 'strip' && p.frame < 2;
+  const nearArm: Arm = scoop ? { ...pose.farArm, layer: back ? pose.farArm.layer : 'top' } : pose.nearArm;
+  const farArm: Arm = scoop ? { ...pose.nearArm, layer: back ? 'behind' : 'over' } : pose.farArm;
   // From behind, a ball held in front of him is on the far side of his body.
   const ballBehind = ball && back && nearArm.layer !== 'top' && farArm.layer !== 'top' && nearArm.layer !== 'over';
+  // Winding up a dunk can fold the near elbow right across the ball. Cradle it
+  // on the forearm in that pose, with just the fingers crossing the leather.
+  const cradled = scoop || (ball && nearArm.layer !== 'behind' && nearArm.hand === 'palm'
+    && Math.hypot(nearArm.elbow[0] - pose.ball[0], nearArm.elbow[1] - pose.ball[1]) < BALL_R) ? pose : undefined;
   if (farArm.layer === 'behind') wholeArm(out, farArm, dim, a);
   // Over the far arm even so: past his side it is the ball that has to be seen.
-  if (ballBehind) basketball(out, pose.ball, pose.spin);
-  if (nearArm.layer === 'behind') wholeArm(out, nearArm, c, a);
+  if (ballBehind && !cradled) basketball(out, pose.ball, pose.spin);
+  if (nearArm.layer === 'behind') wholeArm(out, nearArm, c, a, cradled);
+  const showGrip = ballBehind && p.anim === 'steal' ? behindShirt(out, pose.ball) : undefined;
   hoopsLeg(out, pose.far, dim, a, false);
   seat(out, hip, c, a);
   hoopsLeg(out, pose.near, c, a, true);
@@ -120,9 +151,9 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face }
   const down = p.view === 'back' ? 0.46 : 0.52;
   const across = p.view === 'back' ? 0 : p.view === 'side' ? 3 : 2;
   printNumber(out, h.number, [neck[0] + (hip[0] - neck[0]) * down + across, neck[1] + (hip[1] - neck[1]) * down], c.top, c.trim, p.left, pose.tilt);
-  if (ball && !ballBehind && nearArm.layer === 'over') basketball(out, pose.ball, pose.spin);
+  if (ball && !cradled && nearArm.layer === 'over') basketball(out, pose.ball, pose.spin);
   if (farArm.layer === 'over') wholeArm(out, farArm, c, a);
-  if (nearArm.layer === 'over') wholeArm(out, nearArm, c, a);
+  if (nearArm.layer === 'over') wholeArm(out, nearArm, c, a, cradled);
   if (farArm.layer === 'top') bareArm(out, farArm.shoulder, farArm.elbow, c, a);
   if (nearArm.layer === 'top') bareArm(out, nearArm.shoulder, nearArm.elbow, c, a);
 
@@ -131,9 +162,10 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face }
   if (pose.headAngle) tiltedFace(out, straight, [top[0] + 30, top[1] + 32], false, pose.headAngle);
   else out.blit(straight, 2 * Math.round(top[0] / 2), 2 * Math.round(top[1] / 2));
 
-  if (ball && !ballBehind && nearArm.layer !== 'over') basketball(out, pose.ball, pose.spin);
+  showGrip?.();
+  if (ball && !ballBehind && !cradled && nearArm.layer !== 'over') basketball(out, pose.ball, pose.spin);
   if (farArm.layer === 'top') lowerArm(out, farArm, c, a);
-  if (nearArm.layer === 'top') lowerArm(out, nearArm, c, a);
+  if (nearArm.layer === 'top') lowerArm(out, nearArm, c, a, cradled);
   out.outline(ink);
   const sprite = reduce(out, 2);
   return p.left ? reflected(sprite) : sprite;

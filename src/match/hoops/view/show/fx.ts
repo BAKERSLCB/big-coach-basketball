@@ -287,18 +287,16 @@ export class ShowFx {
     this.dropWord();
     const make = (colour: string, stroke: string, thick: number): Phaser.GameObjects.Text =>
       this.scene.add
-        .text(0, 0, words, { fontFamily: '"Arial Black", Impact, sans-serif', fontStyle: 'italic 900', fontSize: '44px', color: colour, stroke, strokeThickness: thick, padding: { x: 8, y: 6 } })
+        .text(0, 0, words, { resolution: px.density, fontFamily: '"Arial Black", Impact, sans-serif', fontStyle: 'italic 900', fontSize: '44px', color: colour, stroke, strokeThickness: thick, padding: { x: 8, y: 6 } })
         .setOrigin(0.5)
-        .setResolution(px.density)
         .setAngle(-5)
         .setDepth(1e6 + 1);
     const team = '#' + sight.colour.toString(16).padStart(6, '0');
     const back = make(team, team, 16);
     const text = make('#ffe14d', '#1a1020', 9);
     const who = this.scene.add
-      .text(0, 0, name, { fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: '20px', color: '#ffffff', stroke: '#1a1020', strokeThickness: 5 })
+      .text(0, 0, name, { resolution: px.density, fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: '20px', color: '#ffffff', stroke: '#1a1020', strokeThickness: 5 })
       .setOrigin(0.5)
-      .setResolution(px.density)
       .setAngle(-5)
       .setDepth(1e6 + 1);
     // As big as it can be and still fit, but no bigger than it needs to be.

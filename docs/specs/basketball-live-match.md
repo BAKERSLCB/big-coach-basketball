@@ -1184,3 +1184,35 @@ identifies that defender. Open shots and free throws have no invented challenge.
 - Tick history drives the same read after a seek. Existing shot odds, decisions, scores and
   match speed stay intact. For review use Red v Blue seeds 11 (tick 5736), 32 (1152),
   3 (1399) and 11 (10290) for the break, opposite lob, standing block and jumper.
+
+### Following the ball through traffic · 27 December 2026
+
+Implemented for review under [#221](https://github.com/ch-leon/big-coach-basketball/issues/221).
+Use the centre of the ball in the frame actually on screen. For a carry this is the painted
+grip after lift, rotation and pixel snapping. For a loose ball use its sprite after the camera
+has limited the height of a high pass or shot.
+
+- A nearby player only becomes translucent where their drawing covers the ball. A reaching
+  hand stays visible across the near edge. When the arm folds over a held ball, draw the
+  leather after the forearm and before the fingers. The ball keeps its radius and centre.
+- On a strip the outside hand scoops the ball past the free arm. When a defender
+  turns away after a strip or interception, soften the part of his own kit covering
+  the grip. Keep his number visible over the upper edge and his fingers on the ball.
+  Check Red v Blue seed 3 at ticks 221–230 and seed 4 at 6766–6775.
+- Soften only the patch of foreground glass, frame or support in the way. Keep both rim
+  halves and the net in their original order so a ball passing behind the basket stays
+  distinguishable from a make. Keep the possession ring and existing camera movement.
+- Rebuild the affected patch from the original picture every frame. A seek, change of
+  possession or new match must clear the previous patch immediately. The effect has no
+  timer, trail or extra ball. It works in reduced motion and at accelerated playback.
+
+Review Red v Blue at 32/4890 for the glass, 11/10120 for the support and 11/5736
+for the overlap on a block. Follow the first rebound or pass after each shot.
+
+Player labels must clear both the live ball and the hoop. Set the text resolution when
+creating the label so the drawn size on a high-density canvas matches its measured bounds.
+This also applies to the dunk headline and player name. Wait for the displayed
+rebound tick, including when the next snapshot has arrived early. If the rebound
+caption overlaps the preceding block or miss, the rebound takes its place then.
+Wider broadcast timing stays
+with [#214](https://github.com/ch-leon/big-coach-basketball/issues/214).
