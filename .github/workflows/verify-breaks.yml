@@ -1,4 +1,4 @@
-name: Basketball match comparisons for call-timing
+name: Basketball match comparisons for score-and-calls
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 8742cc7fefabcab33cf9b48f160b3bb17b144e7b
+          ref: 4e35f6c3e9c43ba0c198edf5f4c82e90552338ca
           path: air-after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -35,11 +35,11 @@ jobs:
           cp scripts/evidence.mjs "air-after/scripts/"
           (cd "air-after" && npm ci --no-audit --no-fund)
           (cd "air-before" && test "$(git rev-parse HEAD)" = "46a060b3fb01691974a32d0f5fe0454365df1ee4" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/air-before" node scripts/evidence.mjs "air-before" "46a060b3fb01691974a32d0f5fe0454365df1ee4" "../scripts/air.json")
-          (cd "air-after" && test "$(git rev-parse HEAD)" = "8742cc7fefabcab33cf9b48f160b3bb17b144e7b" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/air-after" node scripts/evidence.mjs "air-after" "8742cc7fefabcab33cf9b48f160b3bb17b144e7b" "../scripts/air.json")
+          (cd "air-after" && test "$(git rev-parse HEAD)" = "4e35f6c3e9c43ba0c198edf5f4c82e90552338ca" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/air-after" node scripts/evidence.mjs "air-after" "4e35f6c3e9c43ba0c198edf5f4c82e90552338ca" "../scripts/air.json")
           node scripts/compare-evidence.mjs air
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-call-timing
+          name: basketball-score-and-calls
           path: results
           retention-days: 90
           if-no-files-found: error
