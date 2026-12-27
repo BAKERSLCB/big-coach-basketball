@@ -24,6 +24,14 @@ const ROWS: readonly { name: string; anim: HoopsAnim; moving: boolean }[] = [
   { name: 'layup', anim: 'layup', moving: false },
   { name: 'dunk', anim: 'dunk', moving: false },
   { name: 'rebound', anim: 'rebound', moving: false },
+  { name: 'screen, stepping', anim: 'brace', moving: true },
+  { name: 'screen, set', anim: 'brace', moving: false },
+  { name: 'roll', anim: 'roll', moving: true },
+  { name: 'shield the ball', anim: 'protect', moving: false },
+  { name: 'fight over', anim: 'trail', moving: true },
+  { name: 'go under', anim: 'drop', moving: true },
+  { name: 'switch', anim: 'switch', moving: true },
+  { name: 'hedge', anim: 'hedge', moving: true },
   { name: 'defend', anim: 'defend', moving: false },
   { name: 'defend, sliding', anim: 'defend', moving: true },
   { name: 'contest', anim: 'contest', moving: false },
@@ -43,7 +51,7 @@ const INK = '#191629';
 const sides = labSides('red', 'blue');
 const cast = (['home', 'away'] as const).flatMap((side) => {
   const five = sides[side].players;
-  return hooperTeam(five.map((p) => ({ side, name: p.name, num: p.num, pos: p.pos }))).map((hooper, i) => ({ hooper, label: `${side} ${five[i]!.pos} ${five[i]!.num} ${five[i]!.name}` }));
+  return hooperTeam(five.map((p, i) => ({ ...p, side, rosterKey: `${sides[side].id}/${i}` }))).map((hooper, i) => ({ hooper, label: `${side} ${five[i]!.pos} ${five[i]!.num} ${five[i]!.name}` }));
 });
 const frames = new HooperFrames();
 const image = new ImageData(FRAME_W, FRAME_H);

@@ -2,13 +2,13 @@
 // one tick runs the clocks, steps the current phase (phases/) and moves every body, and
 // the snapshot is a plain-data copy. Deterministic: every roll comes from the one Rng made from the seed.
 import { TICK_S, type MatchSim } from '../core/engine';
-import type { Vec } from '../core/vec';
+import { len, type Vec } from '../core/vec';
 import { makeRng } from '../../utils/rng';
 import { attackDir, type Side } from './court';
 import { makeClocks, runClocks } from './clock';
 import { ballPlace } from './ball';
 import { moveBodies } from './positions';
-import { makeMen, makePlayers, type HoopsState, type Man } from './state';
+import { makeMen, makePlayers, markOf, type HoopsState, type Man } from './state';
 import { stepFatigue } from './fatigue';
 import { drawInjuries, stepInjuries, stopsForHurt } from './injuries';
 import { makeCall, makeCalls, stepCalls, type CallInput } from './calls';
@@ -51,6 +51,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       clock: makeClocks(),
       swap: null,
       plan: { home: { offence: home.offence, defence: home.defence }, away: { offence: away.offence, defence: away.defence } },
+      matchUps: { home: home.matchUps ?? null, away: away.matchUps ?? null },
       rotation: { home: home.rotation, away: away.rotation },
       play: null,
       asked: { home: null, away: null },
@@ -163,6 +164,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       pos: m.sheet.pos,
       num: m.sheet.num,
       name: m.sheet.name,
+      rosterKey: `${this.state.teams[m.side].id}/${m.place}`,
+      heightCm: m.sheet.heightCm,
       fouls: m.fouls,
       trouble: inTrouble(m.fouls, quarter, quarters),
       out: fouledOut(m),
@@ -177,6 +180,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   snapshot(): HoopsSnapshot {
     const st = this.state;
     const place = ballPlace(st.ball, st.tick, (id) => st.players[id]!.body);
+    const screen = st.phase.kind === 'half-court' && st.phase.screen;
+    const big = screen && st.players[screen.by]!;
     return {
       tick: st.tick,
       events: st.events.map((e) => (e.at ? { ...e, at: { ...e.at } } : { ...e })),
@@ -205,11 +210,19 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       dir: attackDir(st.offence),
       possession: st.possession,
       play: playView(st),
+      ...(screen && big && {
+        screen: {
+          by: screen.by, user: screen.user, start: screen.start, choice: screen.choice,
+          onBall: markOf(st, st.players[screen.user]!).id, onBig: markOf(st, big).id,
+          speed: len(big.body.vel),
+        },
+      }),
       phase: st.phase.kind === 'free-throws' ? (st.phase.stage === 'gather' || st.phase.stage === 'flight' ? 'shot' : 'free-throw') : st.phase.kind,
       finished: st.finished,
       teamFouls: { ...st.teamFouls },
       penalty: { home: inPenalty(st, 'home'), away: inPenalty(st, 'away') },
       teams: { home: st.teams.home.name, away: st.teams.away.name },
+      matchUps: structuredClone(st.matchUps),
       calls: structuredClone(st.calls),
     };
   }
