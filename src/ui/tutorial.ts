@@ -24,7 +24,7 @@ import { bus, type Events } from '../core/events';
 import { getState, setState, type GameState } from '../core/state';
 import { save } from '../core/save';
 import { FACILITY_CATALOG } from '../data/facility';
-import { el, button, mount, ensureStyles, onScreenChange, SCREEN_KEY_ATTR } from './dom';
+import { el, button, mount, ensureStyles, activeScreen, dialogOpen, onScreenChange, SCREEN_KEY_ATTR } from './dom';
 import { TOAST_LIFT_VAR } from './toasts';
 
 // ── Declarative step model ─────────────────────────────────────────────────
@@ -107,6 +107,7 @@ export const STEPS: readonly TutorialStep[] = [
     id: 'build',
     get text() {
       if (paddockSelected()) return `Tap Place it to take the ${PADDOCK} onto the grounds.`;
+      if (activeScreen() && !buildOpen()) return `Tap Club, then Build for an ${PADDOCK}.`;
       return buildOpen()
         ? `Tap ${PADDOCK} to build one.`
         : `Now give them somewhere to train: tap Build for an ${PADDOCK}.`;
@@ -342,7 +343,9 @@ function holdForMatch(overlay: HTMLElement): () => void {
     overlay.hidden = false;
     if (active?.overlay !== overlay) return;
     clearStepBindings(active);
-    renderStep();
+    // A quick tap may already have opened Events. Resume the ring there.
+    // Opening Office would dismiss the screen the coach just chose.
+    renderStep(activeScreen() !== null);
   };
   const hold = (onScreen: boolean): void => {
     overlay.hidden = true;
@@ -351,7 +354,7 @@ function holdForMatch(overlay: HTMLElement): () => void {
     timer = setInterval(() => {
       const on = document.body.classList.contains(MATCH_BODY_CLASS);
       if (on) seen = true;
-      else if (seen) release();
+      else if (seen && !dialogOpen()) release();
     }, ANCHOR_RETRY_MS);
   };
   const off = bus.on('match:started', () => hold(false));
@@ -471,7 +474,7 @@ function bindStep(a: ActiveTutorial, step: TutorialStep): () => void {
  * up the cutout highlight (with a 500ms retry → centered fallback + forced Next
  * so the user is never stuck on a missing anchor).
  */
-function renderStep(): void {
+function renderStep(keepScreen = false): void {
   if (!active) return;
   const a = active;
   const step = STEPS[a.index]!;
@@ -483,7 +486,7 @@ function renderStep(): void {
     a.offEvent = bindStep(a, step);
     return;
   }
-  if (step.opens && !document.querySelector(`[data-screen-key="${step.opens}"]`) && !(step.openedAt && document.querySelector(step.openedAt))) {
+  if (!keepScreen && step.opens && !document.querySelector(`[data-screen-key="${step.opens}"]`) && !(step.openedAt && document.querySelector(step.openedAt))) {
     openScreenById?.(step.opens);
   }
 

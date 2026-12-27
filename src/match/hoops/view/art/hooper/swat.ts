@@ -25,8 +25,12 @@ export function swatTarget(arm: Arm, x: number, y: number, width: number): { swa
   const reach = full - bend;
   // Keep the wrist above the shoulder and fingertips inside the frame.
   const turn = Math.atan2(x - sx, above) / RAD;
-  const room = Math.asin(Math.min(1, (width - sx - 9) / reach)) / RAD;
-  const angle = Math.max(-48, Math.min(72, 6 * Math.floor(room / 6), 6 * Math.round(turn / 6)));
+  // A low release can be on either side of the shoulder, including across
+  // the chest. Limit the hand by the edge it is actually reaching towards.
+  const edge = turn < 0 ? sx : width - sx;
+  const room = Math.asin(Math.min(1, (edge - 9) / reach)) / RAD;
+  const limit = Math.min(72, 6 * Math.floor(room / 6));
+  const angle = Math.max(-limit, Math.min(limit, 6 * Math.round(turn / 6)));
   return { swat: { angle, bend }, x: sx + Math.sin(angle * RAD) * reach, y: sy - Math.cos(angle * RAD) * reach };
 }
 

@@ -1,10 +1,10 @@
 // Picture only. Track on simulation ticks so a seek or skipped highlight sees the same pursuit.
-import { dist, type Vec } from '../core/vec';
+import { dist, len, type Vec } from '../core/vec';
 import { contestOf } from './contests';
 import { attackDir, hoopOf, zoneOf } from './court';
 import { HOOPS } from './knobs';
 import { contesterOf, contesting } from './phases/shot';
-import type { HoopsEvent, ShotChallenge } from './snapshot';
+import type { HoopsEvent, ShotChallenge, ShotTakeoff } from './snapshot';
 import { ticks, type HoopsState, type Phase } from './state';
 
 type Shot = Extract<Phase, { kind: 'shot' }>;
@@ -15,9 +15,24 @@ export class ShotChallenges {
   private readonly trail = Array.from({ length: 2 * ticks(HOOPS.shot.gather) }, (): Vec[] => []);
   private next = 0;
   private released: ShotChallenge | null = null;
+  private approach: ShotTakeoff | undefined;
+
+  takeoff(): ShotTakeoff | undefined {
+    const a = this.approach;
+    return a && { ...a, at: { ...a.at }, heading: { ...a.heading } };
+  }
 
   track(st: HoopsState): void {
-    const phase = st.phase.kind;
+    const ph = st.phase, b = st.ball;
+    // A defender can arrive or leave mid-gather. Keep the shooter's line
+    // independently, from the lob pass or the start of his own gather.
+    if (b.kind === 'pass' && b.lob && b.fate === 'complete') {
+      if (b.t0 === st.tick) this.launch(st, b.receiver, b.t0 + b.ticks, true);
+    } else if (ph.kind === 'shot') {
+      if (ph.start === st.tick && !ph.oop) this.launch(st, ph.shooter, ph.start, false);
+    } else if (ph.kind !== 'rebound' || ph.blocked === undefined) this.approach = undefined;
+
+    const phase = ph.kind;
     if (phase === 'shot') return; // Hold the same run-up throughout the gather.
     if (phase !== 'fast-break' && phase !== 'half-court' && phase !== 'bring-up') {
       this.next = 0;
@@ -25,6 +40,11 @@ export class ShotChallenges {
     }
     const row = this.trail[this.next++ % this.trail.length]!;
     for (const p of st.players) row[p.id] = p.body.pos;
+  }
+
+  private launch(st: HoopsState, id: number, start: number, lob: boolean): void {
+    const { side, body } = st.players[id]!;
+    this.approach = { id, side, start, lob, at: body.pos, heading: body.heading, speed: len(body.vel) };
   }
 
   /** Read the shot before bodies move to box out. A block has already replaced the shot with a loose ball. */

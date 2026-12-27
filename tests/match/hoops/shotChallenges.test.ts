@@ -54,6 +54,30 @@ describe('the shot challenge in a Red v Blue replay', () => {
     expect(sim.snapshot().challenge).toBeUndefined();
   });
 
+  it.each([[32, 1152], [23, 6697]] as const)('keeps a copy of the approach independent of the contest at %i/%i', (seed, tick) => {
+    const sim = factory(seed);
+    while (sim.tick < tick - 7) sim.step();
+    const first = sim.snapshot();
+    const start = first.takeoff!;
+    expect(start).toMatchObject({ start: tick - 7 });
+    if (seed === 32) {
+      const lob = replayTo(factory, seed, tick - 8);
+      expect(lob.ball.kind).toBe('pass');
+      expect(lob.takeoff).toEqual(start);
+    } else {
+      expect(first.challenge).toBeNull();
+      expect(start.at).toEqual(first.players[start.id]!.at);
+    }
+    while (sim.tick < tick + 2) sim.step();
+    const block = sim.snapshot();
+    expect(block.challenge?.shooter).toBe(start.id);
+    expect(block.takeoff).toEqual(start);
+    block.takeoff!.at.x = -1;
+    expect(sim.snapshot().takeoff).toEqual(start);
+    while (sim.tick < tick + 12) sim.step();
+    expect(sim.snapshot().takeoff).toBeUndefined();
+  });
+
   it('requires a real pursuit even when the shot was on the break and the defender is behind', () => {
     const s = replayTo(factory, 7, 552);
     expect(s.ball).toMatchObject({ kind: 'shot', fast: true, zone: 'rim' });
