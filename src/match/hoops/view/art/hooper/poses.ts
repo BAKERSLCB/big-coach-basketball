@@ -6,6 +6,9 @@
 //
 // Units are drawing texels, four to a match pixel; y down; he faces right. The body is
 // the rugby build: hips 50 up, collar 39 above them, a 60-texel head above that.
+import { actionPose } from './actionStyle';
+import { handlePose } from './handleStyle';
+import { stridePose } from './strideStyle';
 import { sum, type P } from '../../../../../labs/art/chibi/ink';
 import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
 import type { Leg } from '../../../../../labs/art/chibi/limbs';
@@ -712,6 +715,15 @@ function dribble(a: ChibiLook, view: View, beat: number, moving: boolean, handle
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const f = reel(p.anim, p.frame);
+  const base = basePose(a, p, f);
+  if (!a.motion) return base;
+  if (p.anim === 'run') return stridePose(base, a.motion.stride, p.view, f);
+  // The initial push, protection and hand change have their own paths.
+  if (p.anim === 'dribble' && !p.handle && p.entry === undefined) return handlePose(base, a.motion.handle, p.view, f);
+  return actionPose(base, a.motion.action, p.anim, p.view, f);
+}
+
+function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   if (screenAction(p.anim)) return screenPose(a, p.view, p.anim, f, p.moving);
   if (p.anim === 'run') return run(a, p.view, f);
   if (p.anim === 'trudge') return trudge(a, p.view, f);
