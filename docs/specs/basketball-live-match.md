@@ -99,7 +99,8 @@ Shooting takes the place of Kicking and Hoops IQ the place of Footy IQ. Training
 potential, star ratings and the fixed player catalogue keep working on six stats.
 
 **Height** is new: a fixed number in centimetres, set when a player is made and never
-trained. It adds to rebounds, blocks, post play and finishing at the rim.
+trained. Men who arrive aged 17 to 19 may still grow until 21
+([recruiting](basketball-recruiting.md) §3). It adds to rebounds, blocks, post play and finishing at the rim.
 
 | Position | Height band (cm) |
 |---|---|
@@ -236,6 +237,18 @@ A defender in the lane takes 8 points off, pressure on the passer 5, and each po
 Passing from 60 adds or takes 0.2. A pass that fails is deflected to a loose ball (50%),
 intercepted (35%) or thrown away (15%). A basket within two seconds of the catch and no
 more than one dribble credits an assist.
+
+**Receiving a live pass (#218, 26 December 2026).** Show the target hands and reach over the
+last quarter-second of flight, compressed to fit a short pass. The receiver reaches even if the
+ball will be tipped or thrown away. The ball stays in flight until the actual catch. He gives
+at the elbows and draws the ball in within the first tick, before turning. Seen from behind,
+he sits over the planted foot and keeps the ball visible just outside the hip.
+The full load takes 0.15 seconds. A new pass, dribble or
+shot takes over immediately. The view reads the incoming direction and catch tick from the holder's
+snapshot. Tracking the flight through contact keeps the hands on the same side when the
+passer cuts across the lane (seed 4, tick 4098), including on a seek. The tap, inbound and alley-oop keep their own
+timing. In the Red v Blue lab at seed 7, compare Stoden catching at tick 683 and passing at 686
+with Wesrett catching at 1514 and beginning his corner shot at 1517.
 
 **The alley-oop (added).** With a man cutting to the rim, or a runner on a break, and nobody waiting
 there, the passer may throw it up at the hoop instead. Tall men and good finishers are thrown it most.
@@ -455,6 +468,33 @@ just before the last small change to the Zone, 1 point of make % on `inside` and
 So the right plan is worth about 2 to 3.5 points more to a squad built for it than to an ordinary one. Each row
 alone is only one to two standard errors from nothing (±1.8); that all six agree is the evidence. (Measured for #91, before #92.)
 
+**Who guards whom, as built** ([#112](https://github.com/ch-leon/big-coach-basketball/issues/112)). A man guards the man in
+his own position until his coach says otherwise: on Matchday ▸ Game plan, for the next match only, or in a timeout. It goes
+by position, so it holds when a substitute comes on, and two men who switch on a screen still switch. In a Zone, a man told to take
+somebody has that man's place in it.
+
+- The stopper's own Speed, Hoops IQ, Strength and height count in the contests that were there already: drives, steals, passes, posts.
+- On top of that a better defender moved on to a star takes something off his contested shots, whoever gets a hand up, and a worse one adds to them
+  (`matchup.bite`). It counts in full on a man about 9 points better on his card than his own five, and in step below that, so there is little to win by moving men between ordinary players. It stops while he has been switched off his man on a screen.
+- A coach may keep *two men on* one of theirs all match. It is half as strong as the live call *Double him*, and somebody is open.
+- The rival's coach answers at each break and timeout: once a man has 5 points in the half, he puts on him whoever stops him best, if that is worth more than what it gives away on the man he leaves. At a break with nobody hot his men go back to where they started; a timeout alone never takes a stopper off.
+
+Measured with `src/match/hoops/balance/matchups.json`, 4,000 or 8,000 matches a side. Home wins, shot luck out:
+
+| The hosts' choice | Their point guard is | Every man his own | With the choice | Worth |
+|---|---|---|---|---|
+| Best stopper on him (a small forward 20 better than the man he replaced) | a star, 20 better | 48.3 | 51.6 | +3.3 ± 0.6 |
+| Two men on him all match | a star, 20 better | 48.3 | 50.2 | +1.9 ± 0.7 |
+| A weak centre on him (20 worse) | a star, 20 better | 37.3 | 33.3 | -4.0 ± 0.8 |
+| Two men on him all match | ordinary, even sides | 50.2 | 50.8 | +0.6 ± 0.8, nothing |
+| Best stopper on him (10 better) | a good player, 10 better | 48.6 | 49.2 | +0.6 ± 0.6 |
+
+So it is a choice for the night a real star comes to town. Between ordinary players, as in most of a new career, it is too small to tell
+from luck. With both coaches making calls (the row of that name in `balance/calls.json`, with set plays on), the hosts win 49.6 ± 0.6, 48.6% of matches are close and 6.4% go to overtime.
+In 360 matches between the clubs of new careers the rival's coach moved somebody in 143, about four in ten.
+
+With no choice made by either coach every seed plays as it did.
+
 ### 6.3 Rotation
 
 Three presets, as now, renamed from off, standard and heavy: **Tight** (starters play
@@ -606,7 +646,7 @@ What a call is worth to an even side that makes it at every chance, far more tha
 (`balance/calls.json`, 1,200 matches each, ± 1.1): *Push the pace* 53.8% of matches won, *Let it fly* 52.6, *Double him* 51.5,
 *Go inside* 51.1, *Press now* 50.9, *Foul* 50.7, *Clear out* 49.5, *Hold* 48.8. So none wins matches by itself; the right moment is what counts.
 
-With both coaches calling, 4,000 even matches keep every band of [§12](#12-balance-targets): 47.3% end within 5 points, 6.9% go to overtime. The rival's
+With both coaches calling, 4,000 even matches keep every band of [§12](#12-balance-targets): 47.3% end within 5 points, 6.9% go to overtime (since set plays and matchups, 48.6% and 6.4%). The rival's
 coach fouls only in the last 20 seconds; from a minute out it stretched the scores, and 42.5% ended close.
 
 **As built, for the coach** (`view/callSheet.ts`):
@@ -646,7 +686,8 @@ would keep him resting, orange once it wants him off.
 
 - **View.** Isometric, on the rugby match's own 2:1 grid: home attacks down-right, away
   up-left. Everything on court goes through one projection.
-- **Camera** on the half of the court in play; it travels with the ball in transition.
+- **Camera.** Frame the half in play between the scoreboard and commentary. On a break, follow the ball and nearest
+  chasing defender, leaving space for the pass ahead. The [camera rules](basketball-art.md#camera) give the ball priority when the pack stretches out.
 - **Ball-handler ring**, as now. It turns in the last three seconds of the shot clock.
 - **The shot** draws its arc. The result is called at the rim: through the net, off the
   rim, off the backboard.
@@ -953,6 +994,20 @@ Still open. Each needs Leon, O9 before Stage 2 and the rest at the slice named:
   the save keys and the hosting names all take it. *Recommendation:* work under "Big
   Coach Basketball" and settle the name before Stage 2 begins.
 
+### Personal reactions (#223, #232, 26 December 2026)
+
+Use the existing eight celebration frames. A power player stays grounded, pulls one fist to his chest
+and lifts his chin. A spring player lifts one leg and opens both palms. The standard two-arm cheer and
+the spark player's alternating pumps remain available. All four share the existing celebration window.
+In the pose viewer compare the rows on frame 3. In Red v Blue try seed 3 near tick 7195 for #13
+and seed 7 near 7790 for #3.
+
+A score can only trigger the scorer's and passer's live reactions once its make event arrives. Check
+their recorded roster identities when available so a replacement in the same slot cannot claim the
+play. A fresh ball touch wins over the routine reaction. Dunk landings, the lob passer, contest
+exhibitions and the full-time selection retain their existing treatment. No added pause, camera
+effect, result change or new career data. Crowd and mascot responses remain under #230.
+
 ### Signature jump shots (#223, first study, 26 December 2026)
 
 The ordinary jumper is joined by two finishes. A compact shooter loads low, drops the guide hand early and folds the wrist forward through the landing. A high shooter rises upright and spreads the guide arm while keeping the shooting hand up. Both meet the original ball at frame 4 and release on frame 5. The same finish appears after the release in Shoot Past the Bins. No change to flight, timing, odds or the match engine.
@@ -995,17 +1050,3 @@ For comparison, open `/src/match/hoops/view/review.html?player=2&frame=3`. The p
 lists stride, handle, shot, then action. Compare the rows with the same player in each direction.
 Still open in #223 are the screen variation after #212, the review of two-handed rebounding after
 #220, practice coverage beyond existing drills and physical device checks.
-
-### Personal reactions (#223, #232, 26 December 2026)
-
-Use the existing eight celebration frames. A power player stays grounded, pulls one fist to his chest
-and lifts his chin. A spring player lifts one leg and opens both palms. The standard two-arm cheer and
-the spark player's alternating pumps remain available. All four share the existing celebration window.
-In the pose viewer compare the rows on frame 3. In Red v Blue try seed 3 near tick 7195 for #13
-and seed 7 near 7790 for #3.
-
-A score can only trigger the scorer's and passer's live reactions once its make event arrives. Check
-their recorded roster identities when available so a replacement in the same slot cannot claim the
-play. A fresh ball touch wins over the routine reaction. Dunk landings, the lob passer, contest
-exhibitions and the full-time selection retain their existing treatment. No added pause, camera
-effect, result change or new career data. Crowd and mascot responses remain under #230.

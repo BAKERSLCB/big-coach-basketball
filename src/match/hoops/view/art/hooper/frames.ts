@@ -7,7 +7,7 @@ import { PixelBuffer } from '../../../../../art/pixel';
 import { readFrame, storeFrame, type StoredFrame } from '../../../../../labs/art/trial/codec';
 import { FrameStore } from '../../../../../labs/art/trial/store';
 import { FRAME_H, FRAME_W, hooperHead, paintHooper, type Hooper } from './body';
-import { holding, reel, type HooperPicture } from './picture';
+import { holding, reel, screenAction, type HooperPicture } from './picture';
 import { hooperPose } from './poses';
 
 /** Room for a whole game's worth of pictures, both benches included (about 6,300 to 6,800, nearly 16 MB), and a ceiling on their memory. */
@@ -20,8 +20,8 @@ export function hooperTag(h: Hooper): string {
 
 /** One picture's key: two pictures that would paint the same pixels share it. */
 export function pictureKey(p: HooperPicture): string {
-  const loose = p.anim === 'dribble' || p.anim === 'defend';
-  return `${p.anim}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}`;
+  const loose = p.anim === 'dribble' || p.anim === 'defend' || screenAction(p.anim);
+  return `${p.anim}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */
