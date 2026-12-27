@@ -8,6 +8,7 @@
 //
 // It only reads the match. Nothing it does reaches the sim.
 import { Dribble } from './dribble';
+import { driveMove, plantFrom, shotMove, type DriveMove } from './offensiveFlair';
 import { TICK_S } from '../../core/engine';
 import { ballPlace } from '../ball';
 import { attackDir, hoopAt, hoopOf } from '../court';
@@ -213,7 +214,8 @@ export class Stage {
     this.changeOver(again);
     const { mood, beat } = crowdMood(this.ctx.snap, this.moments, this.ctx.time);
     this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, mood, beat, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
-    for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped, step);
+    const move = driveMove(this.ctx.snap, this.ctx.time, this.men);
+    for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped, step, move, history);
     this.placeBall(prev, cur, alpha, dt, jumped);
     const m = this.moments;
     const { tick } = this.ctx.snap;
@@ -290,7 +292,7 @@ export class Stage {
     return left > 0;
   }
 
-  private body(i: number, prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean, step: boolean): void {
+  private body(i: number, prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean, step: boolean, move: DriveMove | undefined, history: readonly HoopsEvent[]): void {
     const { pick, ctx, vec } = this;
     const b = this.bodies[i]!;
     const now = ctx.snap;
@@ -398,7 +400,35 @@ export class Stage {
     f.blink = pick.blink;
     const dribble = this.dribbles[i]!;
     if (jumped && !step) dribble.reset();
-    f.handle = f.anim === 'dribble' ? dribble.pick(now, i, f) : dribble.collect(man, f, ctx.time, lastX);
+    f.flair = undefined;
+    f.rising = undefined;
+    f.plant = undefined;
+    f.biteLeft = undefined;
+    if (move?.by === i && f.anim === 'dribble') {
+      f.flair = move.kind;
+      f.view = move.face.view;
+      f.left = move.face.left;
+      f.frame = Math.floor(move.cycle * FRAMES.dribble);
+      // Turn the shoulders through the same six views used by a dunk.
+      if (move.kind === 'spin') spun(f, (move.left ? -1 : 1) * Math.round(move.cycle * 6));
+      f.moving = true;
+      f.entry = undefined;
+      f.handle = dribble.attack(now, move, f);
+      // Sound reads the crossing of a half-cycle from here.
+      b.motion.cycle = Math.round(b.motion.cycle - move.cycle) + move.cycle;
+    } else {
+      f.handle = f.anim === 'dribble' ? dribble.pick(now, i, f) : dribble.collect(man, f, ctx.time, lastX);
+      if (takeoff) {
+        f.flair = shotMove(now, history, b.hooper, f);
+        if (f.flair && f.frame > 0 && f.frame < 4 && gathering) {
+          f.rising = b.motion.gather * RELEASED[f.anim]! / ANIM.gather >= f.frame + 0.5;
+        }
+      }
+      if (move?.kind === 'breaker' && now.recovery?.defender === i && f.recovery !== undefined && f.recovery < 2 && f.anim === 'defend') {
+        f.flair = 'bite';
+        f.biteLeft = move.left !== f.left;
+      }
+    }
     f.seal = pick.seal;
     f.swipe = pick.swipe;
     // Keep the reach through the first pull. A seek has no prior bounce.
@@ -409,6 +439,11 @@ export class Stage {
     f.swat = undefined;
     b.x = this.pt.x;
     b.ground = this.pt.y;
+    if (move?.by === i && f.anim === 'dribble') {
+      f.plant = plantFrom(move.at, b.x, b.ground, f.left);
+    } else if (takeoff && f.flair && f.frame < 2) {
+      f.plant = plantFrom(takeoff.at, b.x, b.ground, f.left);
+    }
     const previous = f.slide;
     f.slide = undefined;
     if (f.anim === 'defend' && now.players[i]!.job !== 'box-out') {

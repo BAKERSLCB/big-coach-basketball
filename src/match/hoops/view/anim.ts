@@ -364,7 +364,7 @@ export function contester(s: HoopsSnapshot): number {
 }
 
 /** Who finishes a make at the rim with a dunk when the sim doesn't say: a big man, or anyone on a fast break. */
-const dunks = (s: HoopsSnapshot, i: number, fast: boolean): boolean => fast || s.players[i]!.pos === 'C' || s.players[i]!.pos === 'PF';
+export const dunks = (s: HoopsSnapshot, i: number, fast: boolean): boolean => fast || s.players[i]!.pos === 'C' || s.players[i]!.pos === 'PF';
 
 /** A finish at the rim that goes down as a dunk (or, in a contest, is meant to). The ball stays in his hands until it is through the ring. */
 export function isDunk(s: HoopsSnapshot): boolean {

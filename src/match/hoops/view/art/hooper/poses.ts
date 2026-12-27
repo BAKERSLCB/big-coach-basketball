@@ -6,6 +6,7 @@
 //
 // Units are drawing texels, four to a match pixel; y down; he faces right. The body is
 // the rugby build: hips 50 up, collar 39 above them, a 60-texel head above that.
+import { bitePose, driveKey, driveReach, liftArc, runnerFinish, shotKey } from './offensiveStyle';
 import { actionPose } from './actionStyle';
 import { handlePose } from './handleStyle';
 import { stridePose } from './strideStyle';
@@ -68,7 +69,7 @@ interface Hand {
   aim?: number;
   layer?: Arm['layer'];
 }
-interface Key {
+export interface Key {
   /** In a square stance both knees track out over the shoes. */
   square?: boolean;
   /** Sat with his hips this far off the floor, whatever his height. */
@@ -952,11 +953,20 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const f = reel(p.anim, p.frame);
   if (p.anim === 'celebrate' && (a.motion?.action === 'power' || a.motion?.action === 'spring')) return cheer(a, p.view, f);
   if (p.recovery !== undefined && p.anim === 'defend') {
-    const turn = recover(a, p.view, p.recovery);
+    const balance = recover(a, p.view, p.recovery);
+    const turn = p.flair === 'bite' ? bitePose(balance, p) : balance;
     if (!p.slide || !p.moving) return turn;
     // The trailing shoe still has to grip the floor while the shoulders turn.
     const feet = shuffle(a, p.view, f, p.slide);
     return { ...turn, hip: feet.hip, near: feet.near, far: feet.far };
+  }
+  if (p.flair && (p.anim === 'jumpShot' || p.anim === 'layup')) {
+    const pose = (frame: number): Pose => {
+      const k = shotKey(p, frame);
+      const q = k ? solve(a, p.view, pickup(p, k)) : basePose(a, p, frame);
+      return runnerFinish(q, p, frame);
+    };
+    return p.rising ? liftArc(blend(pose(f), pose(f + 1), 0.5), p, f) : pose(f);
   }
   const base = basePose(a, p, f);
   if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
@@ -972,6 +982,17 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   return actionPose(base, a.motion.action, p.anim, p.view, f);
 }
 
+// Draw the last low bounce through the middle even with the weight off centre.
+function pickup(p: HooperPicture, base: Key): Key {
+  if (p.handle !== 'scoop' && p.handle !== 'centre') return base;
+  const first = p.handle === 'scoop';
+  return {
+    ...base, ball: [(first ? -19 : 12) - (base.lean ?? 3) - (base.shift ?? 0), first ? 38 : 28],
+    nearArm: { to: 'ball', grip: [-14, 1], aim: -12, layer: 'top' },
+    farArm: { to: 'ball', grip: [14, 0], aim: 175, layer: 'top' },
+  };
+}
+
 function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   if (screenAction(p.anim)) return screenPose(a, p.view, p.anim, f, p.moving);
   if (p.anim === 'run') return run(a, p.view, f);
@@ -982,6 +1003,14 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   }
   if (p.anim === 'defend' && p.seal) return seal(a, p.view, p.seal, f, p.moving);
   if (p.anim === 'dribble') {
+    if (p.flair === 'breaker' || p.flair === 'spin') {
+      const from = p.handle === 'off' || p.handle === 'reverse' ? -1 : 1;
+      const body = solve(a, p.view, driveKey(p, f, from));
+      const x = driveReach(p, f, from);
+      const ball: P = [CENTRE + x, mixNum(body.hip[1] - 5, FLOOR - 14, bounce(f))];
+      const hand = p.flair === 'spin' ? Math.sign(x) : f < 6 ? from : -from;
+      return lowHandle(body, ball, hand, f, p.view);
+    }
     const pose = dribble(a, p.view, f, p.moving, p.handle);
     if (p.entry === undefined || f >= 3) return pose;
     // Both hands guide the first push from the catch or shield to the
@@ -996,15 +1025,7 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   const t = TIMING[p.anim]?.[frame] ?? 0;
   const k = keys(p.anim, p.view, a.stature, a.shotForm, p.swipe, p.contact);
   const i = Math.min(k.length - 1, Math.floor(t));
-  if (p.handle === 'scoop' || p.handle === 'centre') {
-    const base = k[0]!;
-    const first = p.handle === 'scoop';
-    return solve(a, p.view, {
-      ...base, ball: [(first ? -19 : 12) - (base.lean ?? 3), first ? 38 : 28],
-      nearArm: { to: 'ball', grip: [-14, 1], aim: -12, layer: 'top' },
-      farArm: { to: 'ball', grip: [14, 0], aim: 175, layer: 'top' },
-    });
-  }
+  if (p.handle === 'scoop' || p.handle === 'centre') return solve(a, p.view, pickup(p, k[0]!));
   const from = solve(a, p.view, k[i]!);
   const pose = t === i ? from : blend(from, solve(a, p.view, k[i + 1]!), t - i);
   return p.anim === 'contest' && p.swat !== undefined ? swatPose(pose, p.swat) : pose;

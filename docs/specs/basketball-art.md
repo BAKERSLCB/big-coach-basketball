@@ -191,8 +191,21 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
 - **The knobs of the picture** are `ANIM` in `anim.ts`. None of them is a match knob: nothing
   here reaches the sim.
 
-Still a jump cut: a player who turns round with the ball swaps hands in one frame, as the
-rugby match's ball carriers do.
+**Beating a marker and gathering** ([#256](https://github.com/ch-leon/big-coach-basketball/issues/256),
+28 December 2026). `offensiveFlair.ts` reads the visible drive and the shooter's approach.
+`art/hooper/offensiveStyle.ts` uses the same rig and store as a normal bounce and jumper.
+The crossover loads one hip, turns the shoulders and changes hands at floor contact. A
+spin brings the ball behind the hip as the shoulders turn. Track the feet from the first
+plant in projected court space, rounded to half a world pixel. Once the body passes
+that shoe, lift the heel and alternate by distance. The beaten guard's arm reaches
+for the fake while his original shuffle and chase still carry him.
+
+On the step-back the front shoe brakes and the weight rocks over the other leg. The
+floater has one knee up and the guide hand out early. The scoop stays palm-up as the
+ball sweeps out from the waist. Both carry the shooting wrist round the brow into the
+original last grip. Use that grip for flight and block contact, even on a missed shot.
+Compare the [match examples](basketball-live-match.md#creating-room-on-a-drive-256-28-december-2026)
+at normal speed, on single steps and from a direct seek.
 
 Shadows and the rings under the ball handler are in `art/floorMarks.ts`.
 

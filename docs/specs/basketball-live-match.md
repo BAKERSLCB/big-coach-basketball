@@ -1132,6 +1132,34 @@ cover the same ground. A pass or shot ends this immediately so help and contests
 priority. The marker, reveal tick and speed are view data only. A contained drive or a
 crossover alone earns no stumble. No extra miss, contact, steal or fall is inferred.
 
+### Creating room on a drive (#256, 28 December 2026)
+
+Implemented for review from [#129](https://github.com/ch-leon/big-coach-basketball/issues/129)
+and [#256](https://github.com/ch-leon/big-coach-basketball/issues/256). The view reads the
+same drive, marker, shot and release as before. The moves spend no match time and add
+no event, hit, fall, change in shot chance or career data.
+
+- A revealed blow-by records the driver, the two positions and the distance to help in
+  `recovery.approach`. These drawing references go away with the recovery. The guard
+  must be within 1.45 m, the next defender at least four body radii off, with time for
+  one full bounce before a forced shot. A low dribble with 4.4 m to the hoop can sell
+  a false lane and cross back in 0.45 s. The actual marker reaches low, steadies and
+  pushes off on his own recovery steps. A hang dribble with 4.8 m can turn through
+  all six facings in 0.6 s, keeping the ball protected around the hip. A shorter drive,
+  close help, standard handle or tight clock leaves the usual dribble in place.
+- The shooter's recorded approach must point towards the basket. On a pull-up at
+  least 4.5 m out he can brake, rock back on the other foot and rise into his own shot.
+  A running jumper within 4.25 m can become a one-handed floater. With half a second
+  to get both feet into a blow-by, a low dribbler gathering within 2.25 m can bring
+  the ball low across his waist and scoop it up beside his head. A return pass ends
+  the drive. A hurried pickup, lob or dunk keeps its own action.
+- Compare Red v Blue seed 1 at 260 (contained), 945–954 (Blue 3 crosses Red 42),
+  965–972 (scoop misses), 1104–1111 (scoop goes in), 3654 (ordinary short make),
+  8599–8606 (step-back misses) and 9863–9870 (step-back goes in). In seed 3 see
+  6088–6095 and 8768–8775 for a floater made and missed. In seed 5 see Red 42's
+  scoop blocked at 246–256 and Blue 44 coming off the bench for a spin at 5272–5284.
+  In seed 74 the clock leaves Red 31 too little time for a full turn at 9025.
+
 ### Defensive box-outs (#220, 27 December 2026)
 
 A defender on a box-out job backs up to the assigned opponent only when that opponent

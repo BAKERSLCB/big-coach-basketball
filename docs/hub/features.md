@@ -1,6 +1,6 @@
 # Features
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 What is in the basketball game today. The rugby league game's list, up to the point the
 two games parted, is in [nrl-sim](https://github.com/ch-leon/nrl-sim/blob/main/docs/hub/features.md).
@@ -71,6 +71,11 @@ A career from the rugby league game does not open here.
   front softens around the ball. You can see the reaching fingers, and the front of the
   rim still crosses a shot on its way through
   ([#221](https://github.com/ch-leon/big-coach-basketball/issues/221)).
+
+- **Wrong foot, open lane.** Watch a guard sell the drive one way and cross back as his
+  marker reaches. Another turns his back to protect the bounce. A pull-up can become
+  a step-back, and a runner can float the ball over help or scoop it up from the hip
+  ([#256](https://github.com/ch-leon/big-coach-basketball/issues/256)).
 
 - **Defending the shot.** A defender chasing a break reaches from behind. A big waiting at the rim
   goes straight up with both hands. On a jumper the defender brakes with one hand high.
