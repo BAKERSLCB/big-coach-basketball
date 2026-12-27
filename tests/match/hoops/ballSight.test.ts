@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y } from '../../../src/match/hoops/view/art/hooper/body';
 import { carriedCentre, throughPlayer } from '../../../src/match/hoops/view/ballSight';
+import { reboundReplaces } from '../../../src/match/hoops/view/popups';
 import { popupClearOf } from '../../../src/match/hoops/view/layout';
 
 const source = new Uint8ClampedArray(4 * FRAME_W * FRAME_H).fill(255);
@@ -56,4 +57,14 @@ describe('a call over the basket', () => {
     const at = popupClearOf(window, { x: 100, y: 45, w: 20, h: 28 }, 160, 26, 112, 18, { x: 60, y: 26 });
     expect(at).toEqual({ x: 160, y: 26 });
   });
+});
+
+it('hands the call to the rebounder only when the preceding block or miss overlaps', () => {
+  const board = { x: 120, y: 72, displayWidth: 95, displayHeight: 15 };
+  const old = { x: 147, y: 68, displayWidth: 120, displayHeight: 18 };
+  expect(reboundReplaces('block', old, board)).toBe(true);
+  expect(reboundReplaces('miss', old, board)).toBe(true);
+  expect(reboundReplaces('foul', old, board)).toBe(false);
+  expect(reboundReplaces('block', { ...old, y: 56 }, board)).toBe(false);
+  expect(reboundReplaces('miss', { ...old, x: 228 }, board)).toBe(false);
 });

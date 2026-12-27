@@ -1003,5 +1003,5 @@ for the overlap on a block. Follow the first rebound or pass after each shot.
 
 Player labels must clear both the live ball and the hoop. Set the text resolution when
 creating the label so the drawn size on a high-density canvas matches its measured bounds.
-This also applies to the dunk headline and player name. The timing of those calls stays
+This also applies to the dunk headline and player name. If the rebound caption overlaps the preceding block or miss, the rebound takes its place. Wider broadcast timing stays
 with [#214](https://github.com/ch-leon/big-coach-basketball/issues/214).

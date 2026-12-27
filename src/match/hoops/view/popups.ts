@@ -73,3 +73,13 @@ export function popupFor(e: HoopsEvent, players: readonly HoopsPlayerView[], dun
 export function dunkLine(num: number, name: string, fouled: boolean): string {
   return `${fouled ? 'AND ONE! ' : ''}#${num} ${name}`;
 }
+
+type CallBox = { x: number; y: number; displayWidth: number; displayHeight: number };
+
+/** Calls are anchored at the bottom centre. A rebound can take over the
+ * preceding block or miss, but must not dismiss another player's foul. */
+export function reboundReplaces(kind: HoopsEvent['kind'], old: CallBox, board: CallBox): boolean {
+  return (kind === 'block' || kind === 'miss')
+    && Math.abs(old.x - board.x) < (old.displayWidth + board.displayWidth) / 2
+    && old.y > board.y - board.displayHeight && board.y > old.y - old.displayHeight;
+}

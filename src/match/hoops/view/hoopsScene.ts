@@ -19,7 +19,7 @@ import { hoopAt, type Dir } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { cameraTarget, courtToWorld, FIGURE_ART_PX, hoopsLayout, keepInWindow, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
-import { dunkLine, popupFor } from './popups';
+import { dunkLine, popupFor, reboundReplaces } from './popups';
 import { PlayMarks } from './playMarks';
 import { crowdMood, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
@@ -91,6 +91,7 @@ const HOOP_TEX = 'hoops-hoop-';
 const CROWD_TEX: Readonly<Record<CrowdView, string>> = { front: 'hoops-crowd-front', back: 'hoops-crowd-back' };
 
 interface LivePopup {
+  kind: HoopsEvent['kind'];
   text: Phaser.GameObjects.Text;
   player: number;
   age: number;
@@ -367,7 +368,7 @@ export class HoopsScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setScale(1 / this.layout.artPx)
         .setDepth(DEPTH.popup);
-      this.popups.push({ text, player: p.player, age: 0 });
+      this.popups.push({ text, kind: e.kind, player: p.player, age: 0 });
     }
   }
 
@@ -654,6 +655,17 @@ export class HoopsScene extends Phaser.Scene {
       const ball = this.ball.visible ? this.ball : this.gripCentre;
       const pos = popupClearOf(this.window, this.ringBox, x, y, p.text.displayWidth, h, ball);
       p.text.setPosition(snapPx(l, pos.x), snapPx(l, pos.y + h / 2)).setAlpha(Math.max(0, 1 - Math.max(0, p.age - POPUP_MS * 0.7) / (POPUP_MS * 0.3)));
+      // A rebounder can be directly under the blocker. Hand off the label
+      // only once the pickup happens and only if both calls occupy that space.
+      if (p.kind === 'rebound') {
+        for (let i = 0; i < keep - 1; i++) {
+          const old = this.popups[i]!;
+          if (old.text.visible && reboundReplaces(old.kind, old.text, p.text)) {
+            old.text.setVisible(false);
+            old.age = POPUP_MS;
+          }
+        }
+      }
     }
     this.popups.length = keep;
   }
