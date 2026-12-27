@@ -158,7 +158,7 @@ export class HoopsScene extends Phaser.Scene {
   private courtside: Courtside[] = [];
   protected stage!: Stage;
   private bodies: Body[] = [];
-  private readonly sight = { x: 0, y: 0, depth: 0 };
+  private readonly gripCentre = { x: 0, y: 0, depth: 0 };
   private readonly scratch = new ImageData(FRAME_W, FRAME_H);
   /** The ten off the court, by their seats. */
   private bench: Body[] = [];
@@ -557,10 +557,10 @@ export class HoopsScene extends Phaser.Scene {
 
   private revealBall(): void {
     const { by, loose } = this.stage.ball;
-    const ball = loose ? this.ball : this.sight;
+    const ball = loose ? this.ball : this.gripCentre;
     if (!loose) {
       const carrier = this.bodies[by]!;
-      carriedCentre(this.sight, carrier.sprite, carrier.grip);
+      carriedCentre(this.gripCentre, carrier.sprite, carrier.grip);
     }
     for (const h of this.hoops) {
       for (const { part, image } of h.parts) {
