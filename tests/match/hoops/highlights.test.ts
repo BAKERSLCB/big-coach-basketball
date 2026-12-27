@@ -139,6 +139,114 @@ describe('picking the moments', () => {
   });
 });
 
+describe('defence in the edit', () => {
+  const block = (tick: number, side: Side = 'away'): Given => ({ tick, kind: 'block', side });
+  const steal = (tick: number): Given => ({ tick, kind: 'steal', side: 'away' });
+  const shot = (tick: number, side: Side = 'home'): Given => ({ tick, kind: 'shot', side, zone: 'rim' });
+  const board = (tick: number, side: Side): Given => ({ tick, kind: 'rebound', side, offensive: side === 'home' });
+  const miss = (tick: number, side: Side): Given => ({ tick, kind: 'miss', side, zone: 'rim' });
+
+  it.each(['home', 'away'] as const)('follows a swat through a long loose ball that %s gets back', (side) => {
+    const reel = pickMoments(match(ball(200, 'home'), shot(260), block(260), board(290, side), ball(290, side), make(900, side)));
+    const play = at(reel, 260)!;
+    expect(play?.why).toContain('block');
+    expect(play.from).toBeLessThanOrEqual(240);
+    expect(play.to).toBeGreaterThanOrEqual(300);
+    expect(at(reel, 900)).not.toBe(play);
+    expect(at(reel, 290)).toBe(play);
+  });
+
+  it('includes the putback already in the air, and never cuts a steal just before the miss on the horn', () => {
+    const reel = pickMoments(match(
+      shot(400), block(400), board(412, 'home'), shot(426), miss(445, 'home'), board(461, 'away'),
+      steal(QUARTER - 47), ball(QUARTER - 47, 'away'), shot(QUARTER - 39, 'away'), miss(QUARTER, 'away'),
+      { tick: QUARTER, kind: 'quarter-end', side: 'away' }, make(4200, 'away'),
+    ));
+    expect(at(reel, 400)?.to).toBeGreaterThan(461);
+    expect(at(reel, QUARTER - 47)?.why).toContain('steal');
+    expect(at(reel, QUARTER - 47)?.to).toBe(QUARTER);
+  });
+
+  it('shows the tip that caused a steal even when the ball took a long time to get there', () => {
+    const tip: Given = { tick: 211, kind: 'pass', side: 'home', detail: 'deflected' };
+    const loss: Given = { tick: 252, kind: 'turnover', side: 'home', detail: 'bad-pass' };
+    for (const score of [true, false]) {
+      const m = match(ball(130, 'home'), tip, loss, steal(252), ball(252, 'away'),
+        shot(295, 'away'), score ? make(310, 'away') : miss(310, 'away'), make(900, 'home'));
+      const reel = pickMoments(m);
+      const play = at(reel, 252)!;
+      expect(play?.why).toContain('steal');
+      expect(play.from).toBeLessThan(211);
+      expect(play.to).toBeGreaterThanOrEqual(270);
+      if (score) expect(at(reel, 310)).toBe(play);
+      expect(reel.filter(c => c.why.includes('steal'))).toEqual([play]);
+    }
+  });
+
+  it('bounds a standalone stop to its period and cannot chase a rebound from a different play', () => {
+    const start = QUARTER + 10;
+    const reel = pickMoments(match(block(QUARTER - 3), { tick: QUARTER, kind: 'quarter-end', side: 'home' },
+      { tick: start, kind: 'quarter-start', side: 'away' }, ball(start, 'away'), board(start + 400, 'away'),
+      block(start + 600), { tick: start + 612, kind: 'turnover', side: 'away' },
+      ball(start + 612, 'home'), board(start + 680, 'home'), make(4200, 'away')));
+    expect(at(reel, QUARTER - 3)?.to).toBe(QUARTER);
+    expect(at(reel, start + 400)).toBeUndefined();
+    expect(at(reel, start + 600)?.to).toBeLessThan(start + 680);
+    const late = pickMoments(match({ tick: start, kind: 'quarter-start', side: 'away' }, block(start + 2), board(start + 14, 'home')));
+    expect(at(late, start + 2)?.from).toBe(start);
+  });
+
+  it('keeps the denial that launched a scoring break, including in a packed quarter', () => {
+    // A short header on a fast-break basket starts after the shot. Budget the two plays as one.
+    const m = lab(9).record();
+    expect(m.events.some(e => e.tick === 157 && e.kind === 'block')).toBe(true);
+    const reel = pickMoments(m);
+    const play = at(reel, 262)!;
+    expect(play.why).toContain('fast-break');
+    expect(play.from).toBeLessThanOrEqual(137);
+    expect(play.why).toContain('block');
+    expect(at(reel, 157)).toBe(play);
+    expect(reelSeconds(reel)).toBeLessThanOrEqual(REEL.target);
+  });
+
+  it('leaves an unrelated later rebound and an intervening possession alone', () => {
+    const r = pickMoments(match(shot(200), block(200), ball(210, 'away'), board(345, 'away'),
+      ball(345, 'away'), make(434, 'away', { fast: true })));
+    expect(at(r, 200)?.to).toBeLessThan(300);
+    expect(at(r, 434)?.why).not.toContain('block');
+  });
+
+  it('holds for a fouled shot in flight even when the whistle was at release', () => {
+    const reel = pickMoments(match(steal(200), ball(200, 'away'),
+      { ...shot(214, 'away'), fouled: true, zone: 'heave' },
+      { tick: 214, kind: 'foul', side: 'home', detail: 'shooting' },
+      { tick: 214, kind: 'foul-out', side: 'home' },
+      { ...miss(246, 'away'), fouled: true, zone: 'heave' },
+      { tick: 246, kind: 'free-throws', side: 'away' },
+      make(900, 'home')));
+    expect(at(reel, 200)?.to).toBeGreaterThan(246);
+    expect(at(reel, 200)?.to).toBeLessThan(300);
+  });
+
+  it('uses the same budget, preserving a call and the finish even when there is defence on every trip', () => {
+    const plays = Array.from({ length: 52 }, (_, i) => {
+      const tick = 100 + i * 168;
+      return [ball(tick, 'home'), shot(tick + 60), block(tick + 60), board(tick + 72, 'away'), ball(tick + 72, 'away')];
+    }).flat();
+    const m = match(...plays, make(9100, 'home'));
+    const call: Clip = { from: 1250, to: 1480, why: ['call'] };
+    const reel = pickMoments(m, [call]);
+    expect(reel.some(c => c.why.includes('block'))).toBe(true);
+    expect(reelSeconds(reel)).toBeLessThanOrEqual(REEL.target);
+    expect(at(reel, 1250)?.why).toContain('call');
+    expect(at(reel, 1250)).toBe(at(reel, 1480));
+    expect(at(reel, 9100)?.why).toContain('last-basket');
+    expect(reel[reel.length - 1]?.why).toContain('full-time');
+    expect(pickMoments(m, [call])).toEqual(reel);
+    expect(pickMoments(match())).toEqual([{ from: 4 * QUARTER - 50, to: 4 * QUARTER, why: ['full-time'] }]);
+  });
+});
+
 describe('real matches', () => {
   it('that go to overtime show every period and what forced it, and finished lobs are shown', () => {
     let lobs = 0;

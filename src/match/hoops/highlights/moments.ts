@@ -1,5 +1,5 @@
 // src/match/hoops/highlights/moments.ts — which parts of a finished match are worth
-// watching. A pure function of its record: it scores every basket, and in a close last
+// watching. A pure function of its record: it scores baskets and defensive stops, and in a close last
 // minute every play, then fills about a minute and a half with the best of them. What it
 // must show goes in first, then the best of each quarter, so the story isn't all one
 // spell, then whatever is left by how good it was. Nothing here reaches the sim.
@@ -17,7 +17,11 @@ export const REEL = {
   after: 1.6,
   /** Seen before the steal that led to it, or a rebound that set off a break. */
   turn: 1.2,
-  /** A steal leads to a score when it comes at most this long after. */
+  /** Lead into a block, margin before a tipped pass, and time to show who controls the recovery. */
+  attempt: 2.1,
+  beforePass: 0.35,
+  secured: 0.75,
+  /** A finish belongs to the steal or blocked-shot break within this time. */
   stealToScore: 9,
   /** Seen before a free throw. */
   freeLead: 2.4,
@@ -37,10 +41,10 @@ export const REEL = {
   buzzer: 1.2,
 } as const;
 
-/** What each thing about a basket is worth in the edit; `quarter` is added for each quarter gone. */
-export const WORTH = { basket: 1, run: 4, inRun: 1.5, lead: 3, level: 1.5, steal: 2.5, oop: 4, dunk: 2, andOne: 1.5, three: 1.2, fast: 0.8, buzzer: 3.5, quarter: 0.35 } as const;
+/** What each thing about a play is worth in the edit; `quarter` is added for each quarter gone. */
+export const WORTH = { basket: 1, run: 4, inRun: 1.5, lead: 3, level: 1.5, steal: 2.5, block: 3, regain: 0.55, oop: 4, dunk: 2, andOne: 1.5, three: 1.2, fast: 0.8, buzzer: 3.5, quarter: 0.35 } as const;
 
-export type Reason = 'run' | 'lead' | 'level' | 'steal' | 'alley-oop' | 'dunk' | 'and-one' | 'three' | 'fast-break' | 'buzzer' | 'closing' | 'overtime' | 'last-basket' | 'winner' | 'full-time' | 'basket' | 'call';
+export type Reason = 'run' | 'lead' | 'level' | 'steal' | 'block' | 'alley-oop' | 'dunk' | 'and-one' | 'three' | 'fast-break' | 'buzzer' | 'closing' | 'overtime' | 'last-basket' | 'winner' | 'full-time' | 'basket' | 'call';
 
 /** Ticks `from` up to and including `to`, and why it is in. */
 export interface Clip {
@@ -108,6 +112,53 @@ export function runsOf(events: readonly HoopsEvent[]): { inRun: Set<number>; top
   return { inRun, top };
 }
 
+/** Back up through the flight of the pass that was picked or tipped. A strip needs only the turn. */
+function stealStart(events: readonly HoopsEvent[], i: number): number {
+  const turn = events[i]!.tick - ticks(REEL.turn);
+  for (let j = i - 1; j >= 0; j--) {
+    const e = events[j]!;
+    if (e.kind === 'turnover' && e.tick === events[i]!.tick) continue;
+    if ((e.kind === 'pass' || e.kind === 'inbound') && (e.detail === 'deflected' || e.detail === 'intercepted')) {
+      return Math.max(events[i]!.tick - ticks(REEL.lead), Math.min(turn, e.tick - ticks(REEL.beforePass)));
+    }
+    break;
+  }
+  return turn;
+}
+
+/** Show the first recovery. If someone shoots in that time, let the ball come down.
+ * A shooting foul is known at release. Wait for its make or miss before cutting. */
+function followStop(m: MatchRecord, i: number): number {
+  const touch = m.events[i]!;
+  let to = touch.tick + ticks(REEL.after);
+  const limit = touch.tick + ticks(REEL.lead);
+  let waiting: 'flight' | 'board' | null = touch.kind === 'block' ? 'board' : null;
+  for (let j = i + 1; j < m.events.length; j++) {
+    const e = m.events[j]!;
+    if (e.tick > limit || (!waiting && e.tick > to)) break;
+    if (e.kind === 'quarter-end' || e.kind === 'quarter-start' || e.kind === 'end') return e.tick;
+    if (e.kind === 'shot') {
+      if (waiting) break;
+      waiting = 'flight';
+    } else if (e.kind === 'block' || e.kind === 'miss') {
+      if (waiting !== 'flight') break;
+      waiting = e.fouled ? null : 'board';
+      to = Math.max(to, e.tick + ticks(REEL.secured));
+    } else if (e.kind === 'rebound' || e.kind === 'loose-ball') {
+      if (waiting !== 'board') break;
+      to = Math.max(to, e.tick + ticks(REEL.secured));
+      waiting = null;
+    } else if (e.kind === 'make' || e.kind === 'turnover' || e.kind === 'foul' || e.kind === 'timeout') {
+      if (waiting === 'flight' && e.kind === 'foul' && e.detail === 'shooting') continue;
+      to = Math.max(to, e.tick + ticks(REEL.secured));
+      waiting = null;
+    } else if (e.kind === 'possession' && e.tick > touch.tick) {
+      waiting = null;
+    }
+  }
+  return Math.min(m.ticks, to);
+}
+
 /** Every play that might go in, and which of them must. */
 function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } {
   const marks = new Map(m.marks.map((k) => [k.tick, k]));
@@ -124,6 +175,10 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
   let trip = 0;
   let start = 0;
   let steal: HoopsEvent | null = null;
+  let beforeSteal = 0;
+  let blockedBreak: { rebound: number; from: number; side: Side } | null = null;
+  // A score off a steal keeps the whole break. Only unconverted steals need their own place.
+  const unconverted = new Map<HoopsEvent, Take>();
   let held: Side | null = null;
   let score: Record<Side, number> = { home: 0, away: 0 };
   // Close as its last minute began: judged once, so a late gap doesn't cut the finish off.
@@ -131,13 +186,17 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
   const tight = !before || Math.abs(before.score.home - before.score.away) <= REEL.close;
   const isClosing = (k: Mark): boolean => tight && k.quarter === m.periods && k.game <= REEL.closing;
 
-  for (const e of m.events) {
+  for (const [i, e] of m.events.entries()) {
     const k = marks.get(e.tick)!;
-    if (e.kind === 'quarter-start') start = e.tick;
-    if (e.kind === 'steal') steal = e;
+    if (e.kind === 'quarter-start') {
+      start = e.tick;
+      steal = null;
+      blockedBreak = null;
+    }
     if (e.kind === 'possession') {
       trip = e.tick;
       if (steal && steal.tick !== e.tick) steal = null;
+      if (blockedBreak && blockedBreak.rebound !== e.tick) blockedBreak = null;
     }
     const take = (lead: number, why: Reason[], worth: number, from = trip): Take => ({
       from: Math.max(start, from, e.tick - ticks(lead)),
@@ -146,6 +205,27 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
       worth: worth + WORTH.quarter * (k.quarter - 1),
       quarter: k.quarter,
     });
+    if (e.kind === 'block') {
+      const shot = m.events[i - 1];
+      const next = m.events[i + 1];
+      const denied = shot?.kind === 'shot' && shot.tick === e.tick && (shot.fast || shot.oop);
+      const won = next?.kind === 'rebound' && next.side === e.side && next.tick - e.tick <= ticks(REEL.lead);
+      const t = take(REEL.attempt, ['block'], WORTH.block + (won ? WORTH.regain : 0) + (denied ? WORTH.fast : 0), start);
+      t.to = followStop(m, i);
+      if (won) blockedBreak = { rebound: next.tick, from: t.from, side: next.side };
+      rest.push(t);
+      if (isClosing(k)) closing.push({ ...t, why: ['block', 'closing'] });
+    }
+    if (e.kind === 'steal') {
+      steal = e;
+      beforeSteal = Math.max(start, stealStart(m.events, i));
+      const next = m.events[i + 1];
+      if (next?.kind === 'possession' && next.tick === e.tick && next.side === e.side) {
+        const t = take(REEL.lead, ['steal'], WORTH.steal, beforeSteal);
+        t.to = followStop(m, i);
+        unconverted.set(e, t);
+      }
+    }
     if (e.kind === 'make') {
       const was = score;
       score = { ...was, [e.side]: was[e.side] + (e.points ?? 0) };
@@ -168,11 +248,15 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
         worth += more;
       };
       const stole = steal !== null && steal.side === e.side && e.tick - steal.tick <= ticks(REEL.stealToScore);
+      if (steal && stole) unconverted.delete(steal);
+      const fromBlock = e.fast && blockedBreak?.rebound === trip && blockedBreak.side === e.side
+        && e.tick - trip <= ticks(REEL.stealToScore) ? blockedBreak.from : null;
       also(top.has(e.tick), 'run', WORTH.run);
       also(inRun.has(e.tick) && !top.has(e.tick), 'run', WORTH.inRun);
       also(led === otherSide(e.side) && held === e.side, 'lead', WORTH.lead);
       also(score.home === score.away, 'level', WORTH.level);
       also(stole, 'steal', WORTH.steal);
+      also(fromBlock !== null, 'block', WORTH.regain);
       also(e.oop === true, 'alley-oop', WORTH.oop);
       also(isDunk(e, m), 'dunk', WORTH.dunk);
       also(e.fouled === true, 'and-one', WORTH.andOne);
@@ -181,9 +265,9 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
       also(k.game <= REEL.buzzer, 'buzzer', WORTH.buzzer);
       if (!why.length) why.push('basket');
       // A steal, or the rebound that set off a break, is part of the basket: seen from just before it.
-      const t = stole
-        ? take(REEL.stealToScore + REEL.turn, why, worth, steal!.tick - ticks(REEL.turn))
-        : take(REEL.lead, why, worth, e.fast ? trip - ticks(REEL.turn) : trip);
+      const t = take(REEL.lead, why, worth, e.fast ? trip - ticks(REEL.turn) : trip);
+      if (stole) t.from = beforeSteal;
+      if (fromBlock !== null) t.from = fromBlock;
       rest.push(t);
       lastBasket = t;
       if (inFront) winner = t;
@@ -193,8 +277,11 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
       if (PLAYS.has(e.kind)) lastPlay.set(k.quarter, take(REEL.lead, ['overtime'], 0));
       if (!isClosing(k)) continue;
       const behind = score[otherSide(e.side)] - score[e.side];
-      if (e.kind === 'steal') closing.push(take(REEL.lead, ['closing'], 0, 0));
-      else if (e.kind === 'miss' && !e.free && !e.fouled && k.game <= REEL.lastShots && behind >= 0 && behind <= 3) closing.push(take(REEL.lead, ['closing'], 0));
+      if (e.kind === 'steal') {
+        const t = take(REEL.lead, ['closing'], 0, 0);
+        t.to = unconverted.get(e)?.to ?? t.to;
+        closing.push(t);
+      } else if (e.kind === 'miss' && !e.free && !e.fouled && k.game <= REEL.lastShots && behind >= 0 && behind <= 3) closing.push(take(REEL.lead, ['closing'], 0));
     }
   }
   const must: Take[] = [{ from: Math.max(0, m.ticks - ticks(REEL.finish)), to: m.ticks, why: ['full-time'], worth: 0, quarter: m.periods }];
@@ -204,6 +291,7 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
   if (m.periods > m.quarters && winner) must.push({ ...winner, why: [...winner.why.filter((w) => w !== 'closing'), 'winner'] });
   // Nobody scored in it: how it went, all the same.
   for (let q = m.quarters + 1; q < m.periods; q++) if (!forced.has(q) && lastPlay.has(q)) must.push(lastPlay.get(q)!);
+  rest.push(...unconverted.values());
   return { must, closing, rest };
 }
 
