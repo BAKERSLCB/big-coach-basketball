@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
-import { TICK_S } from '../../../src/match/core/engine';
+import { Runner, TICK_S } from '../../../src/match/core/engine';
 import { labSides } from '../../../src/match/hoops/sheets';
 import { HoopsSim } from '../../../src/match/hoops/sim';
 import type { HoopsSnapshot } from '../../../src/match/hoops/snapshot';
 import { readMoments } from '../../../src/match/hoops/view/anim';
 import { hooperAnchors } from '../../../src/match/hoops/view/art/hooper/body';
-import { pictureKey } from '../../../src/match/hoops/view/art/hooper/frames';
+import { HooperFrames, PAINT, pictureKey } from '../../../src/match/hoops/view/art/hooper/frames';
 import { holding } from '../../../src/match/hoops/view/art/hooper/picture';
 import { courtToWorld } from '../../../src/match/hoops/view/layout';
 import { HOOPER_SCALE, Stage } from '../../../src/match/hoops/view/stage';
@@ -79,6 +79,62 @@ it('keeps tipped passes within 14 px through contact and credits only the first 
   }
   for (const count of [missed, clean, kept, lost]) expect(count).toBeGreaterThan(0);
 }, 90_000);
+
+it.each([
+  [1, 8166], [4, 619], [7, 6689], // clean takes, including a passer who crosses the flight
+  [4, 1629], [4, 1414], [7, 7326], [8, 505], // tips and broken lob
+  [2, 1628], [4, 1426], [18, 3663], [3, 4805], // recoveries off the floor
+  [1, 5838], [4, 4113], [10, 1846], // strips, including a bounce across the body
+])('meets the same side of the ball in play, on a step and on a seek, seed %i tick %i', (seed, tick) => {
+  const runner = new Runner(game, seed);
+  runner.seek(tick - 40);
+  const live = new Stage(runner.cur);
+  const step = new Stage(runner.cur);
+  let before: { view: string; left: boolean } | undefined;
+  let x = 0, y = 0;
+  while (runner.tick < tick + 6) {
+    runner.step();
+    const { prev, cur, history } = runner;
+    for (const stage of [live, step]) readMoments(history, cur.tick, stage.moments, cur.men);
+    step.update(prev, cur, 1, 0, true, history);
+    for (let k = 1; k <= perTick; k++) {
+      live.update(prev, cur, k / perTick, 1 / 60, false, history);
+      const ball = live.ball;
+      if (cur.tick > tick || (cur.tick === tick && k === perTick)) {
+        const pickup = cur.tick === tick && prev.ball.kind === 'loose';
+        expect(Math.hypot(ball.x - x, ball.ground - ball.height - y), `tick ${cur.tick} frame ${k}`).toBeLessThan(pickup ? 7 : 14);
+      }
+      x = ball.x;
+      y = ball.ground - ball.height;
+      if (cur.tick === tick && k === perTick && prev.ball.kind === 'pass' && prev.ball.by !== null && cur.ball.kind === 'loose') {
+        const defender = live.bodies[prev.ball.by]!.picture;
+        if (prev.ball.fate === 'deflected') expect(defender).toMatchObject({ ...before, swipe: 'tip', ball: false });
+        else expect(defender.swipe).toBeUndefined();
+      }
+      const i = live.bodies.findIndex(b => b.picture.swipe);
+      if (i < 0) continue;
+      const { left, view, swipe, frame } = live.bodies[i]!.picture;
+      if (cur.tick === tick && k === perTick - 1) {
+        before = { left, view };
+        if (swipe === 'tip') {
+          const body = live.bodies[i]!;
+          const hand = hooperAnchors(body.hooper.look, body.picture).farHand;
+          expect(Math.hypot(body.x + hand.x * HOOPER_SCALE - x, body.ground - body.up + hand.y * HOOPER_SCALE - y)).toBeLessThan(8);
+        }
+      }
+      if (k !== perTick) continue;
+      if (cur.tick === tick && before) expect({ left, view }).toEqual(before);
+      const seek = new Stage(cur);
+      readMoments(history, cur.tick, seek.moments, cur.men);
+      seek.update(prev, cur, 1, 0, true, history);
+      for (const other of [step, seek]) {
+        expect(other.bodies[i]!.picture, `tick ${cur.tick}`).toMatchObject({ left, view, swipe, frame });
+        expect(other.ball.by).toBe(ball.by);
+      }
+    }
+  }
+  expect(before || live.moments.stealTick === tick).toBeTruthy();
+});
 
 it('swipes low only on a strip, hands over once, then clears the picture', () => {
   const sim = game(7);
@@ -164,3 +220,19 @@ it.each([[14, 9632], [7, 8344], [7, 475], [1, 5838], [17, 277]])('follows the li
     prev = cur;
   }
 }, 60_000);
+
+it.each(['strip', 'pick', 'tip'] as const)('draws the %s on time even when other new poses have used the paint budget', (swipe) => {
+  const stage = new Stage(game(4).snapshot());
+  const frames = new HooperFrames();
+  frames.begin(false);
+  for (const { hooper, picture } of stage.bodies.slice(0, PAINT.most)) {
+    frames.next({ shown: '', man: null, ball: false, waited: 0 }, hooper, picture);
+  }
+  const { hooper, picture } = stage.bodies[9]!;
+  const on = { shown: 'previous stance', man: hooper, ball: false, waited: 0 };
+  const reach = { ...picture, anim: 'steal' as const, frame: 0, ball: false, swipe };
+  expect(frames.next(on, hooper, reach)).toBe(frames.key(hooper, reach));
+  expect(on.waited).toBe(0);
+  expect(frames.next(on, hooper, { ...picture, anim: 'defend', ball: false })).toBeNull();
+  expect(on.waited).toBe(1);
+});

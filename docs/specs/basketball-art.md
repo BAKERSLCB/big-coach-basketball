@@ -48,8 +48,17 @@ first players was that they were too far from the rugby game's; these replaced t
 
 They are drawn by the rugby match's own chibi painters (`src/labs/art/chibi/`). They share the same heads, faces
 and cuts, skin and cloth ramps, three builds, forearms and hands, outline, and the same
-reduction from a drawing at four texels to a match pixel down to two. The run is the rugby
-runner's twelve-beat stride (`carryStride`).
+reduction from a drawing at four texels to a match pixel down to two. The feet and spine use the twelve-beat stride
+(`carryStride`). Each running arm swings from its own shoulder, opposite the leading foot.
+In profile the upper arm and forearm keep the painters' lengths of 21 and 18 texels.
+The forearm follows the upper arm through the turn. From behind, the hands travel past
+the sides of the shirt. In the front view, keep the trailing arm visible beside the torso.
+On the dribble the free elbow sits just outside the ribs. A relaxed hand with fingers
+together folds back across the shirt. Both hands drop toward the middle for the
+crossover and trade roles on the floor beat. The open hand used to call for a pass
+stays distinct from this guard. As a fast-break
+bounce runs ahead, the fingers stop short of full extension while the ball continues
+on its original path. Keep the same hand on that bounce going into a crossover, even in profile ([#217](https://github.com/ch-leon/big-coach-basketball/issues/217)).
 
 | File | What it does |
 | --- | --- |
@@ -88,6 +97,19 @@ gives a middle figure.
   dribble's bounce included: one bounce to a stride, so hand, ball and feet keep time.
   In the air it is the same drawing on its own (`paintBasketball`), turning faster loose
   than on a pass.
+- **Changing hands** ([#217](https://github.com/ch-leon/big-coach-basketball/issues/217), 26 December 2026).
+  The ball keeps its side as the picture turns. A moving carrier who turns 40° or more within a
+  six-tick sample can plant and cross over once per 16 ticks. After beat three, wait for the next
+  push. Beat six is still floor contact. A pass, strip or whistle ends the action with the dribble.
+  A new dribble starts away from the nearest defender within 1.45 m. With space on a break,
+  stretch the first two strides and push the ball ahead. On a first bounce both hands guide
+  the ball out from the previous grip over the first three beats. The feet and floor contact
+  keep their timing even if the player turns. These are drawing choices only.
+  On an off-hand pickup he brings the ball in low with two hands, then through the middle
+  in the first tick of his next action. The pose stops as soon as he lets go. A seek starts a
+  fresh bounce, while consecutive single steps follow the transfer.
+  Compare Red v Blue at seed 7 from tick 55 (drive) and 454 (stripped), then seed 10 from
+  9350 (open break). The wider crossover and low guard add poses to the same bounded store.
 - **Cost.** About half a millisecond to paint a frame and 2.5 KB to keep it. The store
   holds 8,192 frames or 16 MB, whichever comes first: one match at normal
   speed needs about 6,300 to 6,800, which nearly fills the 16 MB.
@@ -116,18 +138,36 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   as he runs on for another man, and at the scorer's table, where men the sim has waiting on one
   spot are drawn a body apart. A jump lifts him
   off his shadow, which shrinks.
+- **Ball screens and Up High** ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212), 26 December 2026).
+  In the brace the screener stacks his forearms against the ribs and shortens the last steps.
+  Stocky players sit six drawing units lower with a wider base and the shoulders behind the hips.
+  This uses the existing build for a readable silhouette (#223). It adds no contact or influence on the pick.
+  Only a stationary screen fixes both feet. In Red v Blue seed 7 compare ticks 663–665 to the
+  standing brace in the pose viewer. The live screener is still moving when he starts to roll.
+  The snapshot names the handler, screener and their current defenders from `markOf`. The big shortens his step
+  inside 2.5 m of the defender and tucks his elbows. His feet still step while travelling above 0.4 m/s.
+  He turns to the hoop and offers a hand for the first 0.35 s if his job becomes a cut. The handler shields
+  a held ball or keeps his dribble. For up to 0.65 s from the decision, a defender reaches round to fight over,
+  sinks low going under, turns to his new man on a switch or lifts both hands when he steps out to help.
+  A pass, a broken play or a change of possession cuts the sequence short. No extra time or contact is added.
+  Five fresh viewers still need to try the silent replay before extending this to other plays.
 - **Hand to hand.** The sim flies the ball from chest height to chest height. In the picture
   a pass is drawn in first, then leaves the passer's fingers and ends in the catcher's
   hands, arriving on the sim's tick. Where its path is cut (tipped, off the rim, a man
   turning under it) the gap closes over a few frames instead of jumping. A shot leaves over the head at the top of the jump.
 - **Steals and tips (#219, #154).** A strip pairs a turnover with a steal on the same
-  tick. The defender reaches for the last visible bounce and draws the ball in
-  before turning up court. A clean interception arrives
-  between both hands. On a deflection or a pass beyond reach, the hand stays open
-  and the ball takes the loose path until the actual recovery. A broken-up lob comes
-  down to chest height at the tip. A reach foul or an unrecorded miss gets no steal.
+  tick. The defender faces his mark and can reach across his body for the last visible
+  bounce. A clean interception arrives between both hands along the incoming pass.
+  On the transfer tick the defender draws the ball in before turning up court. The
+  previous snapshot gives him the same direction on a seek, even if the passer has
+  crossed his path. A fresh seek has no previous bounce to match the hand to.
+  On a recorded deflection the open hand follows through for the first loose tick.
+  A pass beyond reach drops untouched. The ball follows its loose path until the
+  actual recovery. A broken-up lob comes down to chest height at the tip. A reach
+  foul or an unrecorded miss gets no steal.
   `steals.test.ts` checks the picture at 60 Hz over Red v Blue seeds 1–30, including
-  the 14 px limit on either side of a tip.
+  the 14 px limit on either side of a tip. Compare the interception at seed 4 tick
+  619, the strip at seed 10 tick 1846 and the deflection at seed 7 tick 7326.
 - **Dunk.** A made shot at the rim by a big man, or by anyone on a break. He keeps the ball
   all the way up and is carried to the ring, so his hand is on it when the sim scores. A
   shot that will miss is a layup.
@@ -233,10 +273,20 @@ in the air as the clock runs out in any quarter. About two or three a match.
 
 ## Camera
 
-`cameraTarget` frames the half in play: the hoop attacked, the ball and everyone within
-16 m of that baseline, players and hoop whole. When that is more than the window holds (a
-fast break) it keeps the ball in, well clear of the edge. `panCamera` eases toward it, the
-same at any frame rate; a seek, a step or a restart jumps. The zoom is the largest whole
+**26 December 2026 · Implemented for [#216](https://github.com/ch-leon/big-coach-basketball/issues/216).**
+Use the court between the score, controls and the 30 CSS px commentary strip. In a set,
+`cameraTarget` frames the hoop and everyone within 16 m of the attacked baseline. On an inbound,
+bring-up or fast break, take the runners at both ends into account, look up to 8 m along the lane
+towards the hoop and include the destination of a pass in flight. Keep the nearest trailing defender
+in frame where possible. The ball takes priority. The Red v Blue seed 7 breaks at ticks 475 and 2107
+fit at the existing zoom on both landscape phones (`tests/match/hoops/camera.test.ts`).
+
+`panCamera` eases in match time. A cut, seek, step or rotation frames the play afresh. Once the
+stage has placed the hands and ball, the camera leaves room for the drawn ball and a dunker's
+head even at the top of a lob. Extra headroom eases away as the ball comes down. This also
+works with reduced motion, which keeps the existing zoom and shake effects off.
+
+The zoom is the largest whole
 number of canvas pixels per art pixel at which 260 × 150 world px (`SET_VIEW`, a half-court
 set) still fits: a standing player is about 74 CSS px at 844 × 390. Upright the window is
 capped at 350 world px high, and the panel takes the rest.
@@ -273,9 +323,10 @@ the canvas takes no scroll or zoom gestures and the page doesn't rubber-band. At
 panel shows everything that plays the match without scrolling (`sidePanelHeight`); the sides, the seed, the Flag codes and the
 reel are a scroll below. Panels end above the home bar, so a row scrolled past is never under it.
 
-Three new pictures of players are painted in a frame (`PAINT` in `frames.ts`): when all ten change at once, some keep
-the one they have on, for two frames at most. Some never wait: a man who has just come on, one whose hands the ball has just come into
-or left (it is part of his picture), and everyone after a seek or a step (`paintTurns.test.ts`).
+The painter normally draws three new player pictures per frame (`PAINT` in `frames.ts`).
+When all ten change at once, some can wait up to two frames. A substitution, a change
+of grip and a defender reaching for a strip, tip or interception always get painted
+on time. A seek or a step refreshes everyone (`paintTurns.test.ts`, `steals.test.ts`).
 
 When the device asks for reduced motion there is no slow motion, camera lean, shake, flash, spark, dust or trail; the
 crowd stands and sits without jumping, and pop-ups stay where they come up. It is read when a match opens.
