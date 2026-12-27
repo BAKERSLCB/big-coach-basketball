@@ -31,6 +31,8 @@ export interface HooperPicture {
   ball: boolean;
   /** Eyes shut for a moment. */
   blink?: boolean;
+  /** Side of the previous grip on screen, for the start of the first bounce only. */
+  entry?: -1 | 0 | 1 | undefined;
   /** Which hand takes the bounce and how he draws it in before a pass or shot. */
   handle?: 'off' | 'cross' | 'reverse' | 'shield' | 'push' | 'scoop' | 'centre' | undefined;
 }

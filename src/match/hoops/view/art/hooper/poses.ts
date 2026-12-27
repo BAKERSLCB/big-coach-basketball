@@ -616,7 +616,15 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   if (screenAction(p.anim)) return screenPose(a, p.view, p.anim, f, p.moving);
   if (p.anim === 'run') return run(a, p.view, f);
   if (p.anim === 'trudge') return trudge(a, p.view, f);
-  if (p.anim === 'dribble') return dribble(a, p.view, f, p.moving, p.handle);
+  if (p.anim === 'dribble') {
+    const pose = dribble(a, p.view, f, p.moving, p.handle);
+    if (p.entry === undefined || f >= 3) return pose;
+    // Both hands guide the first push from the catch or shield to the
+    // protected side. Leave the vertical bounce and the floor beat alone.
+    const from = CENTRE + (p.left ? -32 : 32) * p.entry;
+    const x = mixNum(from, pose.ball[0], (f + 1) / 4);
+    return lowHandle(pose, [x, pose.ball[1]], x < CENTRE ? -1 : 1, f);
+  }
   if (p.anim === 'defend') return defend(a, p.view, f, p.moving);
   const t = TIMING[p.anim]?.[f] ?? 0;
   const k = keys(p.anim, p.view, a.stature);

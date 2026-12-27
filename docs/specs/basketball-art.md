@@ -93,7 +93,9 @@ gives a middle figure.
   six-tick sample can plant and cross over once per 16 ticks. After beat three, wait for the next
   push. Beat six is still floor contact. A pass, strip or whistle ends the action with the dribble.
   A new dribble starts away from the nearest defender within 1.45 m. With space on a break,
-  stretch the first two strides and push the ball ahead. These are drawing choices only.
+  stretch the first two strides and push the ball ahead. On a first bounce both hands guide
+  the ball out from the previous grip over the first three beats. The feet and floor contact
+  keep their timing even if the player turns. These are drawing choices only.
   On an off-hand pickup he brings the ball in low with two hands, then through the middle
   in the first tick of his next action. The pose stops as soon as he lets go. A seek starts a
   fresh bounce, while consecutive single steps follow the transfer.
