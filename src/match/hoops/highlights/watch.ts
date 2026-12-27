@@ -114,7 +114,10 @@ export class Watch {
     const on = this.on!;
     const m = on.record();
     const pending = from === undefined ? null : followCall(m, from, on.side);
-    this.clips = pickMoments(m, pending && pending.to > on.runner.tick ? [pending] : []);
+    // Count the same passage against the reel budget after it ends.
+    // cutFrom only goes forward. Dropping it here can replace a later
+    // highlight in the middle of watching that very play.
+    this.clips = pickMoments(m, pending ? [pending] : []);
     this.stops = on.side ? stopsOf(m, on.side) : [];
   }
 

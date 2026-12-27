@@ -143,6 +143,25 @@ it('keeps how he was watching, which the held career does not save (#100)', () =
   expect(starts[starts.length - 1]!.live.watch).toBe('full');
 });
 
+it('remembers Play on only at the tick that needs it', () => {
+  advanceWeek();
+  const { live } = starts[0]!;
+  expect(live.onProgress?.(40, [], 1, undefined, 'highlights', true, true)).toBe(true);
+  const saved = readLiveMatch()!;
+  expect(saved.playedOn).toBe(true);
+  expect(isLiveMatchRecord({ ...saved, playedOn: 'yes' })).toBe(false);
+  expect(resumePlayerMatch()).toBe(true);
+  expect(starts[starts.length - 1]!.live.playedOn).toBe(true);
+  expect(live.onProgress?.(41, [])).toBe(true);
+  expect(readLiveMatch()!.playedOn).toBeUndefined();
+  expect(resumePlayerMatch()).toBe(true);
+  expect(starts[starts.length - 1]!.live.playedOn).toBeUndefined();
+  bytes.set(liveMatchKey(1), JSON.stringify({ ...saved, engineId: badIds[2] }));
+  expect(resumePlayerMatch()).toBe(true);
+  expect(starts[starts.length - 1]!.live.playedOn).toBeUndefined();
+  expect(readLiveMatch()!.playedOn).toBeUndefined();
+});
+
 it('keeps that the word on making a call has shown (#101)', () => {
   advanceWeek();
   const { live } = starts[0]!;

@@ -140,7 +140,10 @@ export class ClubMatchScene extends HoopsScene {
     this.runner.onStep = () => this.stepped();
     this.runner.setSpeed(CLUB_SPEEDS.includes(live.playbackSpeed as ClubSpeed) ? live.playbackSpeed! : 1);
     this.panel = new MatchPanel(this.tactics(), {
-      toggle: () => this.watching.toggle(),
+      toggle: () => {
+        this.watching.toggle();
+        if (this.watching.playedOn) this.saveProgress();
+      },
       speed: (s) => { this.runner.setSpeed(s); this.saveProgress(); },
       plan: (t) => this.changePlan(t),
       saveAndExit: () => this.saveAndExit(),
@@ -259,7 +262,7 @@ export class ClubMatchScene extends HoopsScene {
   private readonly saveProgress = (): boolean => {
     if (this.reported) return true;
     this.savedTick = this.runner.tick;
-    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, this.watching.mode, callHinted()) ?? false;
+    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, this.watching.mode, callHinted(), this.watching.playedOn) ?? false;
   };
 
   private saveAndExit(): void {

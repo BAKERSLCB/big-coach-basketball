@@ -2,23 +2,23 @@
 // left it. DOM-free. Watch (hoops/highlights/watch.ts) does the watching; this adds what a match that
 // counts needs: a choice made before the tip, one way off from it, and no way back once it is over.
 import type { CallInput, PlanInput } from './plans';
-import { TICK_S } from '../core/engine';
 import type { Watch, Watched, WatchMode } from '../hoops/highlights/watch';
 
 /** How a match opens until the coach picks another way. */
 export const WATCH_FIRST: WatchMode = 'highlights';
-/** Left within this of a stop, he comes back to it, ticks: a fast frame runs a little past one. */
-const STOP_AGAIN = Math.round(2 / TICK_S);
 
 /** The same accepted inputs that replay the fixture. A match saved
  * at the scout card can have a decision at tick zero. */
 interface Prior {
   resumeAt?: number;
+  playedOn?: boolean;
   calls?: readonly CallInput[];
   plans?: readonly PlanInput[];
 }
 
 export class ClubWatch {
+  private playedOnAt: number | null = null;
+
   /** `chosen` hears each choice, to keep it. */
   constructor(
     private readonly watch: Watch,
@@ -30,6 +30,7 @@ export class ClubWatch {
     // Recut from the last choice on our side, even when saved before
     // the very next step. The runner already has the inputs.
     const at = prior?.resumeAt ?? 0;
+    if (prior?.playedOn) this.playedOnAt = at;
     let last: number | null = null;
     for (const input of [...(prior?.calls ?? []), ...(prior?.plans ?? [])]) {
       if (input.side === on.side && input.tick <= at && (last === null || input.tick > last)) last = input.tick;
@@ -70,8 +71,13 @@ export class ClubWatch {
     if (this.want === 'full') runner.play();
   }
 
+  /** A save between Play on and the next tick has the same clock as
+   * the unanswered decision. Only this one tick needs the distinction. */
+  get playedOn(): boolean { return this.playedOnAt === this.on.runner.tick; }
+
   /** The play button. */
   toggle(): void {
+    if (this.waiting) this.playedOnAt = this.on.runner.tick;
     if (this.atTip) this.start();
     else this.on.runner.toggle();
   }
@@ -87,7 +93,9 @@ export class ClubWatch {
     const { runner } = this.on;
     if (runner.finished) return;
     if (this.want === 'result') this.want = WATCH_FIRST;
-    if (this.want === 'highlights') this.watch.choose('highlights', STOP_AGAIN);
+    // Watch.stepped now holds the exact tick, even at high speed.
+    // Earlier stops have already been answered.
+    if (this.want === 'highlights') this.watch.choose('highlights', this.playedOn ? 0 : 1);
     else this.start();
   }
 }

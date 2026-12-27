@@ -50,6 +50,8 @@ export interface LiveMatchRecord {
   watch?: NonNullable<GameState['settings']['watch']>;
   /** The word on making a call has shown (#101): that mark is not saved with the held career either. */
   hinted?: boolean;
+  /** The coach pressed Play on at this exact tick, before the clock moved. */
+  playedOn?: boolean;
   /** The match it was written under: another's inputs are never replayed. */
   engineId?: string;
 }
@@ -99,6 +101,7 @@ export function isLiveMatchRecord(x: unknown): x is LiveMatchRecord {
     && (r.playbackSpeed === undefined || [1, 2, 4, 8].includes(r.playbackSpeed))
     && (r.watch === undefined || ['full', 'highlights', 'result'].includes(r.watch))
     && (r.hinted === undefined || typeof r.hinted === 'boolean')
+    && (r.playedOn === undefined || typeof r.playedOn === 'boolean')
     && (r.engineId === undefined || isMatchEngineIdentity(r.engineId))
     && Array.isArray(r.plans) && r.plans.every(isPlan)
     && (r.calls === undefined || (Array.isArray(r.calls) && r.calls.every(isCall)));

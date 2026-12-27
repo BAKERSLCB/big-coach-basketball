@@ -20,11 +20,11 @@ type Inputs = { calls?: readonly CallInput[]; plans?: readonly PlanInput[] };
 function match(seed: number, side: Side, inputs: Inputs) {
   const factory = clubFactory(fixture, inputs.plans, inputs.calls);
   const record = recordMatch(factory, seed);
-  return (at: number, mode: WatchMode = 'highlights', continuous = false) => {
+  return (at: number, mode: WatchMode = 'highlights', continuous = false, playedOn?: boolean) => {
     const runner = new Runner(factory, seed);
     const watch = new Watch();
     const club = new ClubWatch(watch, { runner, record: () => record, side }, mode, () => {},
-      continuous ? undefined : { ...inputs, resumeAt: at });
+      continuous ? undefined : { ...inputs, resumeAt: at, ...(playedOn ? { playedOn } : {}) });
     runner.seek(at);
     if (continuous) {
       watch.choose('highlights', 1);
@@ -107,6 +107,47 @@ describe('the coached play after a return', () => {
       expect([runner.tick, club.waiting, runner.playing]).toEqual([2466, 'break', false]);
     }
   });
+
+  it('holds a real break in the middle of a coached play only until Play on', () => {
+    const start = match(3, 'home', { calls: [{ ...press, tick: 2465 }] });
+    const held = start(2466);
+    expect(held.club.waiting).toBe('break');
+    held.club.toggle();
+    expect(held.club.playedOn).toBe(true);
+    // A save between the tap and the next frame still has the break tick.
+    const now = start(2466, 'highlights', false, held.club.playedOn);
+    expect([now.runner.tick, now.club.waiting, now.runner.playing]).toEqual([2466, null, true]);
+    for (let i = 0; i < 8; i++) held.step();
+    expect(held.club.playedOn).toBe(false);
+    expect(held.runner.tick).toBe(2474);
+    const after = start(2474);
+    expect([after.runner.tick, after.club.waiting, after.runner.playing]).toEqual([2474, null, true]);
+  });
+
+  it('does not show the previous decision after even one step past a break', () => {
+    const start = match(3, 'home', { plans: [{ ...plan, side: 'home', tick: 2465 }] });
+    const after = start(2467);
+    expect([after.runner.tick, after.club.waiting, after.runner.playing]).toEqual([2467, null, true]);
+  });
+
+  it('counts the completed trip in the budget so a later block stays in the reel', () => {
+    const start = match(6, 'home', { calls: [{ ...press, tick: 2609 }] });
+    const control = start(2609, 'highlights', true);
+    for (let i = 0; i < 1800 && control.runner.tick < 4397; i++) {
+      if (control.club.waiting) control.club.toggle();
+      control.step();
+    }
+    expect(control.runner.tick).toBe(4397);
+    const back = start(4397);
+    expect(back.runner.tick).toBe(4397);
+    for (let i = 0; i < 44; i++) {
+      control.step();
+      back.step();
+      expect(back.runner.tick).toBe(control.runner.tick);
+    }
+    expect(back.runner.history.some(e => e.kind === 'block' && e.tick === 4439)).toBe(true);
+    expect(back.runner.history).toEqual(control.runner.history);
+  }, 30000);
 
   it('ignores unrelated or future inputs', () => {
     const start = match(3, 'home', {

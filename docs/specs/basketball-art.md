@@ -515,8 +515,11 @@ minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.tes
   out unseen, about a fifth of a second on a computer, and longer on a phone. The same pause comes at the tip.
   A resumed club match uses the latest accepted call or plan for the coached side
   at or before the saved tick. Keep only the remaining play. The runner already has
-  the orders, so this needs no new save fields and never spends a call twice.
-  A cut saves its landing tick, even if the next decision stops the clock there.
+  the orders and never spends a call twice. A completed passage still counts towards
+  the reel budget so a later highlight stays in place. A cut saves its landing tick.
+  Only a decision at that exact tick can be waiting. The optional `playedOn` flag in
+  the club match record distinguishes a tap before the next tick from an unanswered
+  question. It clears as soon as the clock moves. Older records still open.
 
 ## The full-time card (`summary.ts`, `cardTab.ts`, `boxScore.ts`, `flowChart.ts`, `reasonsTab.ts`)
 
