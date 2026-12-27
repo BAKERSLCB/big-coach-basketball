@@ -77,6 +77,11 @@ A career from the rugby league game does not open here.
   rim still crosses a shot on its way through
   ([#221](https://github.com/ch-leon/big-coach-basketball/issues/221)).
 
+- **Wrong foot, open lane.** Watch a guard sell the drive one way and cross back as his
+  marker reaches. Another turns his back to protect the bounce. A pull-up can become
+  a step-back, and a runner can float the ball over help or scoop it up from the hip
+  ([#256](https://github.com/ch-leon/big-coach-basketball/issues/256)).
+
 - **Defending the shot.** A defender chasing a break reaches from behind. A big waiting at the rim
   goes straight up with both hands. On a jumper the defender brakes with one hand high.
   Watch the ball leave the fingertips before **BLOCK!** appears over the player.

@@ -217,6 +217,15 @@ export interface CatchView {
   dy: number;
 }
 
+/** Positions on the first visible beat of a blow-by. The marker turns and help closes after that. */
+export interface DriveApproach {
+  man: number;
+  at: Vec;
+  mark: Vec;
+  /** Distance to the next defender, metres. */
+  room: number;
+}
+
 /** Where the shooter approached from. A lob receiver can leave the floor before the catch. */
 export interface ShotTakeoff extends Pick<HoopsPlayerView, 'id' | 'side' | 'at' | 'heading'> {
   /** First gather tick (the catch on a lob) and approach speed in m/s. */
@@ -245,7 +254,7 @@ export interface HoopsSnapshot {
   events: HoopsEvent[];
   players: HoopsPlayerView[];
   /** Only during a revealed blow-by. The driver’s actual marker, including after a switch. */
-  recovery?: { defender: number; start: number; speed: number };
+  recovery?: { defender: number; start: number; speed: number; approach?: DriveApproach };
   /** All twenty, by id. */
   men: ManView[];
   /** Changes on their way: the place on the floor, who is coming on (a `ManView`'s id) and where at the table the two meet. */

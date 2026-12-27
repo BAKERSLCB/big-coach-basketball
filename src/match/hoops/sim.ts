@@ -14,7 +14,7 @@ import { drawInjuries, stepInjuries, stopsForHurt } from './injuries';
 import { makeCall, makeCalls, stepCalls, type CallInput } from './calls';
 import { fouledOut, inTrouble, stepSubs } from './rotation';
 import type { HoopsTeamSheet } from './sheets';
-import type { ClockView, HoopsSnapshot, ManView } from './snapshot';
+import type { ClockView, DriveApproach, HoopsSnapshot, ManView } from './snapshot';
 import { startTip, stepInterval, stepTip, endQuarter } from './phases/quarter';
 import { stepTimeout, takesTimeout } from './phases/timeout';
 import { stepInbound } from './phases/inbound';
@@ -41,6 +41,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   // of a miss. Keep the chaser's distance on each tick until the ball lands.
   private readonly reboundApproach: number[] = [];
   private readonly challenges = new ShotChallenges();
+  private driveApproach: DriveApproach | undefined;
 
   /** `calls` are the coach's, in the order he made them. It is read live, so one can be added as the match is played. */
   constructor(home: HoopsTeamSheet, away: HoopsTeamSheet, seed: number, private readonly calls: readonly CallInput[] = []) {
@@ -134,6 +135,17 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       }
     } else this.reboundApproach.length = 0;
     this.challenges.track(st);
+    // The drawing needs the initial space even when a seek skips the first step.
+    // Record it only after the drive has been revealed. Never read it back into play.
+    const drive = st.phase.kind === 'half-court' && st.phase.drive;
+    if (!drive || drive.revealAt > st.tick || b.kind !== 'held') this.driveApproach = undefined;
+    else if (drive.revealAt === st.tick && drive.outcome === 'blow-by') {
+      const p = st.players[b.by]!;
+      const marker = markOf(st, p);
+      let room = Infinity;
+      for (const q of st.players) if (q.side !== p.side && q !== marker) room = Math.min(room, dist(p.body.pos, q.body.pos));
+      this.driveApproach = { man: p.man.id, at: p.body.pos, mark: marker.body.pos, room };
+    }
   }
 
   /** Still in the offence's hands (or loose, or between them) when the shot clock runs out. */
@@ -211,6 +223,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     const place = ballPlace(st.ball, st.tick, (id) => st.players[id]!.body);
     const challenge = this.challenges.view(st);
     const takeoff = this.challenges.takeoff();
+    const approach = this.driveApproach;
     const screen = st.phase.kind === 'half-court' && st.phase.screen;
     const big = screen && st.players[screen.by]!;
     const drive = st.phase.kind === 'half-court' && st.phase.drive;
@@ -241,7 +254,10 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       ...(takeoff && { takeoff }),
       ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
       ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
-      ...(beaten && drive && { recovery: { defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel) } }),
+      ...(beaten && drive && { recovery: {
+        defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel),
+        ...(approach && { approach: { ...approach, at: { ...approach.at }, mark: { ...approach.mark } } }),
+      } }),
       ballAt: place.at,
       ballLift: place.lift,
       score: { ...st.score },

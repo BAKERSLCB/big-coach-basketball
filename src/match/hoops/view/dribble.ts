@@ -1,6 +1,7 @@
 // Only the picture changes. The sim keeps possession, the path and the timing of the bounce.
 import { headingToScreen } from './layout';
 import type { HoopsSnapshot } from '../snapshot';
+import type { DriveMove } from './offensiveFlair';
 import type { HooperPicture } from './art/hooper/picture';
 
 // A change of at least 40° within six match ticks. A turn late in the bounce waits
@@ -8,7 +9,7 @@ import type { HooperPicture } from './art/hooper/picture';
 const TURN = Math.cos(40 * Math.PI / 180);
 const WINDOW = 6;
 const REST = 16;
-const PRESSURE_M = 1.45;
+export const PRESSURE_M = 1.45;
 
 /** One uninterrupted dribble. Keep track of the ball's side on the screen, since
  * turning through a facing boundary mirrors the player under it. */
@@ -49,6 +50,23 @@ export class Dribble {
     if (elapsed < 1) return 'centre';
     this.reset();
     return;
+  }
+
+  /** A set change of direction owns this one bounce. Hand the next push
+   * back to the ordinary dribble on the side where the move ends. */
+  attack(s: HoopsSnapshot, move: DriveMove, f: HooperPicture): HooperPicture['handle'] {
+    const p = s.players[move.by]!;
+    this.man = p.man;
+    this.pickup = -Infinity;
+    this.active = this.waiting = false;
+    this.last = this.from = s.tick;
+    this.dx = p.heading.x;
+    this.dy = p.heading.y;
+    this.beat = f.frame;
+    this.left = move.kind === 'breaker' ? !move.left : move.left;
+    const off = move.left !== f.left;
+    if (move.kind === 'breaker') return off ? 'reverse' : 'cross';
+    return off ? 'off' : 'shield';
   }
 
   pick(s: HoopsSnapshot, id: number, picture: HooperPicture): HooperPicture['handle'] {

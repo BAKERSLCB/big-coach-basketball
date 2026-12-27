@@ -30,7 +30,17 @@ export interface Slide {
   readonly tired: boolean;
 }
 
+export type Flair = 'breaker' | 'bite' | 'spinMove' | 'stepBack' | 'floater' | 'scoop';
+
 export interface HooperPicture {
+  /** A variation on a live drive, the guard's recovery or a shot. */
+  flair?: Flair | undefined;
+  /** Halfway to the next key as the shot rises past the face. */
+  rising?: boolean | undefined;
+  /** In drawing texels relative to the current floor point, before mirroring. */
+  plant?: { x: number; y: number } | undefined;
+  /** The guard reaches for the fake on this side of his own body. */
+  biteLeft?: boolean | undefined;
   /** Plant, turn and first strides of a recovery following a real blow-by. */
   recovery?: number | undefined;
   anim: HoopsAnim;
