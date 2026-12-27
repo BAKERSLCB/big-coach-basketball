@@ -105,7 +105,7 @@ interface Body extends Worn {
   pixels: PixelBuffer;
   changed: boolean;
   cleared: boolean;
-  grip: { x: number; y: number };
+  anchors: ReturnType<typeof hooperAnchors> | undefined;
 }
 
 interface HoopView {
@@ -260,7 +260,7 @@ export class HoopsScene extends Phaser.Scene {
       const image = canvas.getContext().createImageData(FRAME_W, FRAME_H);
       const sprite = this.add.image(0, 0, key).setOrigin(ORIGIN_X / FRAME_W, ORIGIN_Y / FRAME_H).setScale(HOOPER_SCALE);
       const shadow = this.add.image(0, 0, SHADOW_TEX).setDepth(DEPTH.shadow);
-      return { sprite, shadow, canvas, image, changed: false, cleared: false, grip: { x: 0, y: 0 },
+      return { sprite, shadow, canvas, image, changed: false, cleared: false, anchors: undefined,
         pixels: new PixelBuffer(FRAME_W, FRAME_H, image.data), shown: '', man: null, ball: false, waited: 0 };
     };
     this.bodies = this.stage.bodies.map((_, i) => body(PLAYER_TEX + i));
@@ -511,7 +511,9 @@ export class HoopsScene extends Phaser.Scene {
     b.changed = key !== null;
     if (key === null) return;
     this.frames.read(hooper, picture, b.pixels, key);
-    if (b.ball) b.grip = hooperAnchors(hooper.look, picture).ball;
+    const a = picture.anim;
+    b.anchors = b.ball || a === 'contest' || a === 'steal' || a === 'rebound'
+      ? hooperAnchors(hooper.look, picture) : undefined;
   }
 
   /** Never edit the saved picture. Upload it again when an obstruction clears,
@@ -560,7 +562,7 @@ export class HoopsScene extends Phaser.Scene {
     const ball = loose ? this.ball : this.gripCentre;
     if (!loose) {
       const carrier = this.bodies[by]!;
-      carriedCentre(this.gripCentre, carrier.sprite, carrier.grip);
+      carriedCentre(this.gripCentre, carrier.sprite, carrier.anchors!.ball);
     }
     for (const h of this.hoops) {
       for (const { part, image } of h.parts) {
@@ -569,7 +571,7 @@ export class HoopsScene extends Phaser.Scene {
       }
     }
     for (const b of this.bodies) {
-      this.uploadBody(b, throughPlayer(ball, b.sprite, b.image.data, this.scratch.data));
+      this.uploadBody(b, throughPlayer(ball, b.sprite, b.image.data, this.scratch.data, b.anchors));
     }
   }
 

@@ -26,3 +26,13 @@ describe('drawn ball sightline', () => {
     expect(throughPlayer({ ...spot, x: spot.x + 240 }, { ...player, depth: 97 }, source, scratch)).toBe(false);
   });
 });
+
+it('keeps a reaching hand on the near edge without hiding the whole ball', () => {
+  const ball = { x: sprite.x, y: sprite.y - 20, depth: sprite.depth - 1 };
+  const hands = { nearHand: { x: 32, y: -32 }, farHand: { x: -10, y: -40 } };
+  const at = (x: number) => scratch[4 * ((ORIGIN_Y - 40) * FRAME_W + ORIGIN_X + x) + 3];
+  expect(throughPlayer(ball, sprite, source, scratch, hands)).toBe(true);
+  expect(at(0)).toBeLessThan(64);
+  expect(at(-5)).toBe(255);
+  expect(at(5)).toBeLessThan(64);
+});
