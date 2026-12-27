@@ -7,6 +7,7 @@
 // follow the ball through a whole match. World px throughout, unsnapped.
 //
 // It only reads the match. Nothing it does reaches the sim.
+import { Dribble } from './dribble';
 import { TICK_S } from '../../core/engine';
 import { ballPlace } from '../ball';
 import { attackDir, hoopAt, hoopOf } from '../court';
@@ -129,6 +130,7 @@ export class Stage {
   readonly bench: BenchView;
   /** The ten places on the floor. */
   readonly bodies: StageBody[];
+  private readonly dribbles: Dribble[];
   readonly ball: StageBall = { x: 0, ground: 0, height: 0, loose: true, by: -1, depth: 0 };
   readonly moments: Moments = emptyMoments();
   /** The dunk being watched, or null. */
@@ -157,6 +159,7 @@ export class Stage {
     this.men = hooperMen(s.men, lookFor);
     this.dunks = { preferred: this.men.map(h => h.look.motion?.dunk), chosen: new WeakMap() };
     this.bench = new BenchView(s);
+    this.dribbles = s.players.map(() => new Dribble());
     this.bodies = s.players.map((p) => this.men[p.man]!).map((hooper, i) => ({
       hooper,
       motion: { speed: 0, cycle: i * 0.29, gather: -1, atRim: false, boarding: false, lift: 0, moving: false, floored: NaN },
@@ -191,11 +194,14 @@ export class Stage {
     this.settle(jumped);
     // Play picks up from the snapshot before the one a seek or a step stopped on: a tick back is a jump to the bench.
     const again = jumped || this.ctx.snap.tick < this.lastTick;
+    // The lab's single-tick button has zero elapsed play time. Keep the dribble
+    // across consecutive steps, but discard any unfinished transfer on a seek.
+    const step = jumped && dt === 0 && this.lastTick >= 0 && this.ctx.snap.tick === this.lastTick + 1;
     this.lastTick = this.ctx.snap.tick;
     this.changeOver(again);
     const { mood, beat } = crowdMood(this.ctx.snap, this.moments, this.ctx.time);
     this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, mood, beat, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
-    for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped);
+    for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped, step);
     this.placeBall(prev, cur, alpha, dt, jumped);
   }
 
@@ -250,7 +256,7 @@ export class Stage {
     return left > 0;
   }
 
-  private body(i: number, prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean): void {
+  private body(i: number, prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean, step: boolean): void {
     const { pick, ctx, vec } = this;
     const b = this.bodies[i]!;
     const now = ctx.snap;
@@ -280,9 +286,10 @@ export class Stage {
       b.motion.moving = false;
       b.motion.floored = NaN;
     }
+    if (step && b.picture.anim === 'dribble') b.motion.cycle += TICK_S * cycleRate('dribble', b.motion.speed);
     pickAnim(i, b.motion, ctx, pick);
     // A dribble starts in the hand (after a jump there is no telling when it started).
-    if (!jumped && pick.anim === 'dribble' && b.picture.anim !== 'dribble') {
+    if (pick.anim === 'dribble' && ((jumped && !step) || b.picture.anim !== 'dribble')) {
       b.motion.cycle = 0;
       pick.frame = 0;
     }
@@ -294,10 +301,21 @@ export class Stage {
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
       headingToScreen(vec.x, vec.y, vec);
+      if (pick.anim === 'receive') {
+        // Resolve a near-vertical pass the same way when seeking as during
+        // play. Previous movement may otherwise flip the receiving hands.
+        b.facing.view = 'front';
+        b.facing.left = vec.x < 0;
+      }
       faceToward(vec.x, vec.y, b.facing);
     }
     b.airborne = airborne;
     const f = b.picture;
+    // Follow the previous grip even if the new heading mirrors the player.
+    // A seek, substitution or prior flight has no continuing grip.
+    const lastX = this.ball.x - b.x;
+    if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
+    else if (f.anim !== 'dribble' && f.ball) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
     f.anim = pick.anim;
     f.frame = pick.frame;
     f.view = pick.view ?? b.facing.view;
@@ -306,6 +324,9 @@ export class Stage {
     f.moving = pick.moving;
     f.ball = pick.ball;
     f.blink = pick.blink;
+    const dribble = this.dribbles[i]!;
+    if (jumped && !step) dribble.reset();
+    f.handle = f.anim === 'dribble' ? dribble.pick(now, i, f) : dribble.collect(man, f, ctx.time, lastX);
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away];
     b.x = this.pt.x;
@@ -531,6 +552,10 @@ export class Stage {
           ends = ends * 6 + turn(f);
           this.pull(now, 1, this.inHands(to, 'lob', 1, SHOW.lob * LIFT_PX, f), near);
           this.ball.height += 4 * SHOW.lobArc * LIFT_PX * u * (1 - u);
+        } else if (flight.fate === 'complete' && flight.setup) {
+          // Meet the two reaching hands before the receiver squares to the rim.
+          ends = ends * 6 + turn(this.bodies[to]!.facing);
+          this.pull(now, 1, this.inHands(to, 'receive', GATHERED.receive!, 0), near);
         } else if (flight.fate === 'complete') {
           const f = this.onceHeld(to, now);
           ends = ends * 6 + turn(f);
