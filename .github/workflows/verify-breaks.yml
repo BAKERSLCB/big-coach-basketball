@@ -1,4 +1,4 @@
-name: Basketball match comparisons for big-moments-final
+name: Basketball match comparisons for final-handovers
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -14,12 +14,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: fd04b6026d72b49b3e41384d150fecc790a23659
+          ref: 7b126456aafa3889b0919750a2dff97c976c5d27
           path: drama-before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 275f5170ea4c5fe0f6b7f3e2d49b7e57ce543e6b
+          ref: 18b12d1a3eff1d1d1b4044864f167128484cecb2
           path: drama-after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -34,12 +34,12 @@ jobs:
           (cd "drama-before" && npm ci --no-audit --no-fund)
           cp scripts/evidence.mjs "drama-after/scripts/"
           (cd "drama-after" && npm ci --no-audit --no-fund)
-          (cd "drama-before" && test "$(git rev-parse HEAD)" = "fd04b6026d72b49b3e41384d150fecc790a23659" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-before" node scripts/evidence.mjs "drama-before" "fd04b6026d72b49b3e41384d150fecc790a23659" "../scripts/drama.json")
-          (cd "drama-after" && test "$(git rev-parse HEAD)" = "275f5170ea4c5fe0f6b7f3e2d49b7e57ce543e6b" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-after" node scripts/evidence.mjs "drama-after" "275f5170ea4c5fe0f6b7f3e2d49b7e57ce543e6b" "../scripts/drama.json")
+          (cd "drama-before" && test "$(git rev-parse HEAD)" = "7b126456aafa3889b0919750a2dff97c976c5d27" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-before" node scripts/evidence.mjs "drama-before" "7b126456aafa3889b0919750a2dff97c976c5d27" "../scripts/drama.json")
+          (cd "drama-after" && test "$(git rev-parse HEAD)" = "18b12d1a3eff1d1d1b4044864f167128484cecb2" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/drama-after" node scripts/evidence.mjs "drama-after" "18b12d1a3eff1d1d1b4044864f167128484cecb2" "../scripts/drama.json")
           node scripts/compare-evidence.mjs drama
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-big-moments-final
+          name: basketball-final-handovers
           path: results
           retention-days: 90
           if-no-files-found: error
