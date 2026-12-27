@@ -67,6 +67,12 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Watch the defender’s hands.** A low swipe takes the dribble, two hands secure a clean
+  interception and an open hand tips a pass loose. Step through a replay to see the defender
+  draw the ball in before turning up court
+  ([#219](https://github.com/ch-leon/big-coach-basketball/issues/219),
+  [#154](https://github.com/ch-leon/big-coach-basketball/issues/154)).
+
 - **Boxing out.** Watch a defender get between the basket and a nearby opponent,
   sit low with feet wide and turn for the miss. Power players brace deeper and
   spring players open up higher ([#220](https://github.com/ch-leon/big-coach-basketball/issues/220)).

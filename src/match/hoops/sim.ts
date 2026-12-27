@@ -32,6 +32,8 @@ import { playView } from './plays/show';
 
 export class HoopsSim implements MatchSim<HoopsSnapshot> {
   readonly state: HoopsState;
+  // A tipper can release the ball to a different chaser. Kept for replays too.
+  private tipper: number | undefined;
   // Keep the line of the incoming miss for the brace after possession changes.
   private reboundLine: Vec | undefined;
   // Presentation history only. A seek can skip building all the early snapshots
@@ -116,6 +118,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     stepInjuries(st);
     stepCalls(st);
     const b = st.ball;
+    if (st.phase.kind !== 'loose') this.tipper = undefined;
+    else if (before.kind === 'pass' && before.fate === 'deflected') this.tipper = before.by ?? undefined;
     if (b.kind !== 'held') this.reboundLine = undefined;
     else if (before.kind === 'loose' && st.events.some(e => e.kind === 'rebound' && e.player === b.by)) {
       this.reboundLine = { x: before.from.x - before.to.x, y: before.from.y - before.to.y };
@@ -224,6 +228,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       changes: st.subs.map((c) => ({ player: c.player, on: c.on, at: { ...c.at } })),
       ball: structuredClone(st.ball),
       ...(st.ball.kind === 'held' && st.caught && { caught: { ...st.caught } }),
+      ...(this.tipper !== undefined && { tipper: this.tipper }),
       ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
       ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.slice() }),
       ...(beaten && drive && { recovery: { defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel) } }),

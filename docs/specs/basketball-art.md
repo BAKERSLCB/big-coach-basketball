@@ -155,6 +155,24 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   a pass is drawn in first, then leaves the passer's fingers and ends in the catcher's
   hands, arriving on the sim's tick. Where its path is cut (tipped, off the rim, a man
   turning under it) the gap closes over a few frames instead of jumping. A shot leaves over the head at the top of the jump.
+- **Steals and tips (#219, #154).** A strip pairs a turnover with a steal on the same
+  tick. The defender faces his mark and can reach across his body for the last visible
+  bounce. A clean interception arrives between both hands along the incoming pass.
+  On the transfer tick the defender draws the ball in before turning up court. The
+  previous snapshot gives him the same direction on a seek, even if the passer has
+  crossed his path. A fresh seek has no previous bounce to match the hand to.
+  On a recorded deflection the open hand follows through for the first loose tick.
+  If the scorer contests the next inbound he finishes his dunk reaction before
+  reaching. Both the tipper and the chaser stay where the play has moved, even
+  when they are different players. The drawing tracks the tipper until the
+  loose play ends. The same priority applies to a normal make and to the passer.
+  Check seed 23 at 3185, seed 150 at 1182, seed 294 at 3046 and seed 350 at 12769.
+  A pass beyond reach drops untouched. The ball follows its loose path until the
+  actual recovery. A broken-up lob comes down to chest height at the tip. A reach
+  foul or an unrecorded miss gets no steal.
+  `steals.test.ts` checks the picture at 60 Hz over Red v Blue seeds 1–30, including
+  the 14 px limit on either side of a tip. Compare the interception at seed 4 tick
+  619, the strip at seed 10 tick 1846 and the deflection at seed 7 tick 7326.
 - **Dunk.** A made shot at the rim by a big man, or by anyone on a break. He keeps the ball
   all the way up and is carried to the ring, so his hand is on it when the sim scores. A
   shot that will miss is a layup.
@@ -310,9 +328,10 @@ the canvas takes no scroll or zoom gestures and the page doesn't rubber-band. At
 panel shows everything that plays the match without scrolling (`sidePanelHeight`); the sides, the seed, the Flag codes and the
 reel are a scroll below. Panels end above the home bar, so a row scrolled past is never under it.
 
-Three new pictures of players are painted in a frame (`PAINT` in `frames.ts`): when all ten change at once, some keep
-the one they have on, for two frames at most. Some never wait: a man who has just come on, one whose hands the ball has just come into
-or left (it is part of his picture), and everyone after a seek or a step (`paintTurns.test.ts`).
+The painter normally draws three new player pictures per frame (`PAINT` in `frames.ts`).
+When all ten change at once, some can wait up to two frames. A substitution, a change
+of grip and a defender reaching for a strip, tip or interception always get painted
+on time. A seek or a step refreshes everyone (`paintTurns.test.ts`, `steals.test.ts`).
 
 When the device asks for reduced motion there is no slow motion, camera lean, shake, flash, spark, dust or trail; the
 crowd stands and sits without jumping, and pop-ups stay where they come up. It is read when a match opens.

@@ -20,10 +20,11 @@ export function hooperTag(h: Hooper): string {
 
 /** One picture's key: two pictures that would paint the same pixels share it. */
 export function pictureKey(p: HooperPicture): string {
+  const contact = p.contact ? `@${p.contact.x},${p.contact.up}` : '';
   const loose = p.anim === 'dribble' || p.anim === 'defend' || screenAction(p.anim);
   const recovery = p.recovery === undefined ? '' : 'r' + p.recovery;
   const slide = p.anim === 'defend' && p.slide ? `/${p.slide.dx},${p.slide.dy}${p.slide.tired ? 't' : ''}` : '';
-  return `${recovery}${p.anim}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}${slide}`;
+  return `${recovery}${contact}${p.anim}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}${slide}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */
@@ -72,14 +73,14 @@ export class HooperFrames {
   /**
    * The key of the picture to put on a canvas now, or null to leave what is on it: it is the same
    * one, or it isn't painted and can wait. It can't for another man's, nor when the ball has come
-   * into his hands or left them: the ball would be drawn nowhere, or twice.
+   * into his hands or left them, or for the hand reaching to take or tip it.
    */
   next(on: Worn, h: Hooper, p: HooperPicture): string | null {
     const key = this.key(h, p);
     if (key === on.shown) return null;
     const ball = holding(p);
     if (!this.frames.has(key)) {
-      if (this.left <= 0 && on.waited < PAINT.wait && on.man === h && on.ball === ball) {
+      if (this.left <= 0 && p.swipe === undefined && on.waited < PAINT.wait && on.man === h && on.ball === ball) {
         on.waited++;
         return null;
       }
