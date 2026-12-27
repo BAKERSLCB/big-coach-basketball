@@ -95,6 +95,7 @@ const HOOP_TEX = 'hoops-hoop-';
 const CROWD_TEX: Readonly<Record<CrowdView, string>> = { front: 'hoops-crowd-front', back: 'hoops-crowd-back' };
 
 interface LivePopup {
+  behindWord?: boolean;
   kind: HoopsEvent['kind'];
   /** Match tick, including fractions. A pause cannot bring a block call forward. */
   showAt: number;
@@ -549,9 +550,11 @@ export class HoopsScene extends Phaser.Scene {
       const fouled = stage.moments.makeFouled === true;
       return [callFor(s.style, s.oop, makeTick), dunkLine(num, name, fouled)];
     }, this.layout);
-    // The word has the screen to itself.
+    // Keep this basket's small label available until the word is
+    // visible. Speeding up during the delay cancels the effect.
     if (struck) for (const p of this.popups) {
-      if (p.kind !== 'injury' && p.kind !== 'foul-out') p.age = POPUP_MS;
+      if (p.kind === 'make' && p.showAt === stage.moments.makeTick) p.behindWord = true;
+      else if (p.kind !== 'injury' && p.kind !== 'foul-out') p.age = POPUP_MS;
     }
     if (struck && show && cue === 'show') this.ctrl.runner.freeze(LEAN.stop[STYLES[show.style].big - 1]!);
   }
@@ -709,8 +712,9 @@ export class HoopsScene extends Phaser.Scene {
     let keep = 0;
     for (let k = 0; k < this.popups.length; k++) {
       const p = this.popups[k]!;
-      if (p.replaceAt <= this.lastTime) p.age = POPUP_MS;
-      if (p.showAt > this.lastTime && p.age < POPUP_MS) {
+      const behind = p.behindWord && this.fx.captioning;
+      if (p.replaceAt <= this.lastTime || (behind && !this.fx.awaitingCaption)) p.age = POPUP_MS;
+      if ((p.showAt > this.lastTime || behind) && p.age < POPUP_MS) {
         p.text.setVisible(false);
         this.popups[keep++] = p;
         continue;

@@ -277,7 +277,10 @@ clock. The game still chooses every basket, miss, foul, steal and rebound.
   the flight. Keep the original catch height for a lob and the full jump in a contest or reel.
 - **Miss.** The same hand leaves the ball at the ring, opens and comes down. The feet plant in
   0.15 seconds. A rebound or other live assignment can take over. A missed dunk earns no word,
-  hang, fall or cheers for scoring. A foul still goes to the line. At a quarter break
+  hang, fall or cheers for scoring. A raised hand on the far side takes the bounce over
+  the ring. A low catch comes round the lip. Start the turn when the rebounder comes
+  within reach, including on a seek. Compare seed 145 at 4148 and seed 781 at 8637.
+  A foul still goes to the line. At a quarter break
   carry the ball off the near lip and land from the actual release. At full time freeze
   the miss outside the mouth of the rim with everyone grounded. Compare Red v Blue
   seed 155 at 6854 and seed 230 at 11414.
@@ -414,7 +417,9 @@ Ordinary attempts speak for themselves. A made two or three shows one small labe
 with the scorer and points. The next call replaces it on screen when the next event
 is visible, even at ×4. A foul-out or injury takes priority over the replacement
 on the same tick. A dunk headline waits 90 ms after contact. Its tilted letters
-and the player underneath share one box clear of the ball and rim. A new period
+and the player underneath share one box clear of the ball and rim. If the viewer
+speeds up or disables slow motion before the word appears, show the compact
+score instead. Once the word appears, the compact score retires. A new period
 clears any remaining call. No caption stops the clock or advances a coaching decision.
 
 ## Banners (`banners.ts`)

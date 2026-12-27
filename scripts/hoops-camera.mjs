@@ -278,12 +278,12 @@ try {
 
   // The exact same lob must be suspenseful in flight at normal speed,
   // and quiet when motion is reduced or the viewer is skimming the match.
-  async function watchFinish(seed, from, make, speed, reduced) {
+  async function watchFinish(seed, from, make, speed, reduced, switchTo = null) {
     await page.goto('about:blank');
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
     await page.goto(`http://${HOST}:${port}/#hooplab?seed=${seed}&home=red&away=blue&tick=${from}`);
     await page.waitForFunction(t => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === t, from);
-    return page.evaluate(({ make, speed }) => {
+    return page.evaluate(({ make, speed, switchTo }) => {
       const { game, ctrl } = window.__hooplab;
       game.loop.sleep();
       const scene = game.scene.getScene('HoopLab');
@@ -293,7 +293,7 @@ try {
       r.setSpeed(speed);
       ctrl.play();
       const calls = [];
-      let last = '', zoom = 0, pace = 1, sparks = 0, early = false;
+      let last = '', zoom = 0, pace = 1, sparks = 0, early = false, changed = false;
       for (let i = 0; i < 600 && r.tick < make + 26; i++) {
         frame();
         const { bodies, show } = scene.stage;
@@ -304,7 +304,13 @@ try {
           }
         }
         const visible = scene.popups.filter(p => p.text.visible).map(p => p.text.text);
-        if (scene.fx.word) visible.push(scene.fx.word.text.text);
+        if (scene.fx.word?.text.alpha > 0) visible.push(scene.fx.word.text.text);
+        if (switchTo && !changed && scene.fx.word && scene.fx.word.text.alpha === 0) {
+          // Impact has begun but the big word is still waiting for the wrist.
+          if (switchTo === 'fast') r.setSpeed(4);
+          else document.querySelector('[aria-label="Slow motion"]').click();
+          changed = true;
+        }
         if (visible.length > 1) throw Error('Two headlines ' + visible.join(' / '));
         const word = visible[0] ?? '';
         if (word && word !== last) calls.push([scene.stage.ctx.time, word]);
@@ -318,8 +324,9 @@ try {
       ctrl.seek(80);
       frame();
       if (scene.fx.word || scene.fx.lean || scene.fx.bits.length || scene.how.pace !== 1) throw Error('Lingering impact after seek');
-      return { calls: calls.filter(([tick]) => tick >= make), early, zoom, pace, sparks };
-    }, { make, speed });
+      if (switchTo === 'off' && changed) document.querySelector('[aria-label="Slow motion"]').click();
+      return { calls: calls.filter(([tick]) => tick >= make), early, zoom, pace, sparks, changed };
+    }, { make, speed, switchTo });
   }
   const routine = await watchFinish(1, 88, 106, 1, false);
   assert.ok(!routine.early && !routine.zoom && !routine.sparks && routine.pace === 1, JSON.stringify(routine));
@@ -334,7 +341,13 @@ try {
     assert.ok(!quiet.early && !quiet.zoom && !quiet.sparks && quiet.pace === 1, JSON.stringify(quiet));
     assert.match(quiet.calls[0]?.[1] ?? '', /\+2$/);
   }
-  console.log('Routine dunk, lead lob, fast and reduced motion passed');
+  for (const mode of ['fast', 'off']) {
+    const changed = await watchFinish(18, 11730, 11754, 1, false, mode);
+    assert.ok(changed.changed && !changed.early, JSON.stringify(changed));
+    assert.equal(changed.calls.length, 1, JSON.stringify(changed));
+    assert.match(changed.calls[0][1], /#31 Stoden \+2$/);
+  }
+  console.log('Routine dunk, lead lob, speed change, slow motion and reduced motion passed');
 } finally {
   await browser?.close();
   process.kill(-server.pid, 'SIGTERM');

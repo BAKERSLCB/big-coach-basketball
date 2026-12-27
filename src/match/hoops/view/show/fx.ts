@@ -109,6 +109,11 @@ export class ShowFx {
     return this.word !== null;
   }
 
+  /** The impact has started but the hand has yet to clear the rim. */
+  get awaitingCaption(): boolean {
+    return this.word?.text.alpha === 0;
+  }
+
   /** Knock the camera: `size` world px, dying away over `s` seconds. */
   jolt(size: number, s: number = FX.shakeFor): void {
     if (this.calm) return;

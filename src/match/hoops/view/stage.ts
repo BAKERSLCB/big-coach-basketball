@@ -367,7 +367,8 @@ export class Stage {
     const m = ctx.moments;
     const blocked = m.blockOn === i && now.ball.kind === 'loose' && now.ball.t0 === m.blockTick;
     const landing = !!pick.landing || pick.weight?.move === 'finish';
-    const lift = landing || jumped || now.phase === 'over' || pick.show || pick.challenge || blocked ? pick.lift : easeLift(b.motion.lift, pick.lift, dt);
+    const reaching = pick.anim === 'rebound' && b.motion.boarding && dunkCarom(now, m);
+    const lift = landing || reaching || jumped || now.phase === 'over' || pick.show || pick.challenge || blocked ? pick.lift : easeLift(b.motion.lift, pick.lift, dt);
     // Keep his takeoff shoulder as the base for the turn to the ring.
     const timing = pick.show?.quick ? FINISH : SHOW;
     const airborne = (!!pick.show && pick.show.s < timing.land) || beaten(now, ctx.moments, i, ctx.time);
@@ -819,6 +820,30 @@ export class Stage {
     return rimLift(u);
   }
 
+  /** A reaching hand can pull the bounce back across the net in this projection. */
+  private catchCarom(miss: HoopsEvent, hands: Spot, up: number, u: number, near: number): void {
+    const ball = this.ball;
+    const hoop = hoopOf(miss.side);
+    const ring = courtToWorld(hoop.x, hoop.y, HOOPS.court.rimHeight, this.pt);
+    // A catch underneath must come round the lip first. Estimate the
+    // height at full reach so the jump itself never switches the route.
+    const peak = hands.ground - hands.height + up - ANIM.rebound * LIFT_PX;
+    const below = smooth((peak - ring.y) / OVER_RIM);
+    const span = RIM_RX + 2 * OVER_RIM;
+    const under = below * smooth((span - Math.abs(hands.x - ring.x)) / OVER_RIM);
+    const turn = ANIM.reboundTake * 2 / 3;
+    const late = smooth((u - turn) / (ANIM.reboundTake - turn));
+    ball.x = mix(ball.x, hands.x, mix(near, late, under));
+
+    // For a high or wide catch go over the ring. Let a low catch
+    // approach from the side once the bounce has cleared the net.
+    const drop = ball.ground - ball.height - ring.y;
+    if (under === 1 && drop >= RIM_RX) return;
+    const margin = mix(2 * OVER_RIM, OVER_RIM / 2, under);
+    const across = smooth((RIM_RX + margin - Math.abs(ball.x - ring.x)) / margin);
+    ball.height += across * Math.max(0, drop + 0.5);
+  }
+
   private placeBall(prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean): void {
     const o = this.ball;
     const was = this.was;
@@ -963,14 +988,21 @@ export class Stage {
           this.path = NaN;
           return;
         }
+        if (offRing && up) {
+          // Start bending the path when he first gets within reach.
+          // The same approach is available on a seek and in live play.
+          const arrival = now.reboundApproach!.findIndex(d => d < ANIM.reboundM) / flight.ticks;
+          catchUp = smooth((u - arrival) / (ANIM.reboundTake - arrival));
+        }
         const near = up ? catchUp : u < 0.5 ? 0 : smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
         // The path already joins the release. A distant chaser turning
         // before he influences it cannot cut it short.
-        joined = (blocked || !!offRing) && (!near || Number.isNaN(this.path));
+        joined = (blocked || !!offRing) && (!near || Number.isNaN(this.path) || (!!offRing && up));
         const h = up ? this.inHands(flight.chaser, 'rebound', GATHERED.rebound! - 1, c.up) : this.inHands(flight.chaser, 'hold', 0, c.up);
-        o.x = mix(o.x, h.x, near);
         o.ground = mix(o.ground, h.ground, near);
         o.height = mix(o.height, h.height, near) + lift;
+        if (offRing && up) this.catchCarom(offRing, h, c.up, u, near);
+        else o.x = mix(o.x, h.x, near);
       }
     }
     const path = flight.kind === 'held' ? NaN : (flight.t0 * 4 + (flight.kind === 'pass' ? 0 : flight.kind === 'shot' ? 1 : flight.kind === 'loose' ? 2 : 3)) * 36 + ends;

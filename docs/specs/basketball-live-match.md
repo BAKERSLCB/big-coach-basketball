@@ -781,7 +781,8 @@ A specialist can flip, spin or go through the legs on an open attempt or a break
 a trailing contest. Allow one eligible tick hash in six for a flip, one in three for
 the others. Halve those rates with the trailing contest. Leave room between tricks.
 The player's ordinary alternative is a reverse for the flip, hammer for the spin and
-windmill for through the legs. A lob uses the hammer, windmill, tomahawk or star jump.
+windmill for through the legs. A lob normally uses the hammer, windmill, tomahawk or
+star jump. If the last two attempts and last two makes rule out all four, use a reverse.
 The call, camera and [player art](basketball-art.md#dunks-and-alley-oops-show) use the same
 choice. No extra match draw, save field or reward.
 

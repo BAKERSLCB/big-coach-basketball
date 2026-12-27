@@ -181,6 +181,12 @@ describe('the last grip at the rim', () => {
     [7, 564, 5], [30, 5176, 3],
     // Short caroms can line up with the net, or with a rising rebounder.
     [4, 1505, 5], [10, 7718, 8],
+    // A boarder catching on the opposite side cannot pull a miss through the hoop.
+    [145, 4148, 8], [277, 2017, 5], [254, 7942, 9], [215, 4823, 2],
+    // The late jumper and low catches on either side of the ring.
+    [10, 2004, 8], [117, 6395, 3], [255, 5249, 9], [483, 9689, 9],
+    // A crossing boarder, and hands arriving directly underneath the basket.
+    [626, 857, 8], [781, 8637, 9], [1267, 9104, 8], [1452, 7780, 4], [578, 3934, 5],
     // The horn at either end on the miss, or one or two ticks later.
     [155, 6854, 9], [215, 8496, 3], [38, 5662, 4], [29, 5189, 9], [317, 8592, 8],
     // A late reach would otherwise pull it across the net and back at the break.
