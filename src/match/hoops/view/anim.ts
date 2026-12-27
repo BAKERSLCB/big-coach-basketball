@@ -289,6 +289,8 @@ export const newPick = (): AnimPick => ({ anim: 'idle', frame: 0, lift: 0, faceH
 export interface AnimContext {
   /** The rebounder who got there early enough to jump, if any. */
   boarder?: number | undefined;
+  /** The horn interrupts the miss or a late chaser must gather it on the floor. */
+  lateRebound?: 'horn' | 'floor' | undefined;
   snap: HoopsSnapshot;
   /** The tick on screen, with its fraction. */
   time: number;
@@ -614,6 +616,12 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   const b = s.ball;
   /** Moving faster than `v`, or still going at a pace not far under it. */
   const faster = (v: number): boolean => motion.speed > (motion.moving ? v * ANIM.settle : v);
+
+  // Stay open until the award, even if this is the final picture.
+  if (ctx.lateRebound === 'floor' && b.kind === 'loose' && b.chaser === i && t >= b.t0 + b.ticks / 2
+    && Math.hypot(p.at.x - b.to.x, p.at.y - b.to.y) <= ANIM.reboundM) {
+    return set(out, 'rebound', 0, 0, false);
+  }
 
   const spent = s.men[p.man]!.legs < ANIM.tired;
   if (s.phase === 'over') {

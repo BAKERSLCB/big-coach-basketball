@@ -289,6 +289,10 @@ clock. The game still chooses every basket, miss, foul, steal and rebound.
   all the way to the horn. The clock runs before the rebound can be awarded.
   Compare seed 155 at 6854, seed 230 at 11414, seed 4032 at 12062 and seed 2037 at
   11564. In seed 2215, the first possible rebound and the break both fall on 9241.
+  If the chaser starts outside the catch radius and time is short enough to interrupt
+  the gather, he reaches with open hands. Follow the incoming side of the bounce
+  and close his grip only on a real rebound. In seeds 4434 and 5048 he runs out of
+  time at 6503 and 12290. In seed 344 he secures it at 3058 with one tick left.
 - **Score.** Follow the finishing wrist down to the bent ring. Start a reverse from
   the turned grip. On a through-the-legs finish, shift weight from the far hand as
   the other comes overhead. Paint the grip before a less urgent running pose, even

@@ -214,6 +214,50 @@ describe('the last grip at the rim', () => {
     expect(r.cur.phase).toBe('interval');
   });
 
+  it.each([
+    [4434, 6487, 'interval'],
+    [5048, 12274, 'over'],
+  ] as const)('keeps the chase open when the horn beats the rebound at %i/%i', (seed, miss, phase) => {
+    const r = new Runner(factory, seed);
+    r.seek(miss);
+    const stage = draw(r);
+    while (r.tick < miss + 16) {
+      r.step();
+      for (const part of [1 / 3, 2 / 3, 1]) {
+        const x = stage.ball.x, y = stage.ball.ground - stage.ball.height;
+        draw(r, stage, part, TICK_S / 3);
+        expect(Math.hypot(stage.ball.x - x, stage.ball.ground - stage.ball.height - y)).toBeLessThan(6);
+        expect(stage.ball.by).toBe(-1);
+        expect(draw(r, undefined, part).ball.by).toBe(-1);
+      }
+      expect(r.cur.events.some(e => e.kind === 'rebound')).toBe(false);
+    }
+    expect(r.cur.phase).toBe(phase);
+    if (phase === 'over') expect(stage.ball).toEqual(draw(r).ball);
+  });
+
+  it('keeps a genuine rebound one tick before the horn', () => {
+    const r = new Runner(factory, 344);
+    r.seek(3044);
+    const stage = draw(r);
+    while (r.tick < 3058) {
+      r.step();
+      for (const part of [1 / 3, 2 / 3, 1]) {
+        const x = stage.ball.x, y = stage.ball.ground - stage.ball.height;
+        draw(r, stage, part, TICK_S / 3);
+        if (stage.ctx.time < 3058) expect(stage.ball.by).toBe(-1);
+        expect(Math.hypot(stage.ball.x - x, stage.ball.ground - stage.ball.height - y)).toBeLessThan(6);
+      }
+    }
+    const caught = r.cur.events.find(e => e.kind === 'rebound');
+    expect(caught?.player).toBe(0);
+    expect(stage.ball.by).toBe(0);
+    expect(draw(r).ball.by).toBe(0);
+    expect(stage.bodies[0]!.picture.anim).toBe('rebound');
+    r.step();
+    expect(r.cur.phase).toBe('interval');
+  });
+
   it('leaves both sides on their feet when the last miss ends the game', () => {
     const r = new Runner(factory, 230);
     r.seek(11413);

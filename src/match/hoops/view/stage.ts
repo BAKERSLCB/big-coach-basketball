@@ -145,10 +145,20 @@ function rimLift(u: number, from = OVER_RIM, peak = RIM_RX): number {
 function reach(t: number): number {
   return mix(smooth(t), clamp01(t), 0.45);
 }
-/** The game clock runs before the rebound is awarded. On the same tick the horn wins. */
-function hornBeforeCatch(now: HoopsSnapshot, flight: Extract<HoopsSnapshot['ball'], { kind: 'loose' }>): boolean {
-  const left = flight.t0 + flight.ticks - now.tick;
-  return now.phase === 'over' || (now.clock.running && Math.round(now.clock.game / TICK_S) <= left);
+/** The horn wins a tie with the rebound. When a chase could run
+ * into the break, keep the hands open until the player actually has it. */
+function lateRebound(now: HoopsSnapshot, m: Moments): AnimContext['lateRebound'] {
+  const f = now.ball;
+  if (f.kind !== 'loose' || !dunkCarom(now, m)) return;
+  // At full time the approach history is gone. Keep a late reach
+  // on the last picture when the loose ball has already come down.
+  if (now.phase === 'over') return now.tick > f.t0 + f.ticks ? 'floor' : 'horn';
+  if (now.phase !== 'rebound' || !now.clock.running) return;
+  const spare = Math.round(now.clock.game / TICK_S) - (f.t0 + f.ticks - now.tick);
+  if (spare <= 0) return 'horn';
+  const start = now.reboundApproach?.[0];
+  if (spare * TICK_S <= HOOPS.rebound.gatherBy && start && dist(start, f.to) > HOOPS.rebound.reach) return 'floor';
+  return undefined;
 }
 /** A way of facing as a number, 0 to 5. */
 const turn = (f: Facing): number => (f.view === 'front' ? 0 : f.view === 'side' ? 2 : 4) + (f.left ? 1 : 0);
@@ -231,6 +241,7 @@ export class Stage {
     this.ball.by = -1;
     this.show = null;
     this.settle(jumped);
+    this.ctx.lateRebound = lateRebound(this.ctx.snap, this.moments);
     this.ctx.boarder = this.boarder(this.ctx.snap);
     // Play picks up from the snapshot before the one a seek or a step stopped on: a tick back is a jump to the bench.
     const again = jumped || this.ctx.snap.tick < this.lastTick;
@@ -587,8 +598,7 @@ export class Stage {
     if (f.kind !== 'loose' || now.phase !== 'rebound') return;
     const m = this.moments;
     if (m.blockTick === f.t0 && (f.chaser === m.blockOn || f.chaser === m.blockPlayer)) return;
-    // A last-second miss can stay loose all the way to the horn.
-    if (hornBeforeCatch(now, f) && dunkCarom(now, m)) return;
+    if (this.ctx.lateRebound) return;
     // Both bodies use the same early ticks in play and on a seek.
     const cutoff = ANIM.reboundBy * f.ticks;
     const there = now.reboundApproach?.some((at, tick) => tick < cutoff && dist(at, f.to) < ANIM.reboundM);
@@ -1020,13 +1030,25 @@ export class Stage {
           const arrival = Math.max(close, plant) / flight.ticks;
           catchUp = reach((u - arrival) / (ANIM.reboundTake - arrival));
         }
-        let near = up ? catchUp : u < 0.5 ? 0 : smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
-        // Never pull it to a low catch either if the clock will run out first.
-        if (offRing && hornBeforeCatch(now, flight)) near = 0;
+        // Approach the final two-handed grip from the incoming side.
+        // The ball is still separate while his hands are open.
+        const late = this.ctx.lateRebound;
+        const low = late === 'floor' && c.picture.anim === 'rebound';
+        let near = 0;
+        if (up) near = catchUp;
+        else if (low) {
+          const a = prev.players[flight.chaser]!.at, b = cur.players[flight.chaser]!.at;
+          const gap = Math.hypot(mix(a.x, b.x, alpha) - flight.to.x, mix(a.y, b.y, alpha) - flight.to.y);
+          near = smooth((u - 0.5) * 2) * smooth((ANIM.reboundM - gap) / (ANIM.reboundM - HOOPS.rebound.reach));
+        } else if (!late && u >= 0.5) {
+          near = smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
+        }
         // The path already joins the release. A distant chaser turning
         // before he influences it cannot cut it short.
-        joined = (blocked || !!offRing) && (!near || Number.isNaN(this.path) || (!!offRing && up));
-        const h = up ? this.inHands(flight.chaser, 'rebound', GATHERED.rebound! - 1, c.up) : this.inHands(flight.chaser, 'hold', 0, c.up);
+        joined = low || ((blocked || !!offRing) && (!near || Number.isNaN(this.path) || (!!offRing && up)));
+        const h = up || low
+          ? this.inHands(flight.chaser, 'rebound', low ? FRAMES.rebound - 1 : GATHERED.rebound! - 1, c.up)
+          : this.inHands(flight.chaser, 'hold', 0, c.up);
         o.ground = mix(o.ground, h.ground, near);
         o.height = mix(o.height, h.height, near) + lift;
         if (offRing && up) this.catchCarom(offRing, h, c, cur, flight.ticks, u, near);
