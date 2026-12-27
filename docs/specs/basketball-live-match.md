@@ -1003,6 +1003,18 @@ Use one permanent drawing choice per player. The appearance key takes precedence
 In the art viewer compare all three rows for the same shooter in six directions. In Red v Blue seed 7, watch #53 Wesrett at tick 1524, #42 Ashley at 1801 and #48 Pelster at 2907.
 
 
+### Off-ball stride contrast (#223, 26 December 2026)
+
+Leon asked for clearer differences at match speed. Glide stays tall with level hips, low hands
+and a shallow heel lift. Drive leans into the run, dips on contact and brings the heel up before
+the knee comes through. In profile the arms swing through a wider arc on Drive. From the front
+and back, both styles keep the standard elbow bend relative to the shoulder.
+
+Both runs keep the twelve court beats and the original planted shoes. Only the free foot changes
+height and pitch. The six-beat chase drill shows the same posture, arm swing and heel recovery,
+with both styles landing together. The standard run, launch, tired run and dribble stay as drawn.
+Compare the three run rows at frames 0, 2 and 5, then play the loop at normal speed.
+
 ### Player movement (#223, 26 December 2026)
 
 Leon approved individual running styles, dribble rhythms, shooting forms and signature moves.

@@ -87,6 +87,9 @@ A career from the rugby league game does not open here.
 - **Watch the pick and roll.** On a ball screen or Up High, the big man braces and opens a hand when he cuts.
   Watch the two defenders turn to their new men on a switch
   ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212)).
+- **Spot a runner on the break.** Some players glide upright with their hands low. Others lean
+  forward and kick their heels up. Look for the same stride in the chase drill
+  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **Watch the change of hand.** On a sharp turn the ball handler plants, drops a shoulder and bounces the ball
   across to the other hand. Runners swing from the shoulder in time with the opposite foot.
   Watch for the free arm shielding the ball in traffic and longer strides on an open break
