@@ -9,7 +9,7 @@
 import { TICK_S } from '../../core/engine';
 import { attackDir, depthFrom, hoopOf, zoneOf, type Dir, type Side } from '../court';
 import { HOOPS } from '../knobs';
-import type { HoopsBall, HoopsEvent, HoopsSnapshot } from '../snapshot';
+import type { HoopsBall, HoopsEvent, HoopsSnapshot, ShotChallenge } from '../snapshot';
 import { FRAMES, GATHERED, RELEASED, screenAction, type ScreenAnim, type HoopsAnim, type View } from './art/hooper/picture';
 import type { Mood } from './art/crowd';
 import { NET, type NetFrame } from './art/hoop';
@@ -212,6 +212,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
 }
 
 export interface AnimPick {
+  challenge?: ShotChallenge['kind'] | undefined;
   anim: HoopsAnim;
   frame: number;
   /** Metres off the floor (a jump). */
@@ -315,6 +316,9 @@ export function gathersAtRim(p: HoopsSnapshot['players'][number], speed: number)
 /** The defender nearest a shooter (gathering or just released), if one is within `contestM`; else -1. */
 export function contester(s: HoopsSnapshot): number {
   if (s.exhibition) return -1;
+  // Explicit null is an open shot. Older snapshots and the standalone dunk
+  // reel have no contest record and still use the distance check below.
+  if (s.challenge !== undefined) return s.challenge?.defender ?? -1;
   const shooter = s.ball.kind === 'shot' ? s.ball.shooter : s.phase === 'shot' && s.ball.kind === 'held' ? s.ball.by : -1;
   if (shooter < 0) return -1;
   const sp = s.players[shooter]!;
@@ -380,6 +384,7 @@ export function shotShown(s: HoopsSnapshot, time: number): number {
  * are the painter's own reels (art/hooper/picture.ts).
  */
 export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPick {
+  out.challenge = undefined;
   out.moving = false;
   out.toRim = out.slam = out.yaw = out.roll = 0;
   out.view = null;
@@ -438,6 +443,32 @@ function atScreen(i: number, ctx: AnimContext): ScreenAnim | null {
   if (i === sc.onBall && sc.choice === 'under') return 'drop';
   if (i === sc.onBig && sc.choice === 'hedge' && s.players[i]!.job === 'help') return 'hedge';
   return null;
+}
+
+// Time the jump against the release, including after a seek. Recognition and
+// compression do not depend on whether the shot will be blocked or go in.
+function challenge(out: AnimPick, c: ShotChallenge, time: number, lob: boolean): AnimPick {
+  out.challenge = c.kind;
+  const age = since(time, c.release);
+  const launch = lob ? 0.18 : 0.08;
+  const startHeight = lob ? ANIM.jumpShot : ANIM.contest * 0.25;
+  if (age < -launch) {
+    const recognise = time - c.start < (c.release - c.start) * 0.35;
+    return set(out, 'contest', recognise ? 0 : 1, 0, false);
+  }
+  if (age < 0) return set(out, 'contest', 2, startHeight * smooth(1 + age / launch), false);
+
+  // A vertical contest keeps both arms up. A closeout brakes sooner, with less
+  // lift at arm's length. Preserve the same contact beat on every actual block.
+  const peak = c.blocked ? ANIM.blockHit : c.kind === 'close' ? 0.09 : 0.14;
+  const height = c.kind === 'close' ? ANIM.contest : ANIM.layup;
+  const reach = c.blocked ? (lob ? SHOW.lob : ANIM.block) : height * (c.pressure === 'tight' ? 1 : 0.72);
+  const land = lob ? 0.47 : c.kind === 'close' ? 0.38 : 0.43;
+  const lift = age < peak
+    ? startHeight + (reach - startHeight) * Math.sin(Math.PI * 0.5 * age / peak)
+    : reach * Math.cos(Math.PI * 0.5 * clamp01((age - peak) / (land - peak)));
+  const frame = age < 0.05 ? 2 : age < peak + 0.09 ? 3 : age < land ? 4 : 5;
+  return set(out, 'contest', frame, age >= land ? 0 : lift, false);
 }
 
 function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPick {
@@ -503,6 +534,9 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       if (m.blockRim) return set(out, 'layup', hit ? (sb < 0.3 ? 5 : 6) : RELEASED.layup! - 1, ANIM.layup * down, true);
       return set(out, 'jumpShot', hit ? (sb < 0.3 ? 5 : 6) : RELEASED.jumpShot! - 1, ANIM.jumpShot * down, true);
     }
+    if (i === m.blockPlayer && s.challenge?.blocked && s.challenge.defender === i && sb < 0.55) {
+      return challenge(out, s.challenge, t, m.blockOop);
+    }
     if (i === m.blockPlayer && sb < 0.55) return set(out, 'contest', sb < 0.05 ? 2 : sb < 0.38 ? 3 : sb < 0.48 ? 4 : 5, (m.blockOop ? ANIM.blockLob : ANIM.block) * arc(sb, 0.55), false);
   }
 
@@ -556,7 +590,13 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     return set(out, 'lane', b.kind === 'shot' ? 3 : s.phase === 'shot' ? 2 : Math.floor(t * TICK_S * 1.6 + i * 0.7) % 2, 0, null);
   }
 
-  if ((ctx.under ?? contester(s)) === i) {
+  const pressure = s.challenge;
+  if (pressure?.defender === i && !pressure.blocked && s.phase === 'shot' &&
+      since(t, pressure.release) < (spent ? 0.6 : 0.55)) {
+    const lob = b.kind === 'shot' ? !!b.oop : pressure.shooter === m.lobTo && since(t, m.lobTick) < 3;
+    return challenge(out, pressure, t, lob);
+  }
+  if (pressure === undefined && (ctx.under ?? contester(s)) === i) {
     // Loaded while the shooter gathers, up with the release.
     if (b.kind !== 'shot') return set(out, 'contest', 1, 0, false);
     const e = Math.max(0, since(t, b.t0));
@@ -673,6 +713,12 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     out.x = target.at.x - p.at.x;
     out.y = target.at.y - p.at.y;
     return true;
+  }
+  if (pick.challenge && s.challenge && pick.frame < 5) {
+    // Follow the shooter, not the loose ball flying away behind the blocker.
+    out.x = s.challenge.dx;
+    out.y = s.challenge.dy;
+    return Math.hypot(out.x, out.y) > 0.01;
   }
   if (pick.faceHoop === true) {
     const h = hoopOf(p.side);

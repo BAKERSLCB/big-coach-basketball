@@ -11,7 +11,7 @@ import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
 import type { Leg } from '../../../../../labs/art/chibi/limbs';
 import { carryStride } from '../../../../../labs/art/chibi/stride';
 import { CENTRE as RUGBY_CENTRE, FOOT as RUGBY_FOOT } from '../../../../../art/prototype/player';
-import { FRAMES, reel, screenAction, type ScreenAnim, type HooperPicture, type HoopsAnim, type View } from './picture';
+import { FRAMES, reel, screenAction, type Challenge, type ScreenAnim, type HooperPicture, type HoopsAnim, type View } from './picture';
 
 /** The drawing: room to stretch both arms and the ball over the biggest man's head. */
 export const WIDTH = 224;
@@ -414,6 +414,72 @@ function keys(anim: HoopsAnim, view: View, stature: number): readonly Key[] {
   }
 }
 
+/**
+ * Six beats: read, load, push off, reach,
+ * follow through and take the weight. The far hand always leads, even mirrored.
+ * In profile the shoulders are closer together, so open the elbows round the head.
+ */
+function contestKey(challenge: Challenge, view: View, stature: number, frame: number): Key {
+  const side = view === 'side';
+  const reach = stature * 0.5;
+  const lead = (x: number, y: number, aim: number): Hand => ({
+    to: [x + (side ? 13 : 0), y], hand: 'open', aim, bend: [1, 0.4], layer: 'behind',
+  });
+  const off = (x: number, y: number, aim: number): Hand => ({
+    to: [x - (side ? 9 : 0), y], hand: 'open', aim, bend: [-1, 0.4], layer: 'over',
+  });
+  if (challenge === 'chase') {
+    // One-foot take-off. Drive the knee and throw the other arm back for balance.
+    switch (frame) {
+      case 0: return { dip: 5, lean: 16, head: -6, near: [-28, 15, 51], far: [27, 1, -8],
+        nearArm: { to: [38, 4], hand: 'fist', bend: [-1, 1], layer: view === 'back' ? 'behind' : 'over' },
+        farArm: { to: [-16, 29], hand: 'fist', layer: 'behind' } };
+      case 1: return { dip: 17, lean: 20, stretch: -3, head: -10, near: [-19, 0, 0], far: [13, 6, 21],
+        nearArm: off(-28, 22, 145), farArm: lead(25, -13, -57) };
+      case 2: return { dip: 1, lean: 14, tilt: -8, head: -13, near: [-24, 4, 36], far: [17, 22, 4],
+        nearArm: off(-34, 12, 162), farArm: lead(28, -44, -68), mouth: 'parted' };
+      case 3: return { dip: -4, lean: 17, stretch: 3, tilt: -12, head: -10, near: [-36, 24, 64], far: [19, 26, 15],
+        nearArm: off(-40, 6, 168), farArm: lead(38, -62 - reach, -50), mouth: 'parted' };
+      case 4: return { dip: -1, lean: 16, tilt: -4, head: -4, near: [-33, 22, 56], far: [22, 12, 4],
+        nearArm: off(-32, 19, 141), farArm: lead(43, -34, 5), mouth: 'parted' };
+      default: return { dip: 19, lean: 18, stretch: -5, nod: 3, near: [-30, 5, 30], far: [26, 0, 0],
+        nearArm: off(-21, 24, 110), farArm: lead(33, 11, 34) };
+    }
+  }
+  if (challenge === 'rim') {
+    // Square both feet, spring straight up and keep both palms high on the way down.
+    switch (frame) {
+      case 0: return { dip: 9, lean: 5, head: -4, near: [-26, 6, 10], far: [24, 0, 0],
+        nearArm: off(-27, -5, -142), farArm: lead(28, -12, -51) };
+      case 1: return { dip: 20, lean: 8, stretch: -4, head: -8, near: [-26, 0, 0], far: [24, 0, 0],
+        nearArm: off(-24, -18, -98), farArm: lead(24, -22, -78) };
+      case 2: return { dip: 1, lean: 3, head: -10, near: [-21, 4, 24], far: [20, 4, 24],
+        nearArm: off(-20, -46, -97), farArm: lead(22, -49, -79), mouth: 'parted' };
+      case 3: return { dip: -4, lean: 1, stretch: 4, head: -9, near: [-14, 7, 39], far: [14, 7, 39],
+        nearArm: off(-15, -69 - reach, -94), farArm: lead(17, -72 - reach, -83), mouth: 'parted' };
+      case 4: return { dip: -1, lean: 2, stretch: 2, head: -6, near: [-18, 4, 24], far: [19, 4, 24],
+        nearArm: off(-23, -47, -110), farArm: lead(24, -58, -77), mouth: 'parted' };
+      default: return { dip: 18, lean: 7, stretch: -3, nod: 2, near: [-27, 0, 0], far: [27, 0, 0],
+        nearArm: off(-32, -3, -157), farArm: lead(30, -11, -42) };
+    }
+  }
+  // Brake on a wide leading foot. Stay back from the shooter and keep a hand in the passing lane.
+  switch (frame) {
+    case 0: return { dip: 7, lean: 10, head: -3, near: [-22, 0, 0], far: [19, 8, -10],
+      nearArm: off(-15, 22, 116), farArm: lead(27, -19, -63) };
+    case 1: return { dip: 16, lean: 2, stretch: -3, head: -5, near: [-22, 0, 0], far: [32, 0, 0],
+      nearArm: off(-26, 13, 159), farArm: lead(25, -31, -72) };
+    case 2: return { dip: 6, lean: -3, tilt: -5, head: -8, near: [-22, 4, 15], far: [28, 2, 8],
+      nearArm: off(-32, 6, 168), farArm: lead(24, -48, -74) };
+    case 3: return { dip: 0, lean: -5, tilt: -8, head: -9, near: [-20, 6, 23], far: [24, 4, 15],
+      nearArm: off(-34, 9, 164), farArm: lead(23, -64 - reach, -77) };
+    case 4: return { dip: 4, lean: -3, tilt: -4, head: -6, near: [-22, 4, 13], far: [26, 2, 8],
+      nearArm: off(-30, 11, 146), farArm: lead(26, -47, -72) };
+    default: return { dip: 15, lean: 4, stretch: -2, near: [-25, 0, 0], far: [29, 0, 0],
+      nearArm: off(-28, 9, 155), farArm: lead(28, -17, -55) };
+  }
+}
+
 /** Short, alternating steps into the pick. A planted player breathes without moving either sole.
  * The roll opens the shoulders and offers a hand, the two switching defenders point to their new men. */
 function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, moving: boolean): Pose {
@@ -569,6 +635,7 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   if (p.anim === 'trudge') return trudge(a, p.view, f);
   if (p.anim === 'dribble') return dribble(a, p.view, f, p.moving);
   if (p.anim === 'defend') return defend(a, p.view, f, p.moving);
+  if (p.anim === 'contest' && p.challenge) return solve(a, p.view, contestKey(p.challenge, p.view, a.stature, f));
   const t = TIMING[p.anim]?.[f] ?? 0;
   const k = keys(p.anim, p.view, a.stature);
   const i = Math.min(k.length - 1, Math.floor(t));

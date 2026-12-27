@@ -21,7 +21,8 @@ export function hooperTag(h: Hooper): string {
 /** One picture's key: two pictures that would paint the same pixels share it. */
 export function pictureKey(p: HooperPicture): string {
   const loose = p.anim === 'dribble' || p.anim === 'defend' || screenAction(p.anim);
-  return `${p.anim}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}`;
+  const challenge = p.anim === 'contest' && p.challenge ? '/' + p.challenge : '';
+  return `${p.anim}${challenge}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && p.view !== 'back' ? 'z' : ''}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */

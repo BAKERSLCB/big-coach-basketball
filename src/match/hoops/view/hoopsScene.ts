@@ -21,7 +21,7 @@ import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { cameraTarget, courtToWorld, FIGURE_ART_PX, hoopsLayout, keepInWindow, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
 import { dunkLine, popupFor } from './popups';
 import { PlayMarks } from './playMarks';
-import { crowdMood, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
+import { ANIM, crowdMood, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
 import type { Show } from './show/choreo';
 import { bigShot, calmDevice, playback, slowMotion, type Playback } from './moment';
@@ -89,6 +89,8 @@ const HOOP_TEX = 'hoops-hoop-';
 const CROWD_TEX: Readonly<Record<CrowdView, string>> = { front: 'hoops-crowd-front', back: 'hoops-crowd-back' };
 
 interface LivePopup {
+  /** Match tick, including fractions. A pause cannot bring a block call forward. */
+  showAt: number;
   text: Phaser.GameObjects.Text;
   player: number;
   age: number;
@@ -351,7 +353,9 @@ export class HoopsScene extends Phaser.Scene {
         .setResolution(this.layout.density)
         .setScale(1 / this.layout.artPx)
         .setDepth(DEPTH.popup);
-      this.popups.push({ text, player: p.player, age: 0 });
+      // Let the hand meet the ball and the deflection start before the headline.
+      const showAt = e.kind === 'block' ? e.tick + ANIM.blockHit / TICK_S + 1 : -Infinity;
+      this.popups.push({ text, player: p.player, age: 0, showAt });
     }
   }
 
@@ -375,7 +379,7 @@ export class HoopsScene extends Phaser.Scene {
       this.cam.y = this.target.y;
     } else panCamera(this.cam, this.target, dt);
     // After a seek the old pop-ups are about another moment; one from this very frame is not.
-    if (cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS) for (const p of this.popups) if (p.age > 0) p.age = POPUP_MS;
+    if (cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS) for (const p of this.popups) if (p.age > 0 || !p.text.visible) p.age = POPUP_MS;
     this.lastTick = cur.tick;
     this.placeCamera();
     readMoments(r.history, cur.tick, this.stage.moments, cur.men);
@@ -577,6 +581,12 @@ export class HoopsScene extends Phaser.Scene {
     let keep = 0;
     for (let k = 0; k < this.popups.length; k++) {
       const p = this.popups[k]!;
+      if (p.showAt > this.lastTime && p.age < POPUP_MS) {
+        p.text.setVisible(false);
+        this.popups[keep++] = p;
+        continue;
+      }
+      p.text.setVisible(true);
       p.age += delta;
       if (p.age >= POPUP_MS) {
         p.text.destroy();

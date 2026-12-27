@@ -22,6 +22,7 @@ import { stepBringUp } from './phases/bringUp';
 import { stepFastBreak } from './phases/fastBreak';
 import { stepHalfCourt } from './phases/halfCourt';
 import { stepShot } from './phases/shot';
+import { ShotChallenges } from './shotChallenges';
 import { stepRebound } from './phases/rebound';
 import { stepLoose } from './phases/loose';
 import { stepFreeThrows } from './phases/freeThrows';
@@ -32,6 +33,7 @@ import { playView } from './plays/show';
 
 export class HoopsSim implements MatchSim<HoopsSnapshot> {
   readonly state: HoopsState;
+  private readonly challenges = new ShotChallenges();
 
   /** `calls` are the coach's, in the order he made them. It is read live, so one can be added as the match is played. */
   constructor(home: HoopsTeamSheet, away: HoopsTeamSheet, seed: number, private readonly calls: readonly CallInput[] = []) {
@@ -109,6 +111,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     stepFatigue(st);
     stepInjuries(st);
     stepCalls(st);
+    this.challenges.track(st);
   }
 
   /** Still in the offence's hands (or loose, or between them) when the shot clock runs out. */
@@ -132,8 +135,12 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
         return stepFastBreak(st, at);
       case 'half-court':
         return stepHalfCourt(st, at);
-      case 'shot':
-        return stepShot(st, at);
+      case 'shot': {
+        const shot = st.phase;
+        stepShot(st, at);
+        if (st.tick === shot.releaseAt) this.challenges.release(st, shot);
+        return;
+      }
       case 'rebound':
         return stepRebound(st);
       case 'loose':
@@ -180,6 +187,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   snapshot(): HoopsSnapshot {
     const st = this.state;
     const place = ballPlace(st.ball, st.tick, (id) => st.players[id]!.body);
+    const challenge = this.challenges.view(st);
     const screen = st.phase.kind === 'half-court' && st.phase.screen;
     const big = screen && st.players[screen.by]!;
     return {
@@ -210,6 +218,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       dir: attackDir(st.offence),
       possession: st.possession,
       play: playView(st),
+      ...(challenge !== undefined && { challenge }),
       ...(screen && big && {
         screen: {
           by: screen.by, user: screen.user, start: screen.start, choice: screen.choice,

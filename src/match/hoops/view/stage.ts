@@ -287,7 +287,7 @@ export class Stage {
     b.motion.moving = pick.moving || pick.anim === 'run' || pick.anim === 'trudge';
     b.motion.cycle += dt * cycleRate(pick.anim, b.motion.speed);
     // (Time stops at full time, so nobody is left on his way down.)
-    b.motion.lift = jumped || now.phase === 'over' || pick.show ? pick.lift : easeLift(b.motion.lift, pick.lift, dt);
+    b.motion.lift = jumped || now.phase === 'over' || pick.show || pick.challenge ? pick.lift : easeLift(b.motion.lift, pick.lift, dt);
     // In the air he is turned the way he took off.
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
@@ -297,6 +297,7 @@ export class Stage {
     b.airborne = airborne;
     const f = b.picture;
     f.anim = pick.anim;
+    f.challenge = pick.challenge;
     f.frame = pick.frame;
     f.view = pick.view ?? b.facing.view;
     f.left = b.facing.left;
@@ -373,7 +374,7 @@ export class Stage {
     const b = this.bodies[i]!;
     const now = this.ctx.snap;
     const shot = now.ball;
-    if (shot.kind === 'shot' && isDunk(now) && this.ctx.under === i) {
+    if (now.challenge === undefined && shot.kind === 'shot' && isDunk(now) && this.ctx.under === i) {
       b.motion.floored = shot.t0 + shot.ticks;
       b.fell.x = b.x;
       b.fell.ground = b.ground;

@@ -2,6 +2,7 @@
 // player shows: his action, the frame of it, which way he is turned, whether his feet
 // are moving and whether the ball is in his hands. The scene chooses it (anim.ts), the
 // store keys on it and the pose is built from it.
+export type Challenge = 'chase' | 'rim' | 'close';
 export type ScreenAnim = 'brace' | 'roll' | 'protect' | 'trail' | 'drop' | 'switch' | 'hedge';
 export type HoopsAnim = ScreenAnim | 'idle' | 'defend' | 'run' | 'dribble' | 'hold' | 'pass' | 'jumpShot' | 'layup' | 'dunk' | 'rebound' | 'contest' | 'steal' | 'celebrate'
   // The show (view/show/): dunks in the air, on the ring after, going up for a lob, what it does to the man underneath, and strutting.
@@ -29,6 +30,8 @@ export interface HooperPicture {
   moving: boolean;
   /** The ball is in his hands: painted between them, never on top of the fingers. */
   ball: boolean;
+  /** A defender chasing down a runner, guarding the rim or closing out a shooter. */
+  challenge?: Challenge | undefined;
   /** Eyes shut for a moment. */
   blink?: boolean;
 }

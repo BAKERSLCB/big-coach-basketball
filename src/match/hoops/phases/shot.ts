@@ -36,7 +36,7 @@ export function shotStyle(st: HoopsState): ShotStyle {
 }
 
 /** `q` as the shot contest sees him, `d` m from the shooter. */
-const contesting = (st: HoopsState, q: HoopsPlayer, d: number): NonNullable<ShotSituation['defender']> => ({
+export const contesting = (st: HoopsState, q: HoopsPlayer, d: number): NonNullable<ShotSituation['defender']> => ({
   dist: d,
   heightCm: q.sheet.heightCm,
   set: st.tick >= q.flatUntil && speedOf(q.body) < HOOPS.shot.setSpeed,
