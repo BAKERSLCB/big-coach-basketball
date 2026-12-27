@@ -1028,7 +1028,8 @@ A score can only trigger the scorer's and passer's live reactions once its make 
 their recorded roster identities when available so a replacement in the same slot cannot claim the
 play. A fresh ball touch wins over the routine reaction. Dunk landings, the lob passer, contest
 exhibitions and the full-time selection retain their existing treatment. No added pause, camera
-effect, result change or new career data. Crowd and mascot responses remain under #230.
+effect, result change or new career data. The [bench and crowd](basketball-art.md#arena-reactions)
+follow what has happened on screen, including who came up with the loose ball after a block.
 
 ### Signature jump shots (#223, first study, 26 December 2026)
 

@@ -21,7 +21,7 @@ import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { cameraTarget, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
 import { dunkLine, popupFor, popupTick, reboundReplaces } from './popups';
 import { PlayMarks } from './playMarks';
-import { ANIM, crowdMood, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
+import { ANIM, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
 import type { Show } from './show/choreo';
 import { bigShot, calmDevice, playback, slowMotion, type Playback } from './moment';
@@ -29,10 +29,11 @@ import { ShowFx, type ShowSight } from './show/fx';
 import { callFor, isDunkMake, STYLES } from './show/styles';
 import { KIT_BASE } from './art/look';
 import { arenaMap, paintArena } from './art/arena';
-import { HOUSE, queueSize, type Venue } from './art/hall';
+import { HOUSE, type Venue } from './art/hall';
 import { HallLights } from './lights';
 import { paintRing, paintShadow } from './art/floorMarks';
 import { crowd, CROWD_HZ, fanPose, paintCourtside, standShirts, type Courtside, type Fan } from './art/crowd';
+import { standBeat } from './atmosphere';
 import { paintHoop, type HoopPart } from './art/hoop';
 import { BALL_CELL, BALL_TURNS, FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y, hooperAnchors, paintBasketball, type Hooper } from './art/hooper/body';
 import type { HooperPicture } from './art/hooper/picture';
@@ -165,6 +166,7 @@ export class HoopsScene extends Phaser.Scene {
   private hoops: HoopView[] = [];
   private fans: SeatedFan[] = [];
   private courtside: Courtside[] = [];
+  private reactions: { image: Phaser.GameObjects.Image; pose: NonNullable<Courtside['pose']> }[] = [];
   protected stage!: Stage;
   private bodies: Body[] = [];
   private readonly gripCentre = { x: 0, y: 0, depth: 0 };
@@ -190,7 +192,7 @@ export class HoopsScene extends Phaser.Scene {
   private lastTick = -1;
   /** The court knobs and colours the arena and hoops on file were painted to. */
   private courtKey = '';
-  private crowdShown = NaN;
+  private crowdShown = '';
   /** The device asks for less motion: the stands stand and sit without jumping, and pop-ups stay where they come up. */
   private calm = false;
   private spin = 0;
@@ -214,7 +216,9 @@ export class HoopsScene extends Phaser.Scene {
   init(data: HoopsSceneData): void {
     this.ctrl = data.controller;
     this.lookFor = data.lookFor;
-    this.venue = data.venue ?? HOUSE;
+    // Individual All-Star contests have no home team.
+    const venue = data.venue ?? HOUSE;
+    this.venue = this.ctrl.runner.cur.exhibition ? { ...venue, neutral: true } : venue;
     // The lab's court is lit flat; a club's has its own lights.
     this.hallLights = data.venue ? new HallLights(this, data.venue.level) : null;
     this.onLayout = data.onLayout;
@@ -222,10 +226,11 @@ export class HoopsScene extends Phaser.Scene {
     this.bodies = [];
     this.hoops = [];
     this.fans = [];
+    this.reactions = [];
     this.bench = [];
     this.how = { pace: 1, focus: 0 };
     this.lastTick = -1;
-    this.crowdShown = NaN;
+    this.crowdShown = '';
     this.calm = calmDevice();
   }
 
@@ -266,6 +271,7 @@ export class HoopsScene extends Phaser.Scene {
   /** The ten places on the floor: a sprite with a small canvas of its own, and a shadow, each. The stage says who is in them. */
   private makeBodies(): void {
     this.stage = new Stage(this.ctrl.runner.cur, this.lookFor);
+    this.stage.bench.reducedMotion = this.calm;
     const body = (key: string): Body => {
       const canvas = (this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, FRAME_W, FRAME_H)) as Phaser.Textures.CanvasTexture;
       const image = canvas.getContext().createImageData(FRAME_W, FRAME_H);
@@ -280,7 +286,8 @@ export class HoopsScene extends Phaser.Scene {
 
   /** A Flag can carry its own court (a wider arc, a deeper hoop) and every club match its own colours: when either has changed, what was painted to the old ones goes. */
   private dropStaleCourt(): void {
-    const key = JSON.stringify([HOOPS.court, KIT_BASE, this.venue.level, this.venue.signs, this.venue.cups, queueSize(this.venue)]);
+    // A change of gate can change which real supporter holds a sign.
+    const key = JSON.stringify([HOOPS.court, KIT_BASE, this.venue]);
     if (key === this.courtKey) return;
     this.courtKey = key;
     for (const k of this.textures.getTextureKeys()) if (k === ARENA_TEX || k.startsWith(COURTSIDE_TEX) || k.startsWith(HOOP_TEX) || k === CROWD_TEX.front || k === CROWD_TEX.back) this.textures.remove(k);
@@ -306,18 +313,27 @@ export class HoopsScene extends Phaser.Scene {
       }
       blitters[view] = fineBlitter(this, key, FAN_PX).setDepth(view === 'front' ? DEPTH.farCrowd : DEPTH.nearCrowd);
     }
-    for (const fan of crowd(this.venue)) {
+    const fans = crowd(this.venue);
+    for (const fan of fans) {
       const at = fanSpot(fan);
       const bob = blitters[fan.view].create(at.x, at.y, crowdFrameName(fan.member, 0));
       bob.setFlipX(fan.flip);
       this.fans.push({ fan, bob, y: at.y, frame: 0 });
     }
     const missing = !this.textures.exists(COURTSIDE_TEX + 'table');
-    if (missing) this.courtside = paintCourtside();
+    if (missing) this.courtside = paintCourtside(this.venue, fans);
     for (const c of this.courtside) {
       const key = COURTSIDE_TEX + c.name;
-      if (missing) toTexture(this, key, c.buf);
-      this.add.image(c.x, c.y, key).setOrigin(0, 0).setDepth(DEPTH.courtside);
+      if (missing && c.poses) {
+        const { w, h } = c.buf;
+        const strip = new PixelBuffer(w * c.poses.length, h);
+        c.poses.forEach((buf, i) => strip.blit(buf, i * w, 0));
+        upload(this, key, strip, c.poses.length, w, h);
+      } else if (missing) toTexture(this, key, c.buf);
+      // A passing player or a substitute always wears the foreground.
+      const image = this.add.image(c.x, c.y, key, c.poses ? 0 : undefined).setOrigin(0, 0).setScale(c.scale ?? 1)
+        .setDepth(c.poses ? DEPTH.farCrowd + 1 : DEPTH.courtside);
+      if (c.pose) this.reactions.push({ image, pose: c.pose });
     }
   }
 
@@ -413,7 +429,7 @@ export class HoopsScene extends Phaser.Scene {
     this.placeCamera(dt);
     this.hallLights?.update(time, clock, r.playing);
     this.drawHoops(cur, time);
-    this.drawCrowd(cur, time);
+    this.drawCrowd(time);
     // After a jump or a step every picture is the right one at once.
     this.frames.begin(jumped || !r.playing);
     this.drawBodies();
@@ -512,15 +528,20 @@ export class HoopsScene extends Phaser.Scene {
     }
   }
 
-  private drawCrowd(cur: HoopsSnapshot, time: number): void {
-    const m = crowdMood(cur, this.stage.moments, time);
-    // The stands move on their own slower beat.
-    const tick = Math.floor(time * TICK_S * CROWD_HZ);
-    const key = tick * 3 + (m.mood === 'calm' ? 0 : m.mood === 'home' ? 1 : 2);
+  private drawCrowd(time: number): void {
+    const r = this.stage.bench.reaction;
+    for (const { image, pose } of this.reactions) {
+      const frame = pose(r, this.calm);
+      if (Number(image.frame.name) !== frame) image.setFrame(frame);
+    }
+    // Refresh the large blitters only on a change of mood or beat.
+    const tick = this.calm ? 0 : Math.floor(time * TICK_S * CROWD_HZ);
+    const mood = r?.side ?? 'calm';
+    const key = r ? `${tick}/${mood}/${r.kind}/${standBeat(r, this.calm)}` : String(tick);
     if (key === this.crowdShown) return;
     this.crowdShown = key;
     for (const s of this.fans) {
-      fanPose(s.fan, tick, m.mood, this.pose);
+      fanPose(s.fan, tick, mood, this.pose, r, this.calm);
       s.bob.y = s.y - (this.calm ? 0 : this.pose.lift * FAN_PX);
       if (this.pose.frame === s.frame) continue;
       s.frame = this.pose.frame;

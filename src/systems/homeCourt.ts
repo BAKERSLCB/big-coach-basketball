@@ -10,6 +10,8 @@ import { facilityLevel, homeGate } from './economy';
 import { matchIncomeTier } from './matchIncomeTier';
 import { competitionHonours } from './competitionRewards';
 import { courtsideSigns } from './sponsors';
+import { mainRivalId } from './rivalry';
+import { rivalClubStyle } from '../data/rivalClubs';
 
 /** A rival's two levels by league, the likelier first: two clubs in three have it. */
 const RIVAL_LEVELS: Readonly<Record<FinanceTier, readonly [Venue['level'], Venue['level']]>> = {
@@ -46,14 +48,32 @@ const BUILDING = 0.5;
 /** The hosts' home edge, 0 to 1: their court's level and how full it is. Nothing at a neutral venue, or with the gates shut. */
 export function homeEdge(state: GameState, fixture: Fixture): number {
   if (isNeutral(state, fixture)) return 0;
-  const { level, fill } = matchVenue(state, fixture);
+  const { level, fill } = seatsForMatch(state, fixture);
   return fill > 0 ? COURT_EDGE[level] * (BUILDING + (1 - BUILDING) * fill) : 0;
 }
 
 /** The court and the crowd for a fixture the player's club is in. */
 export function matchVenue(state: GameState, fixture: Fixture): Venue {
+  const coach = (id: string) => {
+    if (id === state.clubId) {
+      return { key: state.coachName?.trim() || state.clubName || id, press: state.lineup?.tactics?.defence === 'press' };
+    }
+    const style = rivalClubStyle(id);
+    return { key: style?.coach ?? id, press: style?.defence === 'press' };
+  };
+  const { homeId, awayId } = fixture;
+  const opponent = homeId === state.clubId ? awayId : awayId === state.clubId ? homeId : undefined;
+  return {
+    ...seatsForMatch(state, fixture),
+    coaches: { home: coach(homeId), away: coach(awayId) },
+    ...(opponent && opponent === mainRivalId(state) ? { rivalry: true } : {}),
+  };
+}
+
+/** Only this part feeds the match's existing home edge. */
+function seatsForMatch(state: GameState, fixture: Fixture): Venue {
   const crowd = 0.45 + 0.5 * share(`crowd|${fixture.homeId}|${fixture.awayId}|${state.season}|${fixture.round}`);
-  if (isNeutral(state, fixture)) return { level: 3, fill: seats(crowd) };
+  if (isNeutral(state, fixture)) return { level: 3, fill: seats(crowd), neutral: true };
   if (fixture.homeId === state.clubId) {
     const gate = homeGate(state, fixture);
     const signs = courtsideSigns(state);

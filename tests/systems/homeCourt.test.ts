@@ -50,6 +50,32 @@ describe('matchVenue', () => {
     for (const id of SPONSOR_IDS) expect(textWidth(COURTSIDE_SIGNS[id]), id).toBeLessThanOrEqual(76);
   });
 
+  it('keeps your coach when travelling and has a fallback for an unnamed coach', () => {
+    const f = home();
+    const state = getState();
+    const coached = { ...state, coachName: 'Patch', lineup: {
+      ...state.lineup, tactics: { ...state.lineup.tactics, defence: 'press' as const },
+    } };
+    expect(matchVenue(state, f).coaches?.home.key).toBe(state.clubName);
+    const ours = matchVenue(coached, f).coaches?.home;
+    expect(ours).toEqual({ key: 'Patch', press: true });
+    expect(matchVenue(coached, { ...f, homeId: f.awayId, awayId: f.homeId }).coaches?.away).toEqual(ours);
+    expect(homeEdge(state, f)).toBe(homeEdge(coached, f));
+  });
+
+  it('passes the named opponent and only a recorded main rivalry to the picture', () => {
+    const f = { ...home(), awayId: 'rival-scorpions' };
+    const state = getState();
+    const rivals = { ...state, rivalry: { main: { clubId: f.awayId, season: 1, ours: 28, theirs: 30 }, score: {} } };
+    expect(matchVenue(state, f).coaches?.away).toMatchObject({ key: 'Shazza Buzzwell', press: true });
+    expect(matchVenue(state, f).rivalry).toBeUndefined();
+    expect(matchVenue(rivals, home()).rivalry).toBeUndefined();
+    expect(matchVenue(rivals, f).rivalry).toBe(true);
+    expect(matchVenue(rivals, { ...f, homeId: f.awayId, awayId: state.clubId }).rivalry).toBe(true);
+    expect(homeEdge(rivals, f)).toBe(homeEdge(state, f));
+    expect(matchVenue(rivals, f).fill).toBe(matchVenue(state, f).fill);
+  });
+
   it('only looks: asking for the court changes nothing in the game', () => {
     stand(2);
     const before = JSON.stringify(getState());
@@ -102,6 +128,7 @@ describe('homeEdge', () => {
     expect(homeEdge(getState(), away)).toBeCloseTo([0.25, 0.5, 0.75, 1][level]! * (0.5 + fill / 2), 9);
     const state = { ...getState(), competitions: { instances: [{ id: 'c', fixtures: [{ id: 'f', neutral: true }] }] } } as unknown as ReturnType<typeof getState>;
     expect(homeEdge(state, away)).toBe(0);
+    expect(matchVenue(state, away).neutral).toBe(true);
   });
 });
 

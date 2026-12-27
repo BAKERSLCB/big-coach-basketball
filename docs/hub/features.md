@@ -82,6 +82,11 @@ A career from the rugby league game does not open here.
   a step-back, and a runner can float the ball over help or scoop it up from the hip
   ([#256](https://github.com/ch-leon/big-coach-basketball/issues/256)).
 
+- **Watch the bench after a block.** One reserve gets up for a look. If the defence
+  keeps the ball, the rest follow, the coach points up court and the fans get to
+  their feet. Look for the home koala and the travelling fans’ hand-drawn team bus
+  ([#230](https://github.com/ch-leon/big-coach-basketball/issues/230)).
+
 - **Defending the shot.** A defender chasing a break reaches from behind. A big waiting at the rim
   goes straight up with both hands. On a jumper the defender brakes with one hand high.
   Watch the ball leave the fingertips before **BLOCK!** appears over the player.

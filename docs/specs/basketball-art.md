@@ -261,18 +261,46 @@ down. Only the block is called, not the shot.
   its shooter's square; the near one from behind, so its glass is clearer and the ring,
   the net and a shot going in are drawn over it. The net swishes, whips and settles after
   a make at that end (`netFrame`); a miss rattles the rim (`rimShake`).
-- **Stands.** Five rows round the two far sides behind advertising hoardings, and two low
-  rows on the near sides, seen from behind. The fans are the rugby match's own crowd
-  (`src/art/match/crowd.ts`), dyed in the two sides' colours, more in red at the home end.
-- **Benches.** Beyond the near sideline: the scorer's table at half-way and a bench either
-  side of it, with a coach on his feet. On each sit the five of that side who are really off the
-  court, with their own faces and numbers (`bench.ts`). A man sent for gets up and waits at the
-  table; the one he replaces walks back to the seat he left. Who sits where is read off the
-  match's substitutions, so a seek lands on the same bench as playing there. A man who has fouled
-  out stays in his seat when the others jump up. `benchView.test.ts` checks all of it.
-- **Moods.** After a basket or a steal the scoring side's fans and bench are on their feet
-  for a couple of seconds and the other side's groan (`crowdMood`); at full time the
-  winners'.
+- **Stands.** From the folding chairs in the Tin Shed to the Arena’s five far rows
+  and two low terraces, fill only the seats the gate allows. The same spectator
+  keeps the same shirt and face at a fuller house. The home end wears the home kit.
+  A pocket at the far end wears the visitors’ colours. Both draw from the shared
+  crowd atlas (`src/art/match/crowd.ts`).
+- **Benches.** The scorer’s table sits at halfway. Each coach stands between the
+  inside pair and the outer three on their own bench. The match’s five real reserves
+  have their own faces and numbers. A player sent for gets up and waits at the table.
+  The player replaced walks back to that seat. `bench.ts` reads the substitutions
+  to find the same people there after a seek.
+
+### Arena reactions
+
+Implemented for [#230](https://github.com/ch-leon/big-coach-basketball/issues/230)
+on 28 December 2026. The view reads events up to the picture on screen. Rewinding or
+pausing puts the whole hall at the corresponding point in the reaction.
+
+- A routine basket brings one reserve to their feet and gets scattered applause. On a three,
+  dunk, and-one, buzzer basket, late equaliser or lead change, the nearest available
+  reserve gets up first. Teammates follow over the next quarter second. The stands
+  join in from 0.34 to 0.53 seconds. Steals get a shorter cheer. A substitution
+  always takes priority. Hurt and fouled-out reserves stay seated.
+- At the **BLOCK!** call one reserve stands and the coach points. The ball is
+  still live. Only a confirmed defensive rebound starts the rest of the bench.
+  An attacking recovery or the horn ends the response. A new shot clears the
+  previous cheer. At full time the final score decides who celebrates, even when
+  the other side just scored.
+- The coach’s face follows the coach name, falling back to the club. The jacket
+  matches the kit. A coach who opens with a press soon points everyone back.
+  A late equaliser draws instructions, a lost lead draws hands to the head.
+- A real supporter holds the home **GO!** card. The travelling group have drawn
+  their bus. The cards change to **OURS!** and **NOPE!** only for a recorded main
+  rival. On a visiting win, the home card turns over and the home koala covers
+  its eyes. The koala works the aisle clear of the lines and paid signs. An empty
+  house has no cards or mascot. Neutral games and individual All-Star contests
+  have mixed sections, equal chances of each shirt and no home mascot.
+
+In Red v Blue try seed 11 at 5736–5748 for the attack getting it back, seed 3 at
+1399–1425 for a defensive stop and seed 18 at 13299–13415 for the visitors’ lead
+and the last heave. `atmosphere.test.ts` and `benchView.test.ts` check the sequence.
 
 ## Big shots (`moment.ts`)
 
@@ -346,8 +374,9 @@ When all ten change at once, some can wait up to two frames. A substitution, a c
 of grip and a defender reaching for a strip, tip or interception always get painted
 on time. A seek or a step refreshes everyone (`paintTurns.test.ts`, `steals.test.ts`).
 
-When the device asks for reduced motion there is no slow motion, camera lean, shake, flash, spark, dust or trail; the
-crowd stands and sits without jumping, and pop-ups stay where they come up. It is read when a match opens.
+When the device asks for reduced motion there is no slow motion, camera lean, shake, flash, spark, dust or trail.
+The bench, coaches, mascot and supporters hold one still pose per reaction. Pop-ups stay where they come up.
+The match reads this setting when it opens.
 
 `node scripts/phone-lab.mjs` checks the buttons and times the frames ([what it measured](basketball-phone.md)).
 
