@@ -30,6 +30,7 @@ import { callFor, isDunkMake, STYLES } from './show/styles';
 import { KIT_BASE } from './art/look';
 import { arenaMap, paintArena } from './art/arena';
 import { HOUSE, type Venue } from './art/hall';
+import { OffBall } from './offBall';
 import { HallLights } from './lights';
 import { paintRing, paintShadow } from './art/floorMarks';
 import { crowd, CROWD_HZ, fanPose, paintCourtside, standShirts, type Courtside, type Fan } from './art/crowd';
@@ -47,6 +48,8 @@ export interface HoopsSceneData {
   controller: { readonly runner: Runner<HoopsSnapshot> };
   /** The players' own looks, when they have them. */
   lookFor?: LookFor;
+  /** The lab can already have stepped through a seek before the scene opens. */
+  offBall?: OffBall;
   /** The home court it is played in, for a club match. It changes the picture only. */
   venue?: Venue;
   /** Told the layout whenever it changes, so the DOM panel can take its rectangle. */
@@ -168,6 +171,7 @@ export class HoopsScene extends Phaser.Scene {
   private courtside: Courtside[] = [];
   private reactions: { image: Phaser.GameObjects.Image; pose: NonNullable<Courtside['pose']> }[] = [];
   protected stage!: Stage;
+  protected offBall!: OffBall;
   private bodies: Body[] = [];
   private readonly gripCentre = { x: 0, y: 0, depth: 0 };
   private readonly scratch = new ImageData(FRAME_W, FRAME_H);
@@ -217,6 +221,7 @@ export class HoopsScene extends Phaser.Scene {
 
   init(data: HoopsSceneData): void {
     this.ctrl = data.controller;
+    this.offBall = data.offBall ?? new OffBall();
     this.lookFor = data.lookFor;
     // Individual All-Star contests have no home team.
     const venue = data.venue ?? HOUSE;
@@ -272,7 +277,7 @@ export class HoopsScene extends Phaser.Scene {
 
   /** The ten places on the floor: a sprite with a small canvas of its own, and a shadow, each. The stage says who is in them. */
   private makeBodies(): void {
-    this.stage = new Stage(this.ctrl.runner.cur, this.lookFor);
+    this.stage = new Stage(this.ctrl.runner.cur, this.lookFor, this.offBall, this.calm);
     this.stage.bench.reducedMotion = this.calm;
     const body = (key: string): Body => {
       const canvas = (this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, FRAME_W, FRAME_H)) as Phaser.Textures.CanvasTexture;

@@ -187,6 +187,7 @@ export class ClubMatchScene extends HoopsScene {
   private stepped(): void {
     const { cur, tick } = this.runner;
     const seen = !this.skipping && !this.watch.skipping;
+    this.offBall.read(this.runner.prev, cur);
     this.strip.read(cur, seen);
     this.words.hear(cur, seen, this.strip.tallied);
     if (seen && (tick - this.savedTick) * TICK_S >= SAVE_EVERY_S) this.saveProgress();

@@ -30,6 +30,17 @@ export interface Slide {
   readonly tired: boolean;
 }
 
+/** A short, optional gesture over an ordinary stride or planted stance. */
+export interface Signal {
+  kind: 'call' | 'cut' | 'warn' | 'credit';
+  beat: number;
+  /** Arm towards the other player, before mirroring. */
+  near: boolean;
+  gaze: View;
+  /** Pointing angle, rounded to the nearest 15 degrees. */
+  pitch?: number;
+}
+
 export type Flair = 'breaker' | 'bite' | 'spinMove' | 'stepBack' | 'floater' | 'scoop';
 
 /** Pickup poses. An interrupted gather can play the half frames between these. */
@@ -53,6 +64,7 @@ export interface HooperPicture {
   biteLeft?: boolean | undefined;
   /** A pressure or floor pose over the current action. */
   weight?: Weight | undefined;
+  signal?: Signal | undefined;
   /** Plant, turn and first strides of a recovery following a real blow-by. */
   recovery?: number | undefined;
   anim: HoopsAnim;

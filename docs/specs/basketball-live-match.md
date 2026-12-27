@@ -688,6 +688,9 @@ would keep him resting, orange once it wants him off.
   up-left. Everything on court goes through one projection.
 - **Camera.** Frame the half in play between the scoreboard and commentary. On a break, follow the ball and nearest
   chasing defender, leaving space for the pass ahead. The [camera rules](basketball-art.md#camera) give the ball priority when the pack stretches out.
+- **Off the ball.** A free player can ask for the pass, a defender can point out the roller
+  and a teammate can acknowledge a recorded assist. [The gestures](basketball-art.md#off-ball-signals)
+  follow the existing assignments and leave every decision and clock alone.
 - **Ball-handler ring**, as now. It turns in the last three seconds of the shot clock.
 - **The shot** draws its arc. The result is called at the rim: through the net, off the
   rim, off the backboard.

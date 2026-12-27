@@ -9,11 +9,12 @@ import { reflected, tiltedFace } from '../../../../../labs/art/chibi/carry';
 import { head } from '../../../../../labs/art/chibi/head';
 import { ink, palette, tools, PixelBuffer, type Colour, type P, type Ramp } from '../../../../../labs/art/chibi/ink';
 import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
-import { callingHand, distant, fist, forearm, turn } from '../../../../../labs/art/chibi/limbs';
+import { callingHand, distant, fist, forearm, pointingHand, turn } from '../../../../../labs/art/chibi/limbs';
 import { reduce } from '../../../../../labs/art/chibi/scale';
 import type { Side } from '../../../court';
 import { KIT_BASE, type SideColours } from '../look';
 import { BALL_R, bareArm, basketball, hoopsLeg, printNumber, seat, singlet } from './kit';
+import { headView } from './signal';
 import { holding, type HooperPicture } from './picture';
 import { CENTRE, FLOOR, HEIGHT, hooperPose, WIDTH, type Arm, type Pose } from './poses';
 
@@ -65,11 +66,26 @@ function guardHand(b: PixelBuffer, arm: Arm, c: Colour): void {
   l(s[4], 3, -3, 7, -3);
 }
 
+// A distinct upright thumb over curled fingers, mirrored at the wrist.
+function thumbsUp(b: PixelBuffer, arm: Arm, c: Colour): void {
+  const sign = arm.aim === 0 ? 1 : -1;
+  const { g, f, l } = tools(b, ...arm.wrist, (x, y) => [sign * x, y]);
+  const s = c.skin;
+  g(s[2], s[0], -3, -4, 0, -9, 1, -18, 4, -20, 7, -17, 7, -9, 14, -8, 16, -5, 14, 4, 10, 7, 3, 7, -3, 3);
+  f(s[3], -1, -5, 2, -10, 2, -17, 4, -18, 6, -15, 5, -7, 12, -7, 14, -4, 12, 1, 4, -1);
+  l(s[4], 3, -16, 3, -11);
+  l(s[1], 9, -3, 14, -3);
+  l(s[1], 8, 1, 13, 1);
+  l(s[0], 1, 4, 6, 5, 12, 4);
+}
+
 function lowerArm(b: PixelBuffer, arm: Arm, c: Colour, a: ChibiLook, cradled?: Pose): void {
   forearm(b, arm.elbow, arm.wrist, c, a);
   if (cradled) basketball(b, cradled.ball, cradled.spin);
   // A fist and an open hand are drawn pointing up, the gripping hand pointing right.
   if (arm.hand === 'fist') fist(b, arm.wrist, arm.aim + 90, c);
+  else if (arm.hand === 'thumb') thumbsUp(b, arm, c);
+  else if (arm.hand === 'point') pointingHand(b, arm.wrist, arm.aim + 90, c);
   else if (arm.hand === 'guard') guardHand(b, arm, c);
   else if (arm.hand === 'open') callingHand(b, arm.wrist, arm.aim + 90, c);
   else grasp(b, arm.wrist, c, arm.aim);
@@ -110,7 +126,7 @@ export interface PaintOptions {
 
 /** The head for a look, turned and wearing an expression, before it is mounted. */
 export function hooperHead(h: Hooper, p: HooperPicture, pose: Pose, blink = false): PixelBuffer {
-  return head(h.look, colours(h), p.view, pose.hairSway, blink, false, pose.mouth);
+  return head(h.look, colours(h), headView(p), pose.hairSway, blink, false, pose.mouth);
 }
 /** The deepest skin has its own warm ramp, as the other four do in the rugby palette. */
 const DEEP: Ramp = [0x2a1620, 0x4a2422, 0x6f3b28, 0x935636, 0xc48350];
@@ -158,8 +174,10 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face }
   if (nearArm.layer === 'top') bareArm(out, nearArm.shoulder, nearArm.elbow, c, a);
 
   const straight = face ?? hooperHead(h, p, pose, blink);
-  const top: P = [neck[0] + GAZE[p.view], neck[1] - 54 + pose.headLift];
-  if (pose.headAngle) tiltedFace(out, straight, [top[0] + 30, top[1] + 32], false, pose.headAngle);
+  const gaze = GAZE[headView(p)];
+  const reverse = !!p.signal?.near;
+  const top: P = [neck[0] + (reverse ? -60 - gaze : gaze), neck[1] - 54 + pose.headLift];
+  if (pose.headAngle || reverse) tiltedFace(out, straight, [top[0] + 30, top[1] + 32], reverse, pose.headAngle);
   else out.blit(straight, 2 * Math.round(top[0] / 2), 2 * Math.round(top[1] / 2));
 
   showGrip?.();

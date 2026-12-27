@@ -12,6 +12,7 @@ import { densityScaleConfig, trackDensity } from '../../../world/density';
 import { hashQuery, knobsText } from '../../lab/runControl';
 import { bootStarLab, starEvent } from '../allstar/lab';
 import { applyHoops, checkHoops } from '../knobs';
+import { OffBall } from '../view/offBall';
 import { HoopsScene, HOOPS_SCENE_KEY, type HoopsSceneData } from '../view/hoopsScene';
 import { HoopLabController, parseHoopLabHash, type HoopLabParams } from './controller';
 import { Watch } from '../highlights/watch';
@@ -99,9 +100,11 @@ export function bootHoopLab(): void {
     strip?.destroy();
     const n = (strip = new BannerStrip());
     const said = (words = new Commentary(params.seed));
+    const offBall = new OffBall();
     const ctrl = new HoopLabController(params, (r) => {
       // The dunk reel isn't a match: nobody calls it, counts it or picks highlights from it.
       if (params.reel) return;
+      offBall.read(r.prev, r.cur);
       n.read(r.cur, !watch.skipping);
       said.hear(r.cur, !watch.skipping, n.tallied);
     });
@@ -120,7 +123,7 @@ export function bootHoopLab(): void {
     booth.reset();
     watch.open(params.reel ? null : ctrl);
     history.replaceState(null, '', ctrl.address());
-    const data: HoopsSceneData = { controller: ctrl, onLayout: (l) => {
+    const data: HoopsSceneData = { controller: ctrl, offBall, onLayout: (l) => {
       for (const x of [p, b, t, q]) x.place(l);
       // The card and the banners stop short of the ticker.
       for (const x of [c, n]) x.place(aboveTicker(l));

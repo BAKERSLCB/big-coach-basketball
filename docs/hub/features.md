@@ -92,6 +92,11 @@ A career from the rugby league game does not open here.
   their feet. Look for the home koala and the travelling fans’ hand-drawn team bus
   ([#230](https://github.com/ch-leon/big-coach-basketball/issues/230)).
 
+- **Watch the open player.** A cutter glances back and reaches out in stride. A teammate
+  on the wing can put a hand up and still get ignored. Watch a defender point out the
+  roller, or catch a thumbs-up for the passer on the way back after a basket
+  ([#258](https://github.com/ch-leon/big-coach-basketball/issues/258)).
+
 - **Defending the shot.** A defender chasing a break reaches from behind. A big waiting at the rim
   goes straight up with both hands. On a jumper the defender brakes with one hand high.
   Watch the ball leave the fingertips before **BLOCK!** appears over the player.
