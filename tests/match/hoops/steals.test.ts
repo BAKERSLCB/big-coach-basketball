@@ -236,3 +236,54 @@ it.each(['strip', 'pick', 'tip'] as const)('draws the %s on time even when other
   expect(frames.next(on, hooper, { ...picture, anim: 'defend', ball: false })).toBeNull();
   expect(on.waited).toBe(1);
 });
+
+it('lets an alley-oop scorer get a hand to the next inbound before he has finished running back', () => {
+  const r = new Runner(game, 23);
+  r.seek(3130);
+  const live = new Stage(r.cur);
+  while (r.tick < 3197) {
+    r.step();
+    const { prev, cur, history } = r;
+    readMoments(history, cur.tick, live.moments, cur.men, live.dunks);
+    const body = live.bodies[8]!;
+    for (let k = 1; k <= perTick; k++) {
+      const { x, ground } = body;
+      live.update(prev, cur, k / perTick, 1 / 60, false, history);
+      if (cur.tick >= 3184 && cur.tick <= 3186) expect(Math.hypot(x - body.x, ground - body.ground)).toBeLessThan(3);
+    }
+    if (cur.tick === 3177) expect(body.picture.anim).toBe('swagger');
+    if (cur.tick === 3184 || cur.tick === 3185) {
+      const seek = new Stage(cur);
+      readMoments(history, cur.tick, seek.moments, cur.men, seek.dunks);
+      seek.update(prev, cur, 1, 0, true, history);
+      for (const stage of [live, seek]) {
+        expect(stage.bodies[8]!.picture).toMatchObject({ anim: 'steal', swipe: 'tip', ball: false });
+        expect(stage.ball.by).toBe(-1);
+        expect(offset(stage, cur, cur, 0)).toBeLessThan(14);
+      }
+    }
+    if (cur.tick === 3197) expect(live.ball.by).toBe(8);
+  }
+});
+
+it('does not pull a chasing defender back to his earlier dunk after a missed interception', () => {
+  const r = new Runner(game, 150);
+  r.seek(1160);
+  const stage = new Stage(r.cur);
+  while (r.tick < 1194) {
+    r.step();
+    const { prev, cur, history } = r;
+    readMoments(history, cur.tick, stage.moments, cur.men, stage.dunks);
+    const body = stage.bodies[5]!;
+    for (let k = 1; k <= perTick; k++) {
+      const { x, ground } = body;
+      stage.update(prev, cur, k / perTick, 1 / 60, false, history);
+      if (cur.tick >= 1181) expect(Math.hypot(x - body.x, ground - body.ground)).toBeLessThan(3);
+    }
+    if (cur.tick === 1182) {
+      expect(cur.ball).toMatchObject({ kind: 'loose', chaser: 5 });
+      expect(body.picture.swipe).toBeUndefined();
+      expect(stage.ball.by).toBe(-1);
+    }
+  }
+});

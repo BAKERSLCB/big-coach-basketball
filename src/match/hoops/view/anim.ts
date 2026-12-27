@@ -527,7 +527,14 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   const sm = since(t, m.makeTick);
   const scored = i === m.makePlayer && (m.scorerMan === undefined || p.man === m.scorerMan);
   const assisted = i === m.makeAssist && (m.passerMan === undefined || p.man === m.passerMan);
-  if (sm >= 0 && sm < SHOW.back && scored && !out.ball && wasDunk(s, m)) {
+  // An inbound can reach the scorer during his last stride back. Finish the
+  // celebration before the contact frame and stay with the loose ball.
+  const incoming = ctx.approach?.ball;
+  const followTip = b.kind === 'loose' && s.phase === 'loose' && b.t0 === s.tick
+    && incoming?.kind === 'pass' && incoming.fate === 'deflected' && incoming.by === i;
+  const meetPass = b.kind === 'pass' && b.by === i && s.tick + 1 === b.t0 + b.ticks;
+  const liveAgain = meetPass || followTip || (s.phase === 'loose' && b.kind === 'loose' && b.chaser === i);
+  if (sm >= 0 && sm < SHOW.back && scored && !out.ball && !liveAgain && wasDunk(s, m)) {
     // On the ring, down off it, and pleased with himself.
     out.show = { part: 'after', who: i, style: m.style, oop: m.makeOop, a: 1, s: sm };
     out.faceHoop = sm < SHOW.strut ? true : null;
@@ -657,21 +664,19 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   if (b.kind === 'pass' && b.by === i) {
     const u = (t - b.t0) / b.ticks;
     // Even a one-tick pass has a contact pose when stepped.
-    const last = s.tick + 1 === b.t0 + b.ticks;
-    if (last || u >= 0.2) {
+    if (meetPass || u >= 0.2) {
       if (canPickOff(s)) {
         out.swipe = 'pick';
         return set(out, 'steal', 0, 0, false);
       }
       out.swipe = 'tip';
-      return set(out, 'steal', last ? 2 : play((u - 0.2) / 0.8, 0, 2), 0, false);
+      return set(out, 'steal', meetPass ? 2 : play((u - 0.2) / 0.8, 0, 2), 0, false);
     }
   }
 
   // Finish the tap on the first loose tick. A missed interception
   // drops untouched, so only a recorded deflection gets this follow-through.
-  const incoming = ctx.approach?.ball;
-  if (b.kind === 'loose' && s.phase === 'loose' && b.t0 === s.tick && incoming?.kind === 'pass' && incoming.fate === 'deflected' && incoming.by === i) {
+  if (followTip) {
     out.swipe = 'tip';
     return set(out, 'steal', 2, 0, false);
   }
