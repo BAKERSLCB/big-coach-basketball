@@ -11,7 +11,7 @@ import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
 import type { Leg } from '../../../../../labs/art/chibi/limbs';
 import { carryStride } from '../../../../../labs/art/chibi/stride';
 import { CENTRE as RUGBY_CENTRE, FOOT as RUGBY_FOOT } from '../../../../../art/prototype/player';
-import { FRAMES, reel, type HooperPicture, type HoopsAnim, type View } from './picture';
+import { FRAMES, reel, screenAction, type ScreenAnim, type HooperPicture, type HoopsAnim, type View } from './picture';
 
 /** The drawing: room to stretch both arms and the ball over the biggest man's head. */
 export const WIDTH = 224;
@@ -188,7 +188,7 @@ const TIMING: Readonly<Partial<Record<HoopsAnim, readonly number[]>>> = {
 };
 
 /** The key poses of each action, for one view. `v` picks a number by view: front, side, back. */
-function keys(anim: HoopsAnim, view: View): readonly Key[] {
+function keys(anim: HoopsAnim, view: View, stature: number): readonly Key[] {
   const at = view === 'front' ? 0 : view === 'side' ? 1 : 2;
   const v = (front: number, side: number, back: number): number => [front, side, back][at]!;
   const back = view === 'back';
@@ -411,16 +411,78 @@ function keys(anim: HoopsAnim, view: View): readonly Key[] {
         { dip: 5, lean: 9, near: [-25, 0, 22], far: [27, 3, 18], nearArm: nearUp([-24, -20]), farArm: farUp([27, -24]), mouth: 'parted' },
       ];
     }
-    // On the bench: sat up watching, two frames, then slumped over his knees.
+    // Hips stay on the cushion. Carry some height in the torso, even when slumped.
     case 'seat': {
       const sat = (u: number, slump: boolean): Key => ({
-        sat: 33, near: [-14, 0, 0], far: [16, 0, 0], lean: slump ? 13 : 4, stretch: (slump ? -10 : -2) - u, nod: slump ? 6 : 0,
+        sat: 33, near: [-14, 0, 0], far: [16, 0, 0], lean: slump ? 13 : 4, stretch: stature + (slump ? -10 : -2) - u, nod: slump ? 6 : 0,
         nearArm: { to: [v(-7, 14, -11), slump ? 24 : 27], half: 17, bend: [-1, 0.2], ...(back && { layer: 'over' as const }) }, farArm: { to: [v(10, 18, 11), slump ? 24 : 27], half: 17, bend: [1, 0.2], ...(back && { layer: behind }) },
       });
       return [sat(0, false), sat(1, false), sat(0, true), sat(1.5, true)];
     }
     default:
       return [{ nearArm: HANG_NEAR, farArm: HANG_FAR }];
+  }
+}
+
+/** Short, alternating steps into the pick. A planted player breathes without moving either sole.
+ * The roll opens the shoulders and offers a hand, the two switching defenders point to their new men. */
+function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, moving: boolean): Pose {
+  const u = frame * 2 * Math.PI / FRAMES[anim];
+  const swing = Math.sin(u);
+  const step = moving ? swing : 0;
+  const reach = moving ? Math.cos(u) : 0;
+  const side = view === 'side';
+  const back = view === 'back';
+  const running = anim === 'roll' || anim === 'trail';
+  const base = running ? 16 : anim === 'brace' ? 34 : 28;
+  const spread = moving ? base * 0.72 + (running ? 22 : 11) * reach : base;
+  const lift = running ? 17 : 9;
+  const feet: Pick<Key, 'near' | 'far'> = {
+    near: [-spread, lift * Math.max(0, step), Math.max(0, step) * 30],
+    far: [spread, lift * Math.max(0, -step), Math.max(0, -step) * 24],
+  };
+  const bob = moving ? 3 * Math.cos(2 * u) : 2 * swing;
+  const open = (x: number, y: number, near: boolean): Hand => ({
+    to: [x, y], hand: 'open', bend: [near ? -1 : 1, 0.5], ...(back && near && { layer: 'over' }),
+  });
+  switch (anim) {
+    case 'brace':
+      return solve(a, view, {
+        ...feet, dip: 17 + bob, lean: 1, head: -5, stretch: -4,
+        nearArm: { to: [side ? 26 : 20, 15], half: 17, hand: 'fist', aim: -12 },
+        farArm: { to: [side ? 12 : -15, 11], half: 17, hand: 'fist', aim: 167 },
+      });
+    case 'protect':
+      return solve(a, view, {
+        ...feet, dip: 15 + bob, lean: 12, tilt: -7, ball: [side ? 25 : back ? 34 : 16, 29],
+        nearArm: { to: 'ball', grip: [-16, 4], aim: -12 },
+        farArm: { to: 'ball', grip: [14, -4], aim: 165 },
+      });
+    case 'roll':
+      return solve(a, view, {
+        ...feet, dip: 8 + bob, lean: 13, tilt: 9, head: -7,
+        nearArm: open(-24, -26 + 5 * swing, true), farArm: open(29, 13 - 8 * swing, false),
+      });
+    case 'trail':
+      return solve(a, view, {
+        ...feet, dip: 10 + bob, lean: 18, tilt: -6, head: 6,
+        nearArm: { to: [-14 - 5 * swing, 24], hand: 'fist' }, farArm: open(40, -8 + 6 * swing, false),
+      });
+    case 'drop':
+      return solve(a, view, {
+        ...feet, dip: 19 + bob, lean: -4, head: 6,
+        nearArm: open(-27, 14 + 8 * swing, true), farArm: open(32, 17 - 6 * swing, false),
+      });
+    case 'switch':
+      return solve(a, view, {
+        ...feet, dip: 9 + bob, lean: 8, tilt: -5, mouth: 'parted',
+        nearArm: open(-17, -32 + 6 * swing, true), farArm: open(42, -3 - 5 * swing, false),
+      });
+    case 'hedge':
+      return solve(a, view, {
+        ...feet, dip: 12 + bob, lean: 12, head: -5,
+        nearArm: open(-27, -33 + 5 * swing, true), farArm: open(29, -35 - 5 * swing, false),
+      });
   }
 }
 
@@ -512,12 +574,13 @@ function dribble(a: ChibiLook, view: View, beat: number, moving: boolean): Pose 
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const f = reel(p.anim, p.frame);
+  if (screenAction(p.anim)) return screenPose(a, p.view, p.anim, f, p.moving);
   if (p.anim === 'run') return run(a, p.view, f);
   if (p.anim === 'trudge') return trudge(a, p.view, f);
   if (p.anim === 'dribble') return dribble(a, p.view, f, p.moving);
   if (p.anim === 'defend') return defend(a, p.view, f, p.moving);
   const t = TIMING[p.anim]?.[f] ?? 0;
-  const k = keys(p.anim, p.view);
+  const k = keys(p.anim, p.view, a.stature);
   const i = Math.min(k.length - 1, Math.floor(t));
   const from = solve(a, p.view, k[i]!);
   return t === i ? from : blend(from, solve(a, p.view, k[i + 1]!), t - i);

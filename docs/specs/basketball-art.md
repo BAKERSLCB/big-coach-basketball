@@ -46,8 +46,7 @@ Live in the lab since 23 December 2026
 ([#7](https://github.com/ch-leon/big-coach-basketball/issues/7)). Leon's call on the lab's
 first players was that they were too far from the rugby game's; these replaced them.
 
-They are drawn by the rugby match's own chibi painters (`src/labs/art/chibi/`, imported,
-never edited, so a merge from nrl-sim brings its improvements here): the same heads, faces
+They are drawn by the rugby match's own chibi painters (`src/labs/art/chibi/`). They share the same heads, faces
 and cuts, skin and cloth ramps, three builds, forearms and hands, outline, and the same
 reduction from a drawing at four texels to a match pixel down to two. The run is the rugby
 runner's twelve-beat stride (`carryStride`).
@@ -57,9 +56,26 @@ runner's twelve-beat stride (`carryStride`).
 | `kit.ts` | What a footy player doesn't wear: singlet, bare upper arms, long shorts, crew socks, high-tops, the number (cream on a dark backing; dark on a light singlet), the ball |
 | `poses.ts` | Every action as a few key poses, solved into joints from where the hands and feet are, with frames blended between them |
 | `body.ts` | Puts one frame together, and says where the ball, hands, chest and crown are in it (`hooperAnchors`) |
-| `cast.ts` | Who looks like whom: a hash of the player's identity, one look each for all twenty (`hooperMen`), no two haircuts alike among a side's ten (the starters pick first); the rugby game's finer details (`faceDetails`: the cut within a haircut, eyes, nose, whiskers, a scar, freckles or a missing tooth); guards lean and short, bigs broad and tall |
+| `cast.ts` | One look per player for the court and bench. The club supplies each player's own figure. Generated lab teams use a roster key and give each player on a side a different cut. |
 | `picture.ts` | What a frame shows (action, frame, view, left, moving, ball), the frames in each action, when the ball leaves or reaches the hands |
 | `frames.ts` | Paints a frame when it is first asked for and keeps it in the rugby match's bounded store |
+
+**Player identity · implemented 26 December 2026 · [#200](https://github.com/ch-leon/big-coach-basketball/issues/200).**
+`src/art/playerFigure.ts` uses the permanent appearance key, falling back to the career ID, for
+face, build and shoes. The number and kit are separate. The match uses the recorded sheet,
+including centimetres, so a later growth spurt cannot change that replay. Where an old entry
+lacks an ID, keep its old named face and use the generated roster for the body. Missing height
+gives a middle figure.
+
+- **Three sizes.** Below 191 cm, 191–202 cm and 203 cm or taller. These steps put most point
+  guards and centres at opposite ends, leaving room to notice a junior cross a boundary.
+  From short to tall the crown rises nine art pixels on court and four in training. The bench
+  shows a smaller rise above a fixed seat. The card shifts the crop with the head and shoulders.
+  All three use the same measurements for game purposes as before.
+- **Repeatable examples** for #222, #223 and #226 from the opening catalogue, using
+  `profileAppearanceKey(id)` with the recorded height. Clancy Tacklebox (`v1-preset-clancy-tacklebox`,
+  186 cm) is compact, Jaxon Moengaroa (`v1-local-007`, 198 cm) stocky and Isaac Chargeworth
+  (`v1-local-010`, 207 cm) lean. For #169 the growth regression uses 190 → 192 cm at rollover.
 
 - **Not from the rugby game:** nobody wears a scrum cap, or has the swollen ear that goes
   with scrums.
@@ -100,6 +116,14 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   as he runs on for another man, and at the scorer's table, where men the sim has waiting on one
   spot are drawn a body apart. A jump lifts him
   off his shadow, which shrinks.
+- **Ball screens and Up High** ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212), 26 December 2026).
+  The snapshot names the handler, screener and their current defenders from `markOf`. The big shortens his step
+  inside 2.5 m of the defender and tucks his elbows. His feet still step while travelling above 0.4 m/s.
+  He turns to the hoop and offers a hand for the first 0.35 s if his job becomes a cut. The handler shields
+  a held ball or keeps his dribble. For up to 0.65 s from the decision, a defender reaches round to fight over,
+  sinks low going under, turns to his new man on a switch or lifts both hands when he steps out to help.
+  A pass, a broken play or a change of possession cuts the sequence short. No extra time or contact is added.
+  Five fresh viewers still need to try the silent replay before extending this to other plays.
 - **Hand to hand.** The sim flies the ball from chest height to chest height. In the picture
   a pass is drawn in first, then leaves the passer's fingers and ends in the catcher's
   hands, arriving on the sim's tick. Where its path is cut (tipped, off the rim, a man
@@ -209,10 +233,20 @@ in the air as the clock runs out in any quarter. About two or three a match.
 
 ## Camera
 
-`cameraTarget` frames the half in play: the hoop attacked, the ball and everyone within
-16 m of that baseline, players and hoop whole. When that is more than the window holds (a
-fast break) it keeps the ball in, well clear of the edge. `panCamera` eases toward it, the
-same at any frame rate; a seek, a step or a restart jumps. The zoom is the largest whole
+**26 December 2026 · Implemented for [#216](https://github.com/ch-leon/big-coach-basketball/issues/216).**
+Use the court between the score, controls and the 30 CSS px commentary strip. In a set,
+`cameraTarget` frames the hoop and everyone within 16 m of the attacked baseline. On an inbound,
+bring-up or fast break, take the runners at both ends into account, look up to 8 m along the lane
+towards the hoop and include the destination of a pass in flight. Keep the nearest trailing defender
+in frame where possible. The ball takes priority. The Red v Blue seed 7 breaks at ticks 475 and 2107
+fit at the existing zoom on both landscape phones (`tests/match/hoops/camera.test.ts`).
+
+`panCamera` eases in match time. A cut, seek, step or rotation frames the play afresh. Once the
+stage has placed the hands and ball, the camera leaves room for the drawn ball and a dunker's
+head even at the top of a lob. Extra headroom eases away as the ball comes down. This also
+works with reduced motion, which keeps the existing zoom and shake effects off.
+
+The zoom is the largest whole
 number of canvas pixels per art pixel at which 260 × 150 world px (`SET_VIEW`, a half-court
 set) still fits: a standing player is about 74 CSS px at 844 × 390. Upright the window is
 capped at 350 world px high, and the panel takes the rest.
