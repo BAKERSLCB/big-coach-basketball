@@ -104,6 +104,38 @@ describe('receiving a pass, Red v Blue, seed 7', () => {
     expect(shown(tick + 1).bodies[i]!.picture.anim).toBe('dribble');
   });
 
+  it.each([[3, 3936], [4, 4098], [6, 3115]])('meets the flight when a passer cuts across it, seed %i tick %i', (seed, tick) => {
+    const game = new HoopsSim(home, away, seed);
+    while (game.tick < tick - 40) game.step();
+    let prev = game.snapshot();
+    const live = new Stage(prev);
+    const history = [];
+    let before = { x: 0, y: 0, left: false, view: '' };
+    while (prev.tick <= tick) {
+      game.step();
+      const cur = game.snapshot();
+      history.push(...cur.events);
+      readMoments(history, cur.tick, live.moments, cur.men);
+      for (const k of [0, 1, 2]) {
+        live.update(prev, cur, k / 3, 1 / 60, prev.tick === tick - 40 && !k, history);
+        const { x, ground, height, by } = live.ball;
+        if (prev.tick === tick - 1 && k === 2 && prev.ball.kind === 'pass') {
+          const { left, view } = live.bodies[prev.ball.receiver]!.picture;
+          before = { x, y: ground - height, left, view };
+        }
+        if (prev.tick === tick && !k) {
+          const expected = { anim: 'receive', left: before.left, view: before.view, ball: true };
+          expect(live.bodies[by]!.picture).toMatchObject(expected);
+          expect(Math.hypot(x - before.x, ground - height - before.y)).toBeLessThan(7);
+          const seek = new Stage(prev);
+          seek.update(prev, cur, 0, 0, true);
+          expect(seek.bodies[by]!.picture).toMatchObject(expected);
+        }
+      }
+      prev = cur;
+    }
+  });
+
   it('plants the lead foot and keeps the rear catch clear of the jersey', () => {
     const s = frames.get(605)!;
     if (s.ball.kind !== 'held') throw Error('Expected a held catch');

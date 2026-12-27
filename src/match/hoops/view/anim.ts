@@ -700,10 +700,11 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     return true;
   }
   if (pick.anim === 'receive') {
-    // Keep facing the passer through contact, even when the ball is at the receiver's feet.
-    const from = s.ball.kind === 'pass' ? s.ball.passer : s.caught!.from;
-    out.x = s.players[from]!.at.x - p.at.x;
-    out.y = s.players[from]!.at.y - p.at.y;
+    // Meet the flight. A passer running through the lane can cross behind
+    // the receiver just as the ball arrives. His new position is irrelevant.
+    const b = s.ball;
+    out.x = b.kind === 'pass' ? b.from.x - b.to.x : s.caught!.dx;
+    out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
     return true;
   }
   if (pick.faceHoop === false) {

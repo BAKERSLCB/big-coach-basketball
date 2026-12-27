@@ -244,8 +244,9 @@ ball will be tipped or thrown away. The ball stays in flight until the actual ca
 at the elbows and draws the ball in within the first tick, before turning. Seen from behind,
 he sits over the planted foot and keeps the ball visible just outside the hip.
 The full load takes 0.15 seconds. A new pass, dribble or
-shot takes over immediately. The view reads the passer and catch tick from the current holder's
-snapshot, so a seek into the catch works too. The tap, inbound and alley-oop keep their own
+shot takes over immediately. The view reads the incoming direction and catch tick from the holder's
+snapshot. Tracking the flight through contact keeps the hands on the same side when the
+passer cuts across the lane (seed 4, tick 4098), including on a seek. The tap, inbound and alley-oop keep their own
 timing. In the Red v Blue lab at seed 7, compare Stoden catching at tick 683 and passing at 686
 with Wesrett catching at 1514 and beginning his corner shot at 1517.
 

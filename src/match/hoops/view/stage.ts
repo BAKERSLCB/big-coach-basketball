@@ -292,6 +292,12 @@ export class Stage {
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
       headingToScreen(vec.x, vec.y, vec);
+      if (pick.anim === 'receive') {
+        // Resolve a near-vertical pass the same way when seeking as during
+        // play. Previous movement may otherwise flip the receiving hands.
+        b.facing.view = 'front';
+        b.facing.left = vec.x < 0;
+      }
       faceToward(vec.x, vec.y, b.facing);
     }
     b.airborne = airborne;
