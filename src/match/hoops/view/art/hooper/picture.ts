@@ -32,6 +32,14 @@ export interface Slide {
 
 export type Flair = 'breaker' | 'bite' | 'spinMove' | 'stepBack' | 'floater' | 'scoop';
 
+/** Pickup poses. An interrupted gather can play the half frames between these. */
+export const PICKUP = { grip: 5, up: 10, last: 12 } as const;
+
+export interface Weight {
+  move: 'post' | 'shoulder' | 'resist' | 'charge' | 'finish' | 'brace' | 'board' | 'give' | 'dive' | 'scoop';
+  beat: number;
+}
+
 export interface HooperPicture {
   /** A variation on a live drive, the guard's recovery or a shot. */
   flair?: Flair | undefined;
@@ -41,6 +49,8 @@ export interface HooperPicture {
   plant?: { x: number; y: number } | undefined;
   /** The guard reaches for the fake on this side of his own body. */
   biteLeft?: boolean | undefined;
+  /** A pressure or floor pose over the current action. */
+  weight?: Weight | undefined;
   /** Plant, turn and first strides of a recovery following a real blow-by. */
   recovery?: number | undefined;
   anim: HoopsAnim;

@@ -7,6 +7,7 @@
 // follow the ball through a whole match. World px throughout, unsnapped.
 //
 // It only reads the match. Nothing it does reaches the sim.
+import { chargeSlide, finishPickup, meetLob } from './contactWeight';
 import { Dribble } from './dribble';
 import { driveMove, plantFrom, shotMove, type DriveMove } from './offensiveFlair';
 import { TICK_S } from '../../core/engine';
@@ -19,7 +20,7 @@ import { ANIM, beaten, canPickOff, contester, crowdMood, cycleRate, isDunk, ease
 import { hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
 import { CENTRE, FLOOR, hooperPose, WIDTH } from './art/hooper/poses';
 import { swatTarget } from './art/hooper/swat';
-import { FRAMES, GATHERED, holding, RELEASED, type HoopsAnim, type HooperPicture, type View } from './art/hooper/picture';
+import { FRAMES, GATHERED, holding, PICKUP, RELEASED, type HoopsAnim, type HooperPicture, type View } from './art/hooper/picture';
 import { BENCH, BenchView, changeNo, offAt } from './bench';
 import { courtToWorld, headingToScreen, keepInWindow, LIFT_PX, worldToCourt } from './layout';
 import { guardSlide } from './guardSlide';
@@ -84,7 +85,7 @@ export interface StageBody {
   up: number;
   /** Degrees he is tipped over, about his middle: head over heels in a dunk. */
   roll: number;
-  /** Drawn away from where the sim has him: at the ring, or knocked back from it. */
+  /** Drawn away from his court spot, such as at the ring or taking a charge. */
   away: boolean;
   /** Going up for a dunk, on it or coming down from it. */
   airborne: boolean;
@@ -205,6 +206,7 @@ export class Stage {
     this.ball.by = -1;
     this.show = null;
     this.settle(jumped);
+    this.ctx.boarder = this.boarder(this.ctx.snap);
     // Play picks up from the snapshot before the one a seek or a step stopped on: a tick back is a jump to the bench.
     const again = jumped || this.ctx.snap.tick < this.lastTick;
     // The lab's single-tick button has zero elapsed play time. Keep the dribble
@@ -216,6 +218,7 @@ export class Stage {
     this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, mood, beat, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
     const move = driveMove(this.ctx.snap, this.ctx.time, this.men);
     for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped, step, move, history);
+    if (this.ctx.snap.impact) meetLob(this.ctx.snap, this.ctx.time, this.bodies);
     this.placeBall(prev, cur, alpha, dt, jumped);
     const m = this.moments;
     const { tick } = this.ctx.snap;
@@ -322,7 +325,7 @@ export class Stage {
       b.motion.atRim = gathersAtRim(now.players[i]!, b.motion.speed);
     }
     b.motion.gather = gathering ? (ctx.time - b.gatherFrom) * TICK_S : -1;
-    this.board(i, now);
+    b.motion.boarding = ctx.boarder === i;
     // A seek starts him from rest or from a run, not from what he was doing before it.
     if (jumped) {
       b.motion.moving = false;
@@ -333,6 +336,7 @@ export class Stage {
     // Carry that distance into the first chase strides without advancing the ball.
     if (step && now.recovery?.defender === i) b.motion.cycle += TICK_S * now.recovery.speed / ANIM.strideM;
     pickAnim(i, b.motion, ctx, pick);
+    if (pick.ball && pick.weight && alpha < 1) finishPickup(pick, cur, alpha);
     // A dribble starts in the hand (after a jump there is no telling when it started).
     if (pick.anim === 'dribble' && ((jumped && !step) || b.picture.anim !== 'dribble')) {
       b.motion.cycle = 0;
@@ -341,11 +345,12 @@ export class Stage {
     b.motion.moving = pick.moving || pick.anim === 'run' || pick.anim === 'trudge';
     b.motion.cycle += dt * cycleRate(pick.anim, b.motion.speed);
     // (Time stops at full time, so nobody is left on his way down.)
-    // A blocked shot has its own timed rise and landing. Applying a second
-    // speed limit can leave a lob receiver chasing the rebound in mid-air.
+    // Blocked and fouled shots have a timed descent. A second speed
+    // limit can leave a lob receiver in mid-air at the landing pose.
     const m = ctx.moments;
     const blocked = m.blockOn === i && now.ball.kind === 'loose' && now.ball.t0 === m.blockTick;
-    b.motion.lift = jumped || now.phase === 'over' || pick.show || pick.challenge || blocked ? pick.lift : easeLift(b.motion.lift, pick.lift, dt);
+    const landing = pick.weight?.move === 'finish';
+    b.motion.lift = landing || jumped || now.phase === 'over' || pick.show || pick.challenge || blocked ? pick.lift : easeLift(b.motion.lift, pick.lift, dt);
     // In the air he is turned the way he took off.
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     const aim = pick.swipe && !pick.faceHoop && ctx.approach ? ctx.approach : now;
@@ -359,7 +364,7 @@ export class Stage {
       headingToScreen(vec.x, vec.y, vec);
       const pickup = pick.anim === 'hold' && now.phase === 'loose' && p.side !== now.offence;
       const contest = pick.challenge || (takeoff && pick.faceHoop);
-      if (pick.swipe || pickup || contest || pick.recovery !== undefined || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
+      if (pick.weight || pick.swipe || pickup || contest || pick.recovery !== undefined || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
         // For a contest, catch or recovery resolve even near-vertical directions
         // from this play. A seek must not inherit an unrelated earlier turn.
         b.facing.view = 'front';
@@ -387,8 +392,11 @@ export class Stage {
     const lastX = this.ball.x - b.x;
     if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
     else if (f.anim !== 'dribble' && f.ball) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
+    // A charge slides back on its own clock, including on a seek.
+    const wasCharge = f.weight?.move === 'charge';
     const previousLeft = f.left;
     f.anim = pick.anim;
+    f.weight = pick.weight;
     f.recovery = pick.recovery;
     f.challenge = pick.challenge;
     f.frame = pick.frame;
@@ -429,13 +437,19 @@ export class Stage {
         f.biteLeft = move.left !== f.left;
       }
     }
+    // The first gather can turn a floor pickup straight into a dunk.
+    // Cradle it on the same side through the turn into his wind-up.
+    const r = now.looseReach;
+    if (f.anim === 'dunk' && f.frame === 0 && r?.player === i && r.man === man && r.caught !== undefined && ctx.time - r.caught < 4) {
+      f.handle = (r.dx < r.dy) === f.left ? 'centre' : 'scoop';
+    }
     f.seal = pick.seal;
     f.swipe = pick.swipe;
     // Keep the reach through the first pull. A seek has no prior bounce.
     if (jumped || f.swipe !== 'strip' || f.frame >= 2) f.contact = undefined;
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     // The lateral reach in a block has its own easing back to the floor point.
-    const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away && f.anim !== 'contest' && !blocked];
+    const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away && !wasCharge && f.anim !== 'contest' && !blocked];
     f.swat = undefined;
     b.x = this.pt.x;
     b.ground = this.pt.y;
@@ -476,6 +490,10 @@ export class Stage {
     if (pick.show && pick.show.s > SHOW.up) pick.toRim *= mix(1, this.idle(i, prev, cur, alpha), smooth((pick.show.s - SHOW.up) / 0.25));
     if (pick.toRim > 0) this.toRim(i, now, pick);
     else this.under(i, prev, cur, alpha);
+    if (pick.weight?.move === 'charge') {
+      b.away = true;
+      chargeSlide(now, ctx.time, b);
+    }
     if (this.atTable(i, now, dt)) {
       b.away = true;
       b.slip.x = b.slip.ground = 0;
@@ -506,20 +524,17 @@ export class Stage {
     if (pick.ball) this.ball.by = i;
   }
 
-  /** Whether he goes up for the miss coming down to him. */
-  private board(i: number, now: HoopsSnapshot): void {
-    const b = this.bodies[i]!;
+  /** Who goes up for the miss. A chaser arriving later collects it on
+   * the floor. Neither end of a block goes up for the loose ball again. */
+  private boarder(now: HoopsSnapshot): number | undefined {
     const f = now.ball;
-    // (Neither end of a block goes up again for it.)
+    if (f.kind !== 'loose' || now.phase !== 'rebound') return;
     const m = this.moments;
-    if (f.kind !== 'loose' || f.chaser !== i || now.phase !== 'rebound' || (m.blockTick === f.t0 && (i === m.blockOn || i === m.blockPlayer))) {
-      b.motion.boarding = false;
-      return;
-    }
-    // Decide from the same early ticks whether playing, stepping or seeking
-    // straight into the catch. A chaser arriving later collects it on the floor.
+    if (m.blockTick === f.t0 && (f.chaser === m.blockOn || f.chaser === m.blockPlayer)) return;
+    // Both bodies use the same early ticks in play and on a seek.
     const cutoff = ANIM.reboundBy * f.ticks;
-    b.motion.boarding = now.reboundApproach?.some((distance, tick) => tick < cutoff && distance < ANIM.reboundM) ?? false;
+    const there = now.reboundApproach?.some((distance, tick) => tick < cutoff && distance < ANIM.reboundM);
+    return there ? f.chaser : undefined;
   }
 
   /** The man a dunk is thrown down on: knocked back off his feet as it goes in, then up and after the play. */
@@ -784,6 +799,32 @@ export class Stage {
         const p = now.players[flight.chaser]!.at;
         const up = c.motion.boarding;
         ends = turn(c.facing) * 2 + (up ? 1 : 0);
+        // A straight drop at the chaser's feet would go through the
+        // back of his head. Let it fall just outside the reaching shoulder.
+        const r = now.looseReach;
+        const side = r?.start === flight.t0 && r.player === flight.chaser ? (r.dx < r.dy ? -1 : 1) : 0;
+        const outside = side * 10 * 4 * u * (1 - clamp01(u));
+        o.x += outside;
+        const move = c.picture.weight?.move;
+        if (move === 'dive' || move === 'scoop') {
+          // Follow the actual drop right to the floor. Interpolating to the
+          // next held snapshot would lift it back to the chest before contact.
+          const at = ballPlace(flight, time, nobody);
+          courtToWorld(at.at.x, at.at.y, 0, this.pt);
+          const progress = smooth((u - 0.65) / 0.35);
+          // Use the interpolated feet here too. A hard step at a tick
+          // boundary would pull the ball across the open fingers.
+          const feet = worldToCourt(c.x, c.ground, this.vec);
+          const distance = Math.hypot(feet.x - flight.to.x, feet.y - flight.to.y);
+          const close = progress * smooth((REACH_M - distance) / (REACH_M - HOOPS.loose.reach));
+          const hand = hooperAnchors(c.hooper.look, { ...c.picture, weight: { move, beat: PICKUP.grip } }).ball;
+          o.x = mix(this.pt.x + outside, c.x + hand.x * HOOPER_SCALE, close);
+          o.ground = mix(this.pt.y, c.ground, close);
+          o.height = mix(at.lift * LIFT_PX, -hand.y * HOOPER_SCALE, close);
+          o.depth = o.ground + 0.5;
+          this.path = NaN;
+          return;
+        }
         const near = up ? catchUp : u < 0.5 ? 0 : smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
         // The path already joins the release. A distant chaser turning
         // before he influences it cannot cut it short.

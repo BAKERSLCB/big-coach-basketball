@@ -6,11 +6,12 @@
 // and nothing allocates when handed an `out`, so the scene calls it every frame.
 //
 // It only reads the match: same snapshot and history, same picture, after a seek too.
+import { contactLine, contactWeight } from './contactWeight';
 import { TICK_S } from '../../core/engine';
 import { attackDir, depthFrom, hoopOf, zoneOf, type Dir, type Side } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsBall, HoopsEvent, HoopsSnapshot, ShotChallenge } from '../snapshot';
-import { FRAMES, GATHERED, RELEASED, screenAction, type HooperPicture, type ScreenAnim, type HoopsAnim, type View } from './art/hooper/picture';
+import { FRAMES, GATHERED, PICKUP, RELEASED, screenAction, type HooperPicture, type ScreenAnim, type HoopsAnim, type View } from './art/hooper/picture';
 import type { Mood } from './art/crowd';
 import { NET, type NetFrame } from './art/hoop';
 import { afterwards, flopped, inFlight, ringBend, SHOW, type Show } from './show/choreo';
@@ -233,6 +234,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
 }
 
 export interface AnimPick {
+  weight?: HooperPicture['weight'];
   recovery?: number | undefined;
   challenge?: ShotChallenge['kind'] | undefined;
   anim: HoopsAnim;
@@ -262,6 +264,8 @@ export interface AnimPick {
 export const newPick = (): AnimPick => ({ anim: 'idle', frame: 0, lift: 0, faceHoop: null, moving: false, ball: false, toRim: 0, slam: 0, yaw: 0, roll: 0, view: null, show: null, blink: false });
 
 export interface AnimContext {
+  /** The rebounder who got there early enough to jump, if any. */
+  boarder?: number | undefined;
   snap: HoopsSnapshot;
   /** The tick on screen, with its fraction. */
   time: number;
@@ -431,7 +435,10 @@ export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimP
   out.blink = Math.floor(ctx.time * TICK_S * 7 + i * 11.3) % 29 === 0;
   const b = ctx.snap.ball;
   out.ball = b.kind === 'held' && b.by === i;
-  return act(i, motion, ctx, out);
+  act(i, motion, ctx, out);
+  out.weight = contactWeight(i, ctx, out);
+  if (out.weight?.move === 'dive' || out.weight?.move === 'scoop') return set(out, 'hold', 0, 0, out.weight.beat >= PICKUP.up);
+  return out;
 }
 
 /** A free throw is being set up, shot or on its way: only then is the defence told to find its places and guard nobody. */
@@ -698,7 +705,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   const st = since(t, m.stealTick);
   // A strip goes directly from hand to hand. Reach during the one interpolated
   // tick before the turnover, but leave the ball with its owner until that tick.
-  if (i === m.stealPlayer && b.kind === 'held') {
+  if (i === m.stealPlayer && b.kind === 'held' && s.looseReach?.player !== i) {
     if (m.strippedFrom === b.by && s.tick + 1 === m.stealTick) {
       out.swipe = 'strip';
       return set(out, 'steal', 0, 0, false);
@@ -875,6 +882,7 @@ export function faceToward(dx: number, dy: number, out: Facing): Facing {
 /** The point a body looks at, for its pick: the hoop it attacks, the ball, or nothing (its own heading). */
 export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: number; y: number }): boolean {
   const p = s.players[i]!;
+  if (pick.weight && contactLine(i, s, pick.weight, out)) return true;
   if (s.screen && (pick.anim === 'switch' || pick.anim === 'brace')) {
     const sc = s.screen;
     // On a switch the big still screens the original defender, now assigned to him.

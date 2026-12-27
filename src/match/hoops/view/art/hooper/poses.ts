@@ -7,6 +7,7 @@
 // Units are drawing texels, four to a match pixel; y down; he faces right. The body is
 // the rugby build: hips 50 up, collar 39 above them, a 60-texel head above that.
 import { bitePose, driveKey, driveReach, liftArc, runnerFinish, shotKey } from './offensiveStyle';
+import { weightPose } from './weightPose';
 import { actionPose } from './actionStyle';
 import { handlePose } from './handleStyle';
 import { stridePose } from './strideStyle';
@@ -950,6 +951,11 @@ function recover(a: ChibiLook, view: View, step: number): Pose {
 
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
+  const base = action(a, p);
+  return p.weight ? weightPose(a, p, base, k => solve(a, p.view, k), blend) : base;
+}
+
+function action(a: ChibiLook, p: HooperPicture): Pose {
   const f = reel(p.anim, p.frame);
   if (p.anim === 'celebrate' && (a.motion?.action === 'power' || a.motion?.action === 'spring')) return cheer(a, p.view, f);
   if (p.recovery !== undefined && p.anim === 'defend') {

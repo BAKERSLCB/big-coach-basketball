@@ -134,7 +134,7 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   left. A body faces the hoop when shooting or holding the ball, the ball when defending,
   and where it is going otherwise.
 - **Feet.** A stride covers the ground he covers (`ANIM.strideM`), so a planted foot stays
-  put. He is always drawn on the sim's own spot, except while he dunks or is knocked down by one,
+  put. He is always drawn on the sim's own spot, except during a dunk, a fall or a charge,
   as he runs on for another man, and at the scorer's table, where men the sim has waiting on one
   spot are drawn a body apart. A jump lifts him
   off his shadow, which shrinks.
@@ -173,6 +173,25 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   `steals.test.ts` checks the picture at 60 Hz over Red v Blue seeds 1–30, including
   the 14 px limit on either side of a tip. Compare the interception at seed 4 tick
   619, the strip at seed 10 tick 1846 and the deflection at seed 7 tick 7326.
+- **Contact and loose balls** ([#257](https://github.com/ch-leon/big-coach-basketball/issues/257), 28 December 2026).
+  A close drive foul drops the driver's shoulder into a planted defender. In the post
+  the man with the ball leans back into his current marker, still bouncing the ball.
+  A shooting foul can twist a finish and leave the shooter needing a second step on
+  landing. On a close rebound the winner bends under the two-hand grip and the
+  opponent gives ground. The shot, block and rebound keep their existing hand positions.
+  A distant whistle or a routine stop gets no collision.
+  Only the defender who takes a charge can skid onto his hip, plant his hand and
+  push back up. If he has to fetch the inbound he only braces. The snapshot keeps
+  the players and their positions at the whistle so a replay can start mid-fall.
+  On a loose pass the chaser can stretch out along the floor or scoop at his feet.
+  The open hand closes on the actual recovery tick. A quick outlet, drive or shot
+  gets the ball straight away. A clean interception stays upright. All of this is
+  drawing only (`contactWeight.ts`, `art/hooper/weightPose.ts`).
+  In Red v Blue compare seed 3 ticks 6384–6397 with seed 12 ticks 8482–8495
+  for the charge, seed 5 ticks 298–316 with seed 1 ticks 6632–6641 for the
+  dive and outlet, and seed 3 tick 4805 with seed 4 tick 619 for a low pickup
+  and a clean steal. Seed 1 shows the drive at 339, a fouled lob at 1693, the
+  post before 2629 and the push at 7359. Seed 3 has a close board at 151.
 - **Dunk.** A made shot at the rim by a big man, or by anyone on a break. He keeps the ball
   all the way up and is carried to the ring, so his hand is on it when the sim scores. A
   shot that will miss is a layup.
