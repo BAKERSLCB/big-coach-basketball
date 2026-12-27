@@ -623,7 +623,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     const age = since(t, s.caught.at);
     if (age >= 0 && age < ANIM.cushion) {
       // Even a one-tick catch can turn straight into a pass, shot or bounce.
-      // Bring the grip between the hips before the facing changes.
+      // Bring the grip in before the facing changes.
       const frame = age < TICK_S / 4 ? GATHERED.receive! : age < TICK_S / 2 ? 4 : age < 2 * TICK_S ? 5 : 6;
       return set(out, 'receive', frame, 0, frame === FRAMES.receive - 1);
     }

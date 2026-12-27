@@ -210,13 +210,15 @@ function keys(anim: HoopsAnim, view: View, stature: number): readonly Key[] {
         { stretch: -2, nearArm: { ...HANG_NEAR, to: [-6, 31] }, farArm: { ...HANG_FAR, to: [9, 32] } },
       ];
     // Set a target, step into the pass, give at the elbows, then load both feet under the hips.
+    // From behind, sit over the planted foot and cradle outside the hip.
+    // The jersey stays clear of the ball even as the player turns.
     case 'receive':
       return [
         { dip: 5, lean: 4, near: [-16, 0, 0], far: [18, 6, -12], nearArm: { to: [v(0, 23, 12), 4], hand: 'open', aim: -55 }, farArm: { to: [v(12, 30, 26), -8], hand: 'open', aim: -70 } },
         { dip: 3, lean: 11, near: [-21, 0, 12], far: [26, 0, 0], ball: [v(19, 36, 39), 6], nearArm: { ...nearBall, hand: 'open', grip: [-20, 6] }, farArm: { ...farBall, hand: 'open', grip: [19, -3] } },
         { dip: 5, lean: 10, near: [-21, 0, 10], far: [26, 0, 0], ball: [v(18, 34, 38), 9], nearArm: nearBall, farArm: farBall },
-        { dip: 12, lean: 2, near: [-21, 0, 0], far: [26, 0, 0], ball: [0, 18], nearArm: { ...nearBall, bend: [-1, 0.6] }, farArm: farBall },
-        { dip: 15, lean: 7, near: [-19, 0, 0], far: [20, 0, 0], ball: [-4, v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
+        { dip: 12, shift: v(0, 0, -15), lean: v(2, 2, -5), near: [v(-21, -21, -6), 0, 0], far: [v(26, 26, 37), 0, 0], ball: [v(0, 0, 26), 18], nearArm: { ...nearBall, bend: [-1, 0.6] }, farArm: farBall },
+        { dip: 15, shift: v(0, 0, -14), lean: v(7, 7, -5), near: [v(-19, -19, -7), 0, 0], far: [v(20, 20, 34), 0, 0], ball: [v(-4, -4, 25), v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
       ];
     case 'hold':
       return [

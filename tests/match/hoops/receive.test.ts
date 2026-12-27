@@ -4,6 +4,7 @@ import { HoopsSim } from '../../../src/match/hoops/sim';
 import type { HoopsSnapshot } from '../../../src/match/hoops/snapshot';
 import { cuesBetween, hear, type Heard } from '../../../src/match/hoops/sound/cues';
 import { readMoments } from '../../../src/match/hoops/view/anim';
+import { hooperPose } from '../../../src/match/hoops/view/art/hooper/poses';
 import { holding } from '../../../src/match/hoops/view/art/hooper/picture';
 import { Stage } from '../../../src/match/hoops/view/stage';
 
@@ -101,6 +102,18 @@ describe('receiving a pass, Red v Blue, seed 7', () => {
     expect(Math.abs(offsets[1]! - offsets[2]!)).toBeLessThan(7);
     expect(Math.abs(offsets[2]!)).toBeLessThan(2);
     expect(shown(tick + 1).bodies[i]!.picture.anim).toBe('dribble');
+  });
+
+  it('plants the lead foot and keeps the rear catch clear of the jersey', () => {
+    const s = frames.get(605)!;
+    if (s.ball.kind !== 'held') throw Error('Expected a held catch');
+    const b = shown(605).bodies[s.ball.by]!;
+    expect(b.picture.view).toBe('back');
+    const poses = [3, 4, 5, 6].map(frame => hooperPose(b.hooper.look, { ...b.picture, frame }));
+    for (const pose of poses) {
+      expect(pose.near.ankle).toEqual(poses[0]!.near.ankle);
+      expect(pose.ball[0] - pose.neck[0]).toBeGreaterThanOrEqual(25);
+    }
   });
 
   it('keeps the ball in front of the ribs as the receiver squares to the basket', () => {
