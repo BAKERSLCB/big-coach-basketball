@@ -1016,6 +1016,20 @@ Still open. Each needs Leon, O9 before Stage 2 and the rest at the slice named:
   the save keys and the hosting names all take it. *Recommendation:* work under "Big
   Coach Basketball" and settle the name before Stage 2 begins.
 
+### Personal reactions (#223, #232, 26 December 2026)
+
+Use the existing eight celebration frames. A power player stays grounded, pulls one fist to his chest
+and lifts his chin. A spring player lifts one leg and opens both palms. The standard two-arm cheer and
+the spark player's alternating pumps remain available. All four share the existing celebration window.
+In the pose viewer compare the rows on frame 3. In Red v Blue try seed 3 near tick 7195 for #13
+and seed 7 near 7790 for #3.
+
+A score can only trigger the scorer's and passer's live reactions once its make event arrives. Check
+their recorded roster identities when available so a replacement in the same slot cannot claim the
+play. A fresh ball touch wins over the routine reaction. Dunk landings, the lob passer, contest
+exhibitions and the full-time selection retain their existing treatment. No added pause, camera
+effect, result change or new career data. Crowd and mascot responses remain under #230.
+
 ### Signature jump shots (#223, first study, 26 December 2026)
 
 The ordinary jumper is joined by two finishes. A compact shooter loads low, drops the guide hand early and folds the wrist forward through the landing. A high shooter rises upright and spreads the guide arm while keeping the shooting hand up. Both meet the original ball at frame 4 and release on frame 5. The same finish appears after the release in Shoot Past the Bins. No change to flight, timing, odds or the match engine.

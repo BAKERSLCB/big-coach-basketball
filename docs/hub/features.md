@@ -111,6 +111,9 @@ A career from the rugby league game does not open here.
 - **Recognise your players.** A guard covering centre keeps his build and shoes. A junior who grows past
   190 or 202 cm stands taller on his card, at training and on the court. Replays use the height recorded that day
   ([#200](https://github.com/ch-leon/big-coach-basketball/issues/200)).
+- **Celebrate in character.** Look for a planted chest tap or an open-armed skip alongside the
+  fist pumps. A substitute no longer inherits the last scorer’s celebration
+  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **Spot a shooter by the finish.** Some tuck the ball in and snap the wrist forward. Others stand tall
   and leave the shooting hand up. Watch the same finish in Shoot Past the Bins
   ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
