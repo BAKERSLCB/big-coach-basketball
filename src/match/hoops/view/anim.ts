@@ -419,7 +419,7 @@ export function dunkCarom(s: HoopsSnapshot, m: Moments): HoopsEvent | undefined 
   if (miss?.player === undefined || b.kind !== 'loose') return;
   if (s.phase === 'interval' || (s.phase === 'over' && s.tick === miss.tick)) {
     if (miss.man === undefined || b.t0 !== m.rimMissBreak) return;
-  } else if (b.t0 !== miss.tick || (s.phase !== 'rebound' && s.phase !== 'free-throw')) return;
+  } else if (b.t0 !== miss.tick || (s.phase !== 'rebound' && s.phase !== 'free-throw' && s.phase !== 'over')) return;
   return dunkAttempt(s, miss.player, miss) ? miss : undefined;
 }
 
@@ -850,7 +850,9 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     const got = u >= ANIM.reboundTake;
     out.ball = got;
     const f = got ? play((u - ANIM.reboundTake) / (1 - ANIM.reboundTake), GATHERED.rebound!, 6) : play(u / ANIM.reboundTake, 0, GATHERED.rebound! - 1);
-    return set(out, 'rebound', f, ANIM.rebound * arc(u - 0.15, 2 * (ANIM.reboundTake - 0.15)), false);
+    // Plant after a missed dunk before springing back up for the rebound.
+    const start = m.rimMiss?.player === i && dunkCarom(s, m) ? Math.round(ANIM.rimLand / TICK_S) / b.ticks : 0.15;
+    return set(out, 'rebound', f, ANIM.rebound * arc(u - start, 2 * (ANIM.reboundTake - start)), false);
   }
   const sr = since(t, m.reboundTick);
   // A quick outlet, whistle or another action takes over as soon as he lets go.

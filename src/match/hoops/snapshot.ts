@@ -279,8 +279,8 @@ export interface HoopsSnapshot {
   tipper?: number;
   /** Direction back along the incoming miss while its winner still has the ball. */
   reboundLine?: Vec;
-  /** Distance in metres from the named chaser to the landing, starting at the loose ball's t0. */
-  reboundApproach?: readonly number[];
+  /** Chaser's feet in metres, starting at the loose ball's t0. For the reach and its direction on a seek. */
+  reboundApproach?: readonly Vec[];
   /** Where the ball is on the floor plan, and how high, metres. */
   ballAt: Vec;
   ballLift: number;

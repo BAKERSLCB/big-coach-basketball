@@ -278,12 +278,14 @@ clock. The game still chooses every basket, miss, foul, steal and rebound.
 - **Miss.** The same hand leaves the ball at the ring, opens and comes down. The feet plant in
   0.15 seconds. A rebound or other live assignment can take over. A missed dunk earns no word,
   hang, fall or cheers for scoring. A raised hand on the far side takes the bounce over
-  the ring. A low catch comes round the lip. Start the turn when the rebounder comes
-  within reach, including on a seek. Compare seed 145 at 4148 and seed 781 at 8637.
-  A foul still goes to the line. At a quarter break
-  carry the ball off the near lip and land from the actual release. At full time freeze
-  the miss outside the mouth of the rim with everyone grounded. Compare Red v Blue
-  seed 155 at 6854 and seed 230 at 11414.
+  the ring. A low catch comes round the lip, below the net and into the first grip.
+  Use the rebounder's steps at take-off to choose the same path on a seek. The
+  shooter plants before rising for his own miss. Compare Red v Blue seed 145 at
+  4148, seed 578 at 3934, seed 1452 at 7780 and seed 4399 at 1069.
+  A foul still goes to the line. At a quarter break carry the ball off the near lip
+  and land from the actual release. If the final horn coincides with the miss, freeze
+  on the lip. If it comes during the bounce, keep the ball on its arc. Everyone lands.
+  Compare seed 155 at 6854, seed 230 at 11414 and seed 4032 at 12062.
 - **Score.** Follow the finishing wrist down to the bent ring. Start a reverse from
   the turned grip. On a through-the-legs finish, shift weight from the far hand as
   the other comes overhead. Paint the grip before a less urgent running pose, even

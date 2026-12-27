@@ -25,6 +25,42 @@ function draw(r: Runner<HoopsSnapshot>, stage = new Stage(r.cur), alpha = 1, dt 
 }
 
 describe('the last grip at the rim', () => {
+  it.each([[578, 3934, 5], [1452, 7780, 4]])('goes round the lip before turning in to a low catch at %i/%i', (seed, rim, shooter) => {
+    const r = new Runner(factory, seed);
+    r.seek(rim - 1);
+    const stage = draw(r);
+    const hoop = hoopOf(r.cur.players[shooter]!.side);
+    const ring = courtToWorld(hoop.x, hoop.y, HOOPS.court.rimHeight);
+    let outside = false;
+    let under = false;
+    while (r.tick < rim + 7) {
+      r.step();
+      for (let i = 1; i <= 20; i++) {
+        const x = stage.ball.x;
+        const y = stage.ball.ground - stage.ball.height;
+        draw(r, stage, i / 20, TICK_S / 20);
+        if (stage.ctx.time <= rim) continue;
+        const gap = Math.abs(stage.ball.x - ring.x);
+        const drop = stage.ball.ground - stage.ball.height - ring.y;
+        if (stage.ball.by >= 0) {
+          expect(under).toBe(true);
+          expect(stage.ball.by).toBe(stage.ctx.boarder);
+          expect(Math.hypot(x - stage.ball.x, y - ring.y - drop)).toBeLessThan(3);
+          return;
+        }
+        if (drop >= 0 && drop < RIM_RX) {
+          expect(gap).toBeGreaterThan(RIM_RX);
+          outside = true;
+        }
+        if (gap <= RIM_RX && drop >= RIM_RX) {
+          expect(outside).toBe(true);
+          under = true;
+        }
+      }
+    }
+    throw Error('The rebounder never gathered the ball');
+  });
+
   it.each([
     [1, 94], [1, 435], [1, 2290], [1, 4889], [3, 3244],
     [4, 1068], [6, 7530], [7, 552], [8, 1459],
@@ -138,6 +174,29 @@ describe('the last grip at the rim', () => {
     expect(missedDunk({ ...r.cur, phase: 'interval' }, stage.moments)).toBeUndefined();
   });
 
+  it.each([[4032, 12060], [4532, 12055], [2260, 10843]])('keeps the bounce when time runs out after the miss at %i/%i', (seed, miss) => {
+    const r = new Runner(factory, seed);
+    r.seek(miss - 1);
+    const stage = draw(r);
+    r.step();
+    draw(r, stage, 1, TICK_S);
+    const end = hoopOf(stage.moments.rimMiss!.side);
+    const ring = courtToWorld(end.x, end.y, HOOPS.court.rimHeight);
+    while (!r.finished && r.tick < miss + 7) {
+      r.step();
+      for (const part of [1 / 3, 2 / 3, 1]) {
+        const x = stage.ball.x, y = stage.ball.ground - stage.ball.height;
+        draw(r, stage, part, TICK_S / 3);
+        expect(Math.hypot(stage.ball.x - x, stage.ball.ground - stage.ball.height - y)).toBeLessThan(6);
+      }
+    }
+    expect(r.cur.phase).toBe('over');
+    expect(stage.ball.by).toBe(-1);
+    expect(stage.ball).toEqual(draw(r).ball);
+    if (stage.ball.ground - stage.ball.height >= ring.y) expect(Math.abs(stage.ball.x - ring.x)).toBeGreaterThan(RIM_RX);
+    expect(stage.bodies.every(b => b.up === 0)).toBe(true);
+  });
+
   it('leaves both sides on their feet when the last miss ends the game', () => {
     const r = new Runner(factory, 230);
     r.seek(11413);
@@ -187,6 +246,10 @@ describe('the last grip at the rim', () => {
     [10, 2004, 8], [117, 6395, 3], [255, 5249, 9], [483, 9689, 9],
     // A crossing boarder, and hands arriving directly underneath the basket.
     [626, 857, 8], [781, 8637, 9], [1267, 9104, 8], [1452, 7780, 4], [578, 3934, 5],
+    // Wide, late and low reaches on either side of the net.
+    [1189, 11129, 9], [1396, 3374, 1], [2023, 8910, 9], [2823, 10687, 3],
+    // The original finisher lands, then goes back up for his own miss.
+    [4399, 1069, 0],
     // The horn at either end on the miss, or one or two ticks later.
     [155, 6854, 9], [215, 8496, 3], [38, 5662, 4], [29, 5189, 9], [317, 8592, 8],
     // A late reach would otherwise pull it across the net and back at the break.
@@ -207,6 +270,7 @@ describe('the last grip at the rim', () => {
         const b = live.bodies[shooter]!;
         const prior = { x: b.x, ground: b.ground, up: b.up };
         const bx = live.ball.x, by = live.ball.ground - live.ball.height;
+        const loose = live.ball.by === -1;
         draw(r, live, alpha, TICK_S / 3);
         const age = live.ctx.time - rim;
         expect(b.motion.lift * LIFT_PX).toBeCloseTo(b.up);
@@ -216,9 +280,12 @@ describe('the last grip at the rim', () => {
         expect(live.show).toBeNull();
         expect(live.bodies.some(q => ['floored', 'swagger', 'celebrate'].includes(q.picture.anim))).toBe(false);
         expect(live.bodies.filter(q => holding(q.picture)).length + Number(live.ball.loose)).toBe(1);
-        if (age < 6) {
-          expect(live.ball.by).toBe(-1);
+        // Include the handover at 45% of a 14-tick flight, between ticks 6 and 7.
+        if (age <= 6 || (loose && live.ball.by !== -1)) {
           expect(Math.hypot(live.ball.x - bx, live.ball.ground - live.ball.height - by)).toBeLessThan(6);
+        }
+        if (age <= 6) {
+          expect(live.ball.by).toBe(-1);
           const dy = live.ball.ground - live.ball.height - ring.y;
           // While dropping past the hoop, the miss must be outside the ring.
           if (dy >= 0 && dy < 6) expect(Math.abs(live.ball.x - ring.x)).toBeGreaterThan(RIM_RX);
@@ -244,7 +311,15 @@ describe('the last grip at the rim', () => {
             expect(replay.ground).toBeCloseTo(b.ground);
             expect(replay.up).toBeCloseTo(b.up);
           }
-          expect(b.up).toBeLessThanOrEqual(height);
+          if (b.picture.anim === 'rebound' && live.ctx.boarder === shooter) {
+            if (age === 3) {
+              expect(b.up).toBe(0);
+              planted = true;
+            } else {
+              expect(planted).toBe(true);
+              expect(b.up).toBeGreaterThan(height);
+            }
+          } else expect(b.up).toBeLessThanOrEqual(height);
           height = b.up;
           const q = hooperPose(b.hooper.look, b.picture);
           expect(q.mouth).not.toBe('smile');
