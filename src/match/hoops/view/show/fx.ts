@@ -7,6 +7,7 @@
 // It is also the scene's camera director: `lean` (how far in) and `shake` (where it is
 // knocked to). Anything else that wants a zoom or a knock should ask here.
 import Phaser from 'phaser';
+import { headlineBox } from '../layout';
 import { calmDevice } from '../moment';
 import { SHOW, type Show } from './choreo';
 import { STYLES } from './styles';
@@ -53,7 +54,7 @@ const FX = {
   /** Sparks at the ring. */
   sparks: [26, 38, 54],
   tail: 16,
-  word: 1.35,
+  word: 1.1,
   /** Camera flashes a second in the stands while he hangs. */
   flashes: 45,
 } as const;
@@ -103,6 +104,10 @@ export class ShowFx {
     this.calm = calmDevice();
   }
 
+  get captioning(): boolean {
+    return this.word !== null;
+  }
+
   /** Knock the camera: `size` world px, dying away over `s` seconds. */
   jolt(size: number, s: number = FX.shakeFor): void {
     if (this.calm) return;
@@ -141,7 +146,7 @@ export class ShowFx {
       if (!this.calm && (show.part === 'air' || show.part === 'catch')) this.tail.push({ x: sight.ball.x, y: sight.ball.y, age: 0 });
       if (show.part === 'air' && show.a < 0.12 && this.lastS < -1e3) this.puff(man.x, man.ground, 7);
       const s = show.part === 'after' ? show.s : show.part === 'air' ? show.s : -1;
-      if (this.lastS < 0 && this.lastS > -1e3 && s >= 0 && s < 0.2) {
+      if (show.part === 'after' && this.lastS < 0 && this.lastS > -1e3 && s >= 0 && s < 0.2) {
         struck = true;
         this.strike(rim, big, sight.colour);
         this.say(call(show), sight, textPx);
@@ -270,7 +275,7 @@ export class ShowFx {
     }
     for (const b of this.bits) over.fillStyle(b.colour, Math.min(1, 2 * (1 - b.age / b.life))).fillRect(Math.round(b.x * 2) / 2, Math.round(b.y * 2) / 2, b.size, b.size);
     // The hit: a star of light behind the sparks, and one pale blink of the whole picture.
-    if (this.hit < 0.26) {
+    if (!this.calm && this.hit < 0.26) {
       const u = this.hit / 0.26;
       for (let k = 0; k < 10; k++) {
         const a = (k / 10) * Math.PI * 2 + 0.2;
@@ -279,7 +284,7 @@ export class ShowFx {
         over.fillStyle(k % 2 ? GOLD : WHITE, 0.95 * (1 - u));
         over.fillTriangle(rim.x + Math.cos(a - wide) * r0, rim.y + Math.sin(a - wide) * r0, rim.x + Math.cos(a + wide) * r0, rim.y + Math.sin(a + wide) * r0, rim.x + Math.cos(a) * r1, rim.y + Math.sin(a) * r1);
       }
-      if (!this.calm && this.hit < 0.07) over.fillStyle(WHITE, 0.28).fillRect(w.x - 20, w.y - 20, w.w + 40, w.h + 40);
+      if (this.hit < 0.07) over.fillStyle(WHITE, 0.28).fillRect(w.x - 20, w.y - 20, w.w + 40, w.h + 40);
     }
   }
 
@@ -297,34 +302,26 @@ export class ShowFx {
     const who = this.scene.add
       .text(0, 0, name, { resolution: px.density, fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: '20px', color: '#ffffff', stroke: '#1a1020', strokeThickness: 5 })
       .setOrigin(0.5)
-      .setAngle(-5)
       .setDepth(1e6 + 1);
-    // As big as it can be and still fit, but no bigger than it needs to be.
-    const fit = Math.min(1 / px.artPx, (sight.window.w * 0.88) / text.width);
-    this.word = { text, back, who, age: 0, fit };
-    this.drawWord(sight, 0);
+    this.word = { text, back, who, age: 0, fit: 1 / px.artPx };
   }
 
-  private drawWord({ window: w }: ShowSight, dt: number): void {
+  private drawWord({ window, rim, ball }: ShowSight, dt: number): void {
     const o = this.word;
     if (!o) return;
     o.age += dt;
     if (o.age >= FX.word) return this.dropWord();
-    const t = o.age;
-    const pop = this.calm ? 1 : t < 0.1 ? 0.4 + (t / 0.1) * 0.95 : 1 + 0.35 * Math.exp(-(t - 0.1) * 14) * Math.cos((t - 0.1) * 30);
-    const alpha = clamp01((FX.word - t) / 0.25);
-    // The window's size on this frame, not the one it was made on: the camera is still moving.
-    const size = Math.min(o.fit, (w.w * 0.9) / o.text.width) * pop;
-    const x = w.x + w.w / 2;
-    const y = w.y + w.h * 0.16;
-    o.text.setPosition(x, y).setScale(size).setAlpha(alpha);
-    o.back.setPosition(x + 1.5, y + 2).setScale(size).setAlpha(alpha);
-    const small = Math.min(o.fit, (w.w * 0.9) / o.text.width);
-    // Whose it was can be longer than the word is.
-    o.who.setPosition(x + 2, y + 42 * small).setScale(Math.min(small, (w.w * 0.9) / o.who.width)).setAlpha(t < 0.12 ? 0 : alpha);
+    // Let the hand clear the rim before printing anything over the court.
+    const t = o.age - 0.09;
+    const pop = this.calm ? 1 : 0.8 + 0.2 * clamp01(t / 0.09);
+    const alpha = t < 0 ? 0 : clamp01((FX.word - o.age) / 0.2);
+    const box = headlineBox(window, rim, ball, o.back, o.who, o.fit);
+    o.text.setPosition(box.x, box.top).setScale(box.size * pop).setAlpha(alpha);
+    o.back.setPosition(box.x + 1, box.top + 1).setScale(box.size * pop).setAlpha(alpha);
+    o.who.setPosition(box.x, box.bottom).setScale(box.small).setAlpha(alpha);
   }
 
-  private dropWord(): void {
+  dropWord(): void {
     this.word?.text.destroy();
     this.word?.back.destroy();
     this.word?.who.destroy();

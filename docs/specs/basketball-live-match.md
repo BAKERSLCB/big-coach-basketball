@@ -1197,8 +1197,9 @@ identifies that defender. Open shots and free throws have no invented challenge.
   start on the same foot even if the shooter started unguarded. On a lob the approach
   comes from the pass and the gather starts at the catch.
 - The defender faces the release through the landing. On a block, his open hand meets
-  the ball 120 ms after release. The deflection starts at the fingers even on a high lob
-  near the top of the screen. **BLOCK!** appears over the player a tick later. The live
+  the ball 120 ms after release, or on the last live tick when the horn comes sooner.
+  The deflection starts at the fingers even on a high lob
+  near the top of the screen. **BLOCK!** appears a tick later if time allows. The live
   rebound decides possession. A failed challenge can end in a clean dunk.
 - When perspective puts a real block just beyond the open fingers, carry the
   jump up or across by at most 24 world px per axis. Keep both arm segments and
@@ -1241,7 +1242,8 @@ for the overlap on a block. Follow the first rebound or pass after each shot.
 Player labels must clear both the live ball and the hoop. Set the text resolution when
 creating the label so the drawn size on a high-density canvas matches its measured bounds.
 This also applies to the dunk headline and player name. Wait for the displayed
-rebound tick, including when the next snapshot has arrived early. If the rebound
-caption overlaps the preceding block or miss, the rebound takes its place then.
-Wider broadcast timing stays
-with [#214](https://github.com/ch-leon/big-coach-basketball/issues/214).
+rebound tick, including when the next snapshot has arrived early. The pickup replaces the
+preceding call at that point. The player, points, sound, match lab feed and commentary
+follow the [picture clock](basketball-art.md#the-picture-clock), including at a period end.
+Compare Red v Blue 9 at 157–169, 53 at 8849–8910 and 1972 at 11447–11508. The event
+record, score and game clock remain the simulation’s own.

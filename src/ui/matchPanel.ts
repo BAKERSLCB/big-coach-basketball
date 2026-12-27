@@ -152,7 +152,8 @@ function ensureStyles(): void {
 .nrl-btn.nrl-mp-btn[aria-pressed="true"], .nrl-btn.nrl-mp-btn[data-waiting] { background: var(--nrl-accent); color: var(--nrl-on-accent); }
 .nrl-btn.nrl-mp-play { flex: 1 0 45%; }
 .nrl-mp .hl-row { display: flex; gap: 5px; }
-.nrl-mp .hl-row .nrl-mp-btn { min-width: 0; padding: 2px; font-size: 0.75rem; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.nrl-mp .hl-row .nrl-mp-btn { flex: 1 1 0; padding: 2px; font-size: 0.75rem; letter-spacing: 0; text-transform: none; white-space: normal; }
+.nrl-mp .hl-row [data-watch='highlights'] { flex-grow: 1.4; }
 .nrl-mp-five { display: flex; flex-direction: column; gap: 3px; }
 .nrl-mp-man { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto 46px; align-items: center; gap: 6px; font-size: 0.8125rem; }
 .nrl-mp-man bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -61,6 +61,69 @@ try {
   assert.equal(bounds.tick, 2118);
   assert.ok(bounds.left >= 0 && bounds.right <= bounds.width, JSON.stringify(bounds));
   console.log('Steal call fits', bounds);
+
+  // Replay a real block and check the lab's public calls against the picture
+  // clock, including a small landscape counter and the next pickup.
+  await page.goto(`http://${HOST}:${port}/?broadcast#hooplab?seed=9&home=red&away=blue`);
+  await page.waitForFunction(() => window.__hooplab?.game.scene.getScene('HoopLab')?.sys.isActive());
+  const observed = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const { game, ctrl } = window.__hooplab;
+    const scene = game.scene.getScene('HoopLab');
+    const r = ctrl.runner;
+    game.loop.sleep();
+    let t = performance.now();
+    const frame = () => game.step(t += 1000 / 60, 1000 / 60);
+    frame();
+    document.querySelector('[data-watch=highlights]').click();
+    const events = [];
+    for (let n = 0; n < 780 && r.tick < 173; n++) {
+      frame();
+      const time = scene.stage.ctx.time;
+      const feed = document.querySelector('.hl-new')?.textContent;
+      const words = document.querySelector('.ht-strip')?.textContent;
+      const label = scene.popups.filter(p => p.text.visible).map(p => p.text.text).join();
+      if (time > 154) events.push({ time, feed, words, label });
+    }
+    const buttons = [...document.querySelectorAll('.hl-panel [data-watch]')].map(b => {
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      const text = range.getBoundingClientRect();
+      const rect = b.getBoundingClientRect();
+      return { name: b.textContent, fits: text.left >= rect.left - 0.5 && text.right <= rect.right + 0.5 && text.height <= rect.height };
+    });
+    return { events, buttons };
+  });
+  assert.equal(observed.buttons.length, 3);
+  assert.ok(observed.buttons.every(b => b.fits), JSON.stringify(observed.buttons));
+  const first = (key, words) => observed.events.find(e => words.test(e[key]))?.time;
+  for (const time of [first('feed', /blocks/i), first('label', /BLOCK!/)]) {
+    assert.ok(time >= 160.4 && time < 161.4, JSON.stringify(observed.events));
+  }
+  assert.ok(first('label', /REBOUND/) >= 169);
+  console.log('Block precedes the call and the counter fits', observed.buttons);
+  // At 4× a 1.4 second label could outlast the entire break. The last
+  // touch must still be called, then cleared for the next period.
+  await page.goto('about:blank');
+  await page.goto(`http://${HOST}:${port}/#hooplab?seed=1972&home=red&away=blue&tick=11429`);
+  await page.waitForFunction(() => window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick === 11429);
+  const overtime = await page.evaluate(() => {
+    const { game, ctrl } = window.__hooplab;
+    const scene = game.scene.getScene('HoopLab');
+    game.loop.sleep();
+    ctrl.runner.setSpeed(4);
+    ctrl.play();
+    let clock = performance.now();
+    const calls = [];
+    for (let n = 0; n < 150 && ctrl.runner.tick < 11515; n++) {
+      if (!ctrl.runner.playing) ctrl.play();
+      game.step(clock += 1000 / 60, 1000 / 60);
+      if (scene.popups.some(p => p.text.visible && p.text.text.includes('BLOCK!'))) calls.push(scene.stage.ctx.time);
+    }
+    return { first: calls[0], last: calls.at(-1), tick: ctrl.runner.tick };
+  });
+  assert.ok(overtime.tick >= 11515 && overtime.first >= 11447 && overtime.first < 11449 && overtime.last < 11508, JSON.stringify(overtime));
+  console.log('Horn call ends before overtime', overtime);
 } finally {
   await browser?.close();
   process.kill(-server.pid, 'SIGTERM');

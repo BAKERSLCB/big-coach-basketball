@@ -19,9 +19,9 @@ import { hoopAt, type Dir } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { cameraTarget, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
-import { dunkLine, popupFor, popupTick, reboundReplaces } from './popups';
+import { dunkLine, livePopup, popupTick, takesCaption } from './popups';
 import { PlayMarks } from './playMarks';
-import { ANIM, isDunk, netFrame, readMoments, rimBend, rimShake } from './anim';
+import { blockContact, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
 import type { Show } from './show/choreo';
 import { bigShot, calmDevice, playback, slowMotion, type Playback } from './moment';
@@ -379,14 +379,19 @@ export class HoopsScene extends Phaser.Scene {
   private onSimEvents(events: readonly HoopsEvent[]): void {
     const cur = this.ctrl.runner.cur;
     for (const e of events) {
-      // A shot blocked as it goes up is only the block.
-      if (e.kind === 'shot' && events.some((x) => x.kind === 'block' && x.tick === e.tick && x.to === e.player)) continue;
-      const p = popupFor(e, cur.players, e.kind === 'shot' ? isDunk(cur) : isDunkMake(e, cur));
+      if (e.kind === 'quarter-start') {
+        for (const old of this.popups) old.replaceAt = Math.min(old.replaceAt, e.tick);
+        this.fx.dropWord();
+        continue;
+      }
+      const p = livePopup(e, cur.players, isDunkMake(e, cur));
       if (!p) continue;
-      // He can block or miss and get the rebound himself. Keep the current
-      // call until the next one becomes visible, including while paused.
-      const showAt = popupTick(e, ANIM.blockHit / TICK_S);
-      for (const old of this.popups) if (old.player === p.player) old.replaceAt = Math.min(old.replaceAt, showAt);
+      // Keep the old call through the catch, even if the runner already
+      // has the rebound in its next snapshot. No queue after a cut.
+      const showAt = popupTick(e, blockContact(cur, e.tick) / TICK_S);
+      const next = { kind: e.kind, showAt };
+      if (this.popups.some(old => old.replaceAt > showAt && !takesCaption(old, next))) continue;
+      for (const old of this.popups) old.replaceAt = Math.min(old.replaceAt, showAt);
       // Phaser Canvas reads the texture resolution set at construction.
       // Setting it afterwards makes the visible label larger than its bounds.
       const text = this.add
@@ -402,7 +407,7 @@ export class HoopsScene extends Phaser.Scene {
     const r = this.ctrl.runner;
     // A big moment is played slowly; skimming through a match, it isn't.
     r.update(delta * (r.playing && r.speed <= 1 ? this.how.pace : 1));
-    const alpha = !r.playing && r.alpha === 0 ? 1 : r.alpha;
+    const alpha = r.finished || (!r.playing && r.alpha === 0) ? 1 : r.alpha;
     const prev = r.prev;
     const cur = r.cur;
     const l = this.layout;
@@ -443,6 +448,11 @@ export class HoopsScene extends Phaser.Scene {
     this.revealBall();
     this.drawShow(cur, jumped, r.playing || cur.finished ? Math.min(delta, 50) / 1000 : 0);
     this.drawPopups(delta, prev, cur, alpha);
+  }
+
+  /** Leave the court free for the play or the one call already on it. */
+  get captionBusy(): boolean {
+    return this.fx.captioning || this.stage.ctx.snap.ball.kind === 'shot' || this.popups.some(p => p.text.visible);
   }
 
   private placeCamera(dt: number): void {
@@ -500,10 +510,11 @@ export class HoopsScene extends Phaser.Scene {
       sight.man.x = b.x;
       sight.man.ground = b.ground;
       sight.man.up = b.up;
-      sight.ball.x = stage.ball.x;
-      sight.ball.y = stage.ball.ground - stage.ball.height;
       sight.colour = KIT_BASE[side].jersey;
     }
+    const spot = this.ball.visible ? this.ball : this.gripCentre;
+    sight.ball.x = spot.x;
+    sight.ball.y = spot.y;
     const struck = fx.update(sight, dt, (s) => {
       const { makeTick } = stage.moments;
       const { num, name } = cur.players[s.who]!;
@@ -511,7 +522,9 @@ export class HoopsScene extends Phaser.Scene {
       return [callFor(s.style, s.oop, makeTick), dunkLine(num, name, fouled)];
     }, this.layout);
     // The word has the screen to itself.
-    if (struck) for (const p of this.popups) p.age = POPUP_MS;
+    if (struck) for (const p of this.popups) {
+      if (p.kind !== 'injury' && p.kind !== 'foul-out') p.age = POPUP_MS;
+    }
     if (struck && show && slowMotion.on && this.ctrl.runner.speed <= 1) this.ctrl.runner.freeze(LEAN.stop[STYLES[show.style].big - 1]!);
   }
 
@@ -698,17 +711,7 @@ export class HoopsScene extends Phaser.Scene {
       const ball = this.ball.visible ? this.ball : this.gripCentre;
       const pos = popupClearOf(this.window, this.ringBox, x, y, p.text.displayWidth, h, ball);
       p.text.setPosition(snapPx(l, pos.x), snapPx(l, pos.y + h / 2)).setAlpha(Math.max(0, 1 - Math.max(0, p.age - POPUP_MS * 0.7) / (POPUP_MS * 0.3)));
-      // A rebounder can be directly under the blocker. Hand off the label
-      // only once the pickup happens and only if both calls occupy that space.
-      if (p.kind === 'rebound') {
-        for (let i = 0; i < keep - 1; i++) {
-          const old = this.popups[i]!;
-          if (old.text.visible && reboundReplaces(old.kind, old.text, p.text)) {
-            old.text.setVisible(false);
-            old.age = POPUP_MS;
-          }
-        }
-      }
+      if (this.fx.captioning) this.fx.dropWord();
     }
     this.popups.length = keep;
   }

@@ -16,7 +16,7 @@ import { attackDir, hoopAt, hoopOf } from '../court';
 import { HOOPS } from '../knobs';
 import { hooperMen, type LookFor } from './art/hooper/cast';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, beaten, canPickOff, contester, cycleRate, isDunk, easeLift, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
+import { ANIM, beaten, blockContact, canPickOff, contester, cycleRate, isDunk, easeLift, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
 import { hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
 import { CENTRE, FLOOR, hooperPose, WIDTH } from './art/hooper/poses';
 import { swatTarget } from './art/hooper/swat';
@@ -681,9 +681,10 @@ export class Stage {
     const b = this.bodies[m.blockPlayer]!;
     const p = b.picture;
     if (p.anim !== 'contest') return;
-    const since = (time - m.blockTick) * TICK_S - ANIM.blockHit;
+    const contact = blockContact(snap, m.blockTick);
+    const since = (time - m.blockTick) * TICK_S - contact;
     // Carry the body through contact, with longer to come back down.
-    const weight = smooth(1 - Math.abs(since) / (since < 0 ? ANIM.blockHit : 0.18));
+    const weight = smooth(1 - Math.abs(since) / (since < 0 ? contact : 0.18));
     if (!weight) return;
     const at = this.ball.by === m.blockOn ? this.ball : this.blockedFrom();
     // Four drawing texels to a world pixel. Depth and stature change how high
@@ -788,7 +789,7 @@ export class Stage {
         if (blocked) {
           // Start at the fingertips. Accelerate over one tick, then travel
           // towards the landing or an earlier catch on the same clock.
-          const hit = ANIM.blockHit / TICK_S;
+          const hit = blockContact(now, flight.t0) / TICK_S;
           const free = Math.max(0, time - flight.t0 - hit);
           const travel = free < 1 ? free * free / 2 : free - 0.5;
           const w = (1 - clamp01(travel / (flight.ticks - hit - 0.5))) ** 2;

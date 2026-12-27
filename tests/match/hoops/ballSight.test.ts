@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y } from '../../../src/match/hoops/view/art/hooper/body';
 import { carriedCentre, throughPlayer } from '../../../src/match/hoops/view/ballSight';
-import { popupTick, reboundReplaces } from '../../../src/match/hoops/view/popups';
+import { popupTick, takesCaption } from '../../../src/match/hoops/view/popups';
 import { popupClearOf } from '../../../src/match/hoops/view/layout';
 
 const source = new Uint8ClampedArray(4 * FRAME_W * FRAME_H).fill(255);
@@ -59,14 +59,16 @@ describe('a call over the basket', () => {
   });
 });
 
-it('hands the call to the rebounder only when the preceding block or miss overlaps', () => {
-  const board = { x: 120, y: 72, displayWidth: 95, displayHeight: 15 };
-  const old = { x: 147, y: 68, displayWidth: 120, displayHeight: 18 };
-  expect(reboundReplaces('block', old, board)).toBe(true);
-  expect(reboundReplaces('miss', old, board)).toBe(true);
-  expect(reboundReplaces('foul', old, board)).toBe(false);
-  expect(reboundReplaces('block', { ...old, y: 56 }, board)).toBe(false);
-  expect(reboundReplaces('miss', { ...old, x: 228 }, board)).toBe(false);
+it('hands the caption over at the pickup even when two labels could fit', () => {
+  const board = { kind: 'rebound', showAt: 8861 } as const;
+  expect(takesCaption({ kind: 'block', showAt: 8852.4 }, board)).toBe(true);
+  expect(takesCaption({ kind: 'miss', showAt: 8853 }, board)).toBe(true);
+  expect(takesCaption({ kind: 'foul', showAt: 8861 }, board)).toBe(false);
+  expect(takesCaption(board, { kind: 'make', showAt: 8910 })).toBe(true);
+  expect(takesCaption({ kind: 'steal', showAt: 8798 }, { kind: 'block', showAt: 8852.4 })).toBe(true);
+  expect(takesCaption({ kind: 'injury', showAt: 8859 }, { kind: 'substitution', showAt: 8859 })).toBe(false);
+  expect(takesCaption({ kind: 'substitution', showAt: 8859 }, { kind: 'foul-out', showAt: 8859 })).toBe(true);
+  expect(takesCaption({ kind: 'turnover', showAt: 2107 }, { kind: 'steal', showAt: 2107 })).toBe(true);
 });
 
 it('waits for visible contact and the actual pickup before replacing a block with a rebound', () => {

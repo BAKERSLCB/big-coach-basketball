@@ -518,9 +518,17 @@ function boxOut(i: number, ctx: AnimContext): AnimPick['seal'] {
   return elapsed < ANIM.sealHold ? 'brace' : 'turn';
 }
 
+/** Seconds from a block event to the visible swat. Leave the last live tick
+ * for the touch if the quarter would end before the usual reach. */
+export function blockContact(s: HoopsSnapshot, release: number): number {
+  if (!s.clock.running && s.clock.game > 0) return ANIM.blockHit;
+  const remaining = Math.round(s.clock.game / TICK_S) + s.tick - release;
+  return Math.min(ANIM.blockHit, Math.max(0, remaining - 1) * TICK_S);
+}
+
 // Time the jump against the release, including after a seek. Recognition and
 // compression do not depend on whether the shot will be blocked or go in.
-function challenge(out: AnimPick, c: ShotChallenge, time: number, lob: boolean): AnimPick {
+function challenge(out: AnimPick, c: ShotChallenge, time: number, lob: boolean, contact: number = ANIM.blockHit): AnimPick {
   out.challenge = c.kind;
   const age = since(time, c.release);
   const launch = lob ? 0.18 : 0.08;
@@ -533,14 +541,14 @@ function challenge(out: AnimPick, c: ShotChallenge, time: number, lob: boolean):
 
   // A vertical contest keeps both arms up. A closeout brakes sooner, with less
   // lift at arm's length. Preserve the same contact beat on every actual block.
-  const peak = c.blocked ? ANIM.blockHit : c.kind === 'close' ? 0.09 : 0.14;
+  const peak = c.blocked ? contact : c.kind === 'close' ? 0.09 : 0.14;
   const height = c.kind === 'close' ? ANIM.contest : ANIM.layup;
   const reach = c.blocked ? (lob ? SHOW.lob : ANIM.block) : height * (c.pressure === 'tight' ? 1 : 0.72);
   const land = lob ? 0.47 : c.kind === 'close' ? 0.38 : 0.43;
   const lift = age < peak
     ? startHeight + (reach - startHeight) * Math.sin(Math.PI * 0.5 * age / peak)
     : reach * Math.cos(Math.PI * 0.5 * clamp01((age - peak) / (land - peak)));
-  const frame = age < 0.05 ? 2 : age < peak + 0.09 ? 3 : age < land ? 4 : 5;
+  const frame = age < Math.min(0.05, peak) ? 2 : age < peak + 0.09 ? 3 : age < land ? 4 : 5;
   return set(out, 'contest', frame, age >= land ? 0 : lift, false);
 }
 
@@ -608,8 +616,9 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     if (beaten(s, m, i, t)) {
       // Compare ticks directly. Converting a fractional tick back to
       // seconds can round 120 ms down and leave the ball in his grip.
-      const hit = t >= m.blockTick + ANIM.blockHit / TICK_S;
-      const down = Math.cos((Math.PI / 2) * clamp01((sb - ANIM.blockHit) / (ANIM.blockDown - ANIM.blockHit)));
+      const contact = blockContact(s, m.blockTick);
+      const hit = t >= m.blockTick + contact / TICK_S;
+      const down = Math.cos((Math.PI / 2) * clamp01((sb - contact) / (ANIM.blockDown - contact)));
       out.ball = !hit;
       if (m.blockOop) {
         out.toRim = SHOW.lobOver * down;
@@ -619,13 +628,13 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       // man out of dunk range with the ball still behind his head.
       const rim = s.takeoff ? gathersAtRim(s.takeoff, s.takeoff.speed) : m.blockRim;
       const start = rim ? ANIM.layup * 0.5 : ANIM.jumpShot;
-      const lift = Math.min((m.blockRim ? ANIM.layup : ANIM.jumpShot) * down, start + ANIM.riseRate * sb);
-      if (sb < TICK_S && rim && dunks(s, i, false)) return set(out, 'dunk', sb < TICK_S / 2 ? 3 : 4, lift, true);
+      const lift = Math.min((m.blockRim ? ANIM.layup : ANIM.jumpShot) * down, start + ANIM.riseRate * (sb + ANIM.blockHit - contact));
+      if (!hit && sb < TICK_S && rim && dunks(s, i, false)) return set(out, 'dunk', sb < TICK_S / 2 ? 3 : 4, lift, true);
       const finish = m.blockRim ? 'layup' : 'jumpShot';
       return set(out, finish, hit ? (sb < 0.3 ? 5 : 6) : RELEASED[finish]! - 1, lift, true);
     }
     if (i === m.blockPlayer && s.challenge?.blocked && s.challenge.defender === i && sb < 0.55) {
-      return challenge(out, s.challenge, t, m.blockOop);
+      return challenge(out, s.challenge, t, m.blockOop, blockContact(s, m.blockTick));
     }
     if (i === m.blockPlayer && sb < 0.55) return set(out, 'contest', sb < 0.05 ? 2 : sb < 0.38 ? 3 : sb < 0.48 ? 4 : 5, (m.blockOop ? ANIM.blockLob : ANIM.block) * arc(sb, 0.55), false);
   }

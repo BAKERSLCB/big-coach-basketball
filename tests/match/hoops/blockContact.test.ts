@@ -251,3 +251,33 @@ describe('blocked shot contact', () => {
     expect(directions.size).toBe(1);
   });
 });
+
+describe('a denial with no time left for a normal jump', () => {
+  it.each([[1972, 11447, 0], [2047, 6410, 1]] as const)('shows the contact before the break, seed %i', (seed, tick, hit) => {
+    const sim = new HoopsSim(home, away, seed);
+    while (sim.tick < tick - 10) sim.step();
+    let prev = sim.snapshot();
+    const live = new Stage(prev);
+    const history = [...prev.events];
+    while (prev.tick <= tick + hit) {
+      sim.step();
+      const s = sim.snapshot();
+      history.push(...s.events);
+      readMoments(history, s.tick, live.moments, s.men);
+      live.update(prev, s, 1, TICK_S, false, history);
+      if (s.tick === tick + hit) {
+        const landed = new Stage(s);
+        readMoments(history, s.tick, landed.moments, s.men);
+        landed.update(s, s, 1, 0, true, history);
+        for (const stage of [live, landed]) {
+          expect(stage.moments.blockTick).toBe(tick);
+          expect(stage.ball.by).toBe(-1);
+          expect(stage.bodies[stage.moments.blockPlayer]!.picture).toMatchObject({ anim: 'contest', frame: 3 });
+          expect(fingerGap(stage)).toBeLessThan(3.5);
+        }
+      }
+      prev = s;
+    }
+    expect(prev.phase).toBe('interval');
+  });
+});

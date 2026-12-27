@@ -8,7 +8,7 @@
 // It only reads the match. An event kind it doesn't know makes no sound.
 import { TICK_S } from '../../core/engine';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, type Moments } from '../view/anim';
+import { ANIM, blockContact, type Moments } from '../view/anim';
 import { dunking, type HoopsAnim } from '../view/art/hooper/picture';
 import type { Stage } from '../view/stage';
 
@@ -143,11 +143,20 @@ export function cuesBetween(was: Heard, now: Heard, history: readonly HoopsEvent
   };
 
   let first = history.length;
-  while (first > 0 && history[first - 1]!.tick > was.time) first--;
+  // A block is heard where the hand meets the shot. Its release may
+  // already be in the previous frame, including on a last-tick denial.
+  while (first > 0 && history[first - 1]!.tick > was.time - ANIM.blockHit / TICK_S) first--;
   let stolen = false;
   for (let k = first; k < history.length; k++) {
     const e = history[k]!;
     if (e.tick > now.time) break;
+    if (e.kind === 'block') {
+      const s = e.tick <= was.time ? was.snap : now.snap;
+      const hit = e.tick + blockContact(s, e.tick) / TICK_S;
+      if (was.time < hit && hit <= now.time) add('slap');
+      continue;
+    }
+    if (e.tick <= was.time) continue;
     if (e.kind === 'steal') stolen = true;
     eventCues(e, was, now, history, add);
   }

@@ -3,9 +3,8 @@
 import { TICK_S } from '../../core/engine';
 import { hoopOf, otherSide, type Side } from '../court';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, crowdMood, type Moments } from './anim';
+import { ANIM, blockContact, crowdMood, type Moments } from './anim';
 import { MOMENT } from './moment';
-import { popupTick } from './popups';
 import { isDunkMake } from './show/styles';
 
 export interface Reaction {
@@ -73,7 +72,9 @@ export function reactionAt(s: HoopsSnapshot, time: number, history: readonly Hoo
       case 'block': {
         // A real swat earns a look, never possession. Do not read the chaser
         // of the loose ball. Only the rebound event tells us who kept it.
-        const reveal = popupTick(e, ANIM.blockHit / TICK_S);
+        // The bench needs a tick to react even when a last-tick label
+        // has to share the instant of contact with the ball.
+        const reveal = e.tick + blockContact(s, e.tick) / TICK_S + 1;
         if (horn !== undefined || time < reveal) return null;
         const shot = history[i - 1];
         const x = shot?.kind === 'shot' && shot.tick === e.tick && shot.at ? shot.at.x : hoopOf(otherSide(side)).x;

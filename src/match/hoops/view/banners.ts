@@ -147,6 +147,12 @@ export function readBanners(d: BannerDesk, s: HoopsSnapshot, seen = true): Banne
   return s.finished ? null : d.up;
 }
 
+/** The desk keeps counting in the background. Give a decision or the
+ * visible call priority, and never carry a headline across a break. */
+export function bannerOnAir(b: Banner | null, s: HoopsSnapshot, through: number, busy: boolean): Banner | null {
+  return !busy && !s.finished && s.phase !== 'interval' && s.phase !== 'timeout' && b && b.tick <= through ? b : null;
+}
+
 const STYLE_ID = 'hoops-banner-styles';
 
 /** The strip itself, in the bottom left corner of the court window: the scoreboard is over it and the pop-ups keep to the players. */
@@ -157,6 +163,7 @@ export class BannerStrip {
   private readonly desk = newDesk();
   private up: Banner | null = null;
   private shown: Banner | null = null;
+  private retired: Banner | null = null;
 
   constructor() {
     ensureStyles();
@@ -183,9 +190,13 @@ export class BannerStrip {
   }
 
   /** Every frame. Back at the tip nothing has been read yet, so nothing is up. */
-  sync(snap: HoopsSnapshot): void {
-    const b = snap.tick === this.desk.tick ? this.up : null;
-    if (b?.tick === this.shown?.tick && b?.title === this.shown?.title) return;
+  sync(snap: HoopsSnapshot, through: number, busy: boolean): void {
+    // A new banner can wait for a dunk. An interrupted one never pops back up.
+    if (this.shown && busy) this.retired = this.shown;
+    if (snap.phase === 'interval' || snap.phase === 'timeout') this.retired = this.up;
+    const next = snap.tick === this.desk.tick && this.up !== this.retired ? this.up : null;
+    const b = bannerOnAir(next, snap, through, busy);
+    if (b === this.shown) return;
     this.shown = b;
     this.root.hidden = !b;
     if (!b) return;

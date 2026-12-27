@@ -19,6 +19,7 @@ import { FullTimeCard } from '../view/summary';
 import { boardColours, labKits } from '../view/colours';
 import { colourBoards, Scoreboard } from '../view/scoreboard';
 import { dressSides } from '../view/art/look';
+import { publicThrough } from '../view/popups';
 import { aboveTicker, Ticker } from '../view/ticker';
 import { Commentary } from '../words/commentary';
 import { BannerStrip } from '../view/banners';
@@ -138,16 +139,21 @@ export function bootHoopLab(): void {
       });
       trackDensity(game);
       game.events.on(Phaser.Core.Events.POST_STEP, (_time: number, delta: number) => {
-        const r = panel?.sync();
+        const court = scene();
+        const stage = court?.['stage'];
+        if (!court || !stage) return;
+        const { snap, time } = stage.ctx;
+        const through = publicThrough(snap, time);
+        const r = panel?.sync(through);
         if (!r) return;
         // Heard from the scene's own stage, so a bounce sounds on the frame that shows it.
-        booth.frame(r, scene()?.['stage'], delta / 1000);
-        board?.sync(r.cur);
+        booth.frame(r, stage, delta / 1000);
+        board?.sync(snap);
         card?.sync(r.cur, r.history);
         // Back at the tip, where no tick is stepped: nothing has been said.
         if (r.tick === 0) words?.reset();
-        ticker?.sync(words?.calls ?? [], r.speed);
-        strip?.sync(r.cur);
+        ticker?.sync(words?.calls ?? [], r.speed, through, snap.ball);
+        strip?.sync(r.cur, through, court.captionBusy || !!watch.waiting);
         scout?.sync(r);
         watch.frame();
       });

@@ -2,6 +2,7 @@
 // window. What it says is words/commentary.ts's; which of it is up at the speed being played
 // is tickerModel, pure; the rest is the DOM. It sits under the full-time card and takes no taps.
 import { el, mount } from '../../../ui/dom';
+import type { HoopsBall } from '../snapshot';
 import type { Call } from '../words/commentary';
 import { TICKER_H, type HoopsLayout } from './layout';
 export { TICKER_H };
@@ -16,11 +17,13 @@ const SKIM_SPEED = 2;
 const BIG = 3;
 
 /** The line to show at `speed`, or null before anything has been said. */
-export function tickerModel(calls: readonly Call[], speed: number): TickerModel | null {
+export function tickerModel(calls: readonly Call[], speed: number, through = Infinity, ball?: HoopsBall): TickerModel | null {
   const least = speed >= SKIM_SPEED ? 2 : 0;
   for (let i = calls.length - 1; i >= 0; i--) {
     const c = calls[i]!;
-    if (c.weight >= least) return { text: c.text, big: c.weight >= BIG };
+    // The sim decides who will touch it at release. The picture is still on the pass.
+    if (ball?.kind === 'pass' && c.of === ball.t0 && (c.key === 'pass:touched' || c.key === 'inbound:touched')) continue;
+    if (c.tick <= through && c.weight >= least) return { text: c.text, big: c.weight >= BIG };
   }
   return null;
 }
@@ -50,8 +53,8 @@ export class Ticker {
     s.fontSize = `${l.orientation === 'portrait' ? l.hintPx : l.panelPx}px`;
   }
 
-  sync(calls: readonly Call[], speed: number): void {
-    const m = tickerModel(calls, speed);
+  sync(calls: readonly Call[], speed: number, through = Infinity, ball?: HoopsBall): void {
+    const m = tickerModel(calls, speed, through, ball);
     const text = m?.text ?? '';
     if (text === this.last) return;
     this.last = text;
