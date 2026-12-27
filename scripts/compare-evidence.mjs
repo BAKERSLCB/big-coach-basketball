@@ -105,6 +105,11 @@ const look={
   "drama/curl-back":"A moving rebounder gathers a low bounce on the other side of the hoop.",
   "drama/two-ticks-left":"Full time arrives two ticks after the miss. The ball stays on the outgoing arc.",
   "drama/six-ticks-left":"The reverse comes off the ring. The horn sounds as it falls to the side.",
+  "drama/horn-wins":"Full time cuts the chase short. Keep an eye on the loose ball as the defender turns.",
+  "drama/same-tick":"The clock hits zero just as a rebound would first be possible. Nobody takes possession.",
+  "drama/reverse-right":"The shooter lands after a reverse and reaches back across the lane for the ball.",
+  "drama/reverse-whistle":"The shooter goes back for his miss. The rebound later comes with a foul and an inbound.",
+  "drama/reverse-left":"The ball swings back to the shooter after a reverse at the other end.",
   "drama/final-grip":"Red wins 41–40 after a loose-ball recovery. Four teammates can celebrate while the player with the ball keeps it low.",
 
   "power/keep-it-open":"The loose ball is live until 6037. Follow the fingers through the entire approach.",
