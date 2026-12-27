@@ -51,6 +51,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       clock: makeClocks(),
       swap: null,
       plan: { home: { offence: home.offence, defence: home.defence }, away: { offence: away.offence, defence: away.defence } },
+      matchUps: { home: home.matchUps ?? null, away: away.matchUps ?? null },
       rotation: { home: home.rotation, away: away.rotation },
       play: null,
       asked: { home: null, away: null },
@@ -163,6 +164,8 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       pos: m.sheet.pos,
       num: m.sheet.num,
       name: m.sheet.name,
+      rosterKey: `${this.state.teams[m.side].id}/${m.place}`,
+      heightCm: m.sheet.heightCm,
       fouls: m.fouls,
       trouble: inTrouble(m.fouls, quarter, quarters),
       out: fouledOut(m),
@@ -219,6 +222,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       teamFouls: { ...st.teamFouls },
       penalty: { home: inPenalty(st, 'home'), away: inPenalty(st, 'away') },
       teams: { home: st.teams.home.name, away: st.teams.away.name },
+      matchUps: structuredClone(st.matchUps),
       calls: structuredClone(st.calls),
     };
   }
