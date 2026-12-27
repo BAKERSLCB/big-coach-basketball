@@ -101,11 +101,16 @@ export class ClubMatchScene extends HoopsScene {
     this.sides = hoopsSides(home, away, live.difficultyEdge, live.injuryRate);
     const factory = clubFactory(this.sides, this.plans, this.calls);
     const runner = (this.runner = new Runner<HoopsSnapshot>(factory, live.seed));
-    this.watch = new Watch(() => this.cameras.main.fadeIn(CUT_MS), () => this.report(true));
+    this.watch = new Watch(() => {
+      this.cameras.main.fadeIn(CUT_MS);
+      // Skipped ticks bypass the normal checkpoint. A cut can land at
+      // a break with no next tick to save before the tab disappears.
+      this.saveProgress();
+    }, () => this.report(true));
     this.watching = new ClubWatch(this.watch, { runner, record: () => recordMatch(factory, live.seed), side: live.planSide }, live.watch ?? getState().settings.watch ?? WATCH_FIRST, (mode) => {
       keepWatch(mode);
       this.saveProgress();
-    });
+    }, live);
     // The page closed on the match since he chose: the career never got it.
     if (live.watch) keepWatch(live.watch);
     if (live.hinted) markCallHinted();

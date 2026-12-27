@@ -669,6 +669,10 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
   and watch Ashley make the three at 2832. With Blue receiving first, try the same call at
   8732 on seed 19 for Molford’s make at 9117, or at 7971 on seed 18 for the miss and
   Fenmore’s rebound at 8417. Seed 53 shows 14–18 at the break at 5826.
+- **Return to a club match** after Save and exit or a closed tab. If you made a call
+  or changed the plan, Highlights plays the rest of that passage from the saved tick.
+  A break you answered stays answered. A later break still waits for you, even if
+  the previous change came just before it. At the tip the scout card still comes first.
 - In the lab you coach the home side. A Flag code and the address carry its calls, so they open on the same match.
 - **In the club** the Coach's Office sets what both coaches get each half (`OFFICE_CALLS`): 2 calls and 1 timeout without one, then 4, 6 and 8 calls
   and 2 timeouts at levels 1 to 3. The rival's coach always calls for himself. Yours never does, so a match skipped or never watched has only the calls you made.
