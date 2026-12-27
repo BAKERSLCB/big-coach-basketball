@@ -1119,6 +1119,11 @@ lead shoe opens into the direction of travel and the other closes the gap. Glide
 spread both arms. Drive guards sit lower and alternate a high and low hand with direction.
 Tired guards carry their hands lower and sink into each step. They can rest when stopped.
 
+The guard's heading carries the plant into the turn, even with the driver closer than
+half a metre. Near vertical, he leads with the shoulder towards the attacking end.
+Compare Red 42 in seed 1 at ticks 945–949 and Blue 48 in seed 6 at 3912–3916,
+both live and stepping from a direct seek.
+
 Only a revealed blow-by lets the assigned defender lose his balance. The picture reads
 the same marking assignment as the drive, including a switch. One player throws his
 hands higher, another catches his weight on a wider base. He plants, turns and leans into

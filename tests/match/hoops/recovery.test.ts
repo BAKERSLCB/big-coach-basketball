@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TICK_S } from '../../../src/match/core/engine';
 import { labSides } from '../../../src/match/hoops/sheets';
 import { HoopsSim } from '../../../src/match/hoops/sim';
 import { Stage } from '../../../src/match/hoops/view/stage';
@@ -6,6 +7,54 @@ import { pictureKey } from '../../../src/match/hoops/view/art/hooper/frames';
 import { hooperPose } from '../../../src/match/hoops/view/art/hooper/poses';
 
 describe('caught on the wrong foot', () => {
+  it.each([
+    [1, 945, 42, 'back', true, 949],
+    [6, 3912, 48, 'side', false, 3916],
+  ] as const)('keeps the same plant and turn on a direct seek in seed %i', (seed, start, number, view, left, turn) => {
+    const { home, away } = labSides('red', 'blue');
+    const sim = new HoopsSim(home, away, seed);
+    while (sim.tick < start - 20) sim.step();
+    let prev = sim.snapshot();
+    const live = new Stage(prev);
+    let stepped: Stage | undefined;
+    while (prev.tick < turn + 2) {
+      sim.step();
+      const cur = sim.snapshot();
+      live.update(prev, cur, 1, TICK_S, false);
+      if (cur.tick >= start) {
+        stepped ??= new Stage(cur);
+        const i = cur.recovery!.defender;
+        const body = live.bodies[i]!;
+        expect(cur.players[i]!.num).toBe(number);
+        expect(body.picture.left).toBe(cur.tick < turn ? left : !left);
+        if (cur.tick < turn) expect(body.picture.view).toBe(view);
+        for (const replay of [stepped, new Stage(cur)]) {
+          replay.update(prev, cur, 1, 0, true);
+          const picture = replay.bodies[i]!.picture;
+          expect([picture.view, picture.left], 'tick ' + cur.tick).toEqual([body.picture.view, body.picture.left]);
+        }
+      }
+      prev = cur;
+    }
+  });
+
+  it('keeps one shoulder forward as a pursuit crosses the screen vertical', () => {
+    const { home, away } = labSides('red', 'blue');
+    const sim = new HoopsSim(home, away, 2);
+    while (sim.tick < 342) sim.step();
+    let prev = sim.snapshot();
+    const stage = new Stage(prev);
+    while (sim.tick < 351) {
+      sim.step();
+      const cur = sim.snapshot();
+      stage.update(prev, cur, 1, TICK_S, false);
+      const { picture } = stage.bodies[cur.recovery!.defender]!;
+      expect(picture.left).toBe(false);
+      expect(picture.view).toBe(cur.tick < 345 ? 'side' : 'back');
+      prev = cur;
+    }
+  });
+
   it('plants alternating shoes and continues the pursuit through paused ticks', () => {
     const { home, away } = labSides('red', 'blue');
     const sim = new HoopsSim(home, away, 10);

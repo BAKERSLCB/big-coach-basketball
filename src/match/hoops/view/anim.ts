@@ -668,7 +668,9 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     if (step >= 0 && step < 3) {
       out.recovery = step;
       out.moving = r.speed > ANIM.slideFrom;
-      return set(out, 'defend', step, 0, step < 2 ? false : null);
+      // His feet still carry him the wrong way as the driver crosses.
+      // Follow his heading through the plant, even when shoulder to shoulder.
+      return set(out, 'defend', step, 0, null);
     }
     if (step >= 3 && step < 6 && r.speed > ANIM.runSpeed) {
       out.recovery = step;

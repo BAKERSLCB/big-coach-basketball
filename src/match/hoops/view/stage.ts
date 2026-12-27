@@ -307,13 +307,16 @@ export class Stage {
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
       headingToScreen(vec.x, vec.y, vec);
-      if (pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
-        // Resolve the whole catch, including a rebounder's landing, from
-        // the incoming line. Previous movement can flip the hands on seek.
+      if (pick.recovery !== undefined || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
+        // For catches and recoveries resolve even near-vertical directions
+        // from this play. A seek must not inherit an unrelated earlier turn.
         b.facing.view = 'front';
         b.facing.left = vec.x < 0;
       }
       faceToward(vec.x, vec.y, b.facing);
+      // Near vertical his heading can cross the centre twice in a single
+      // stride. Keep the same guard shoulder towards the attacking end.
+      if (pick.recovery !== undefined && Math.abs(vec.x) < 0.4 * Math.abs(vec.y)) b.facing.left = now.dir < 0;
     }
     b.airborne = airborne;
     const f = b.picture;
