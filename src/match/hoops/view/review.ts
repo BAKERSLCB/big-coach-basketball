@@ -26,6 +26,7 @@ const ROWS: readonly { name: string; anim: HoopsAnim; moving: boolean; form?: Ho
   ...(['standard', 'low', 'hang'] as const).map(handle => ({
     name: 'dribble · ' + handle, anim: 'dribble' as const, moving: true, motion: { handle },
   })),
+  { name: 'receive', anim: 'receive', moving: false },
   { name: 'hold', anim: 'hold', moving: false },
   { name: 'pass', anim: 'pass', moving: false },
   { name: 'jump shot · standard', form: 'standard', anim: 'jumpShot', moving: false },
@@ -35,12 +36,22 @@ const ROWS: readonly { name: string; anim: HoopsAnim; moving: boolean; form?: Ho
   { name: 'dunk', anim: 'dunk', moving: false },
   { name: 'rebound · standard', anim: 'rebound', moving: false, motion: {} },
   { name: 'rebound · power', anim: 'rebound', moving: false, motion: { action: 'power' } },
+  { name: 'screen, stepping', anim: 'brace', moving: true },
+  { name: 'screen, set', anim: 'brace', moving: false },
+  { name: 'roll', anim: 'roll', moving: true },
+  { name: 'shield the ball', anim: 'protect', moving: false },
+  { name: 'fight over', anim: 'trail', moving: true },
+  { name: 'go under', anim: 'drop', moving: true },
+  { name: 'switch', anim: 'switch', moving: true },
+  { name: 'hedge', anim: 'hedge', moving: true },
   { name: 'defend', anim: 'defend', moving: false },
   { name: 'defend, sliding', anim: 'defend', moving: true },
   { name: 'contest · standard', anim: 'contest', moving: false, motion: {} },
   { name: 'contest · spring', anim: 'contest', moving: false, motion: { action: 'spring' } },
   { name: 'steal', anim: 'steal', moving: false },
   { name: 'celebrate · standard', anim: 'celebrate', moving: false, motion: {} },
+  { name: 'celebrate · chest tap', anim: 'celebrate', moving: false, motion: { action: 'power' } },
+  { name: 'celebrate · skip', anim: 'celebrate', moving: false, motion: { action: 'spring' } },
   { name: 'celebrate · spark', anim: 'celebrate', moving: false, motion: { action: 'spark' } },
   ...(['dunkOne', 'dunkTwo', 'dunkMill', 'dunkLegs', 'dunkBack', 'dunkHang', 'lob', 'cower', 'floored', 'swagger'] as const).map((anim) => ({ name: anim, anim, moving: false })),
 ];
@@ -140,7 +151,7 @@ function controls(): void {
   };
   choose('Player', cast.map(({ label, hooper }, i) => {
     const { motion, shotForm } = hooper.look;
-    const styles = [motion?.stride, motion?.handle, shotForm, motion?.action];
+    const styles = [motion?.stride, motion?.handle, shotForm, motion?.action, motion?.dunk];
     return [String(i), label + ' · ' + styles.join(' / ')];
   }), String(player), (v) => (player = Number(v)));
   choose('Zoom', [1, 2, 3, 4].map((z) => [String(z), `${z}x`]), String(zoom), (v) => (zoom = Number(v)));
