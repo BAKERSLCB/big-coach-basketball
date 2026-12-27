@@ -69,6 +69,9 @@ A career from the rugby league game does not open here.
 
 - **A 3x3 before the season.** Week 2 has the Concrete Classic: eight clubs, three quick games and a short report. It is a run for
   the men who don't get one ([#109](https://github.com/ch-leon/big-coach-basketball/issues/109)).
+- **Week 2 keeps your place.** If you open Events straight after the first match, the coach waits
+  for your decision before guiding you back to Build
+  ([#101](https://github.com/ch-leon/big-coach-basketball/issues/101)).
 - **Recruit by need.** Recruit says the two things your side is shortest of against the clubs in your league:
   shooting, size, ball handling, defence at the rim or depth, each with its number and its place. Every free
   agent shows what he adds there, whose minutes he takes, any promise signing him would break, and
