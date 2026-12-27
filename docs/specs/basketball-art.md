@@ -358,13 +358,23 @@ minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.tes
 
 - **What is picked.** Full time and the last basket from open play always, and the points
   that forced an overtime, the basket or free throw that won one, and the last play of one nobody scored in; then, when the last minute (after an overtime, the last
-  overtime's) starts with the sides within six points, its baskets, free throws, steals
-  and late misses that mattered; then the best basket of each quarter and overtime; then the best of
+  overtime's) starts with the sides within six points, its baskets, free throws, steals, blocks
+  and late misses that mattered. Give each period a chance to show its best play, then add the best of
   the rest until the reel is full (97 seconds). A basket is worth more for capping a run
   of eight or more, taking the lead, drawing level, coming off a steal, finishing
-  a lob (nearly always enough to put it in: 345 of 351 over the 200 matches below), a dunk, an and one, a three, a fast break or beating the buzzer, and a little more each quarter.
-- **A clip** starts with the possession, 5.5 seconds before the basket at most, or just
-  before the steal, and ends 1.6 seconds after. Two that nearly touch play as one.
+  a lob, a dunk, an and one, a three, a fast break or beating the buzzer, and a little more each quarter.
+- **A normal scoring clip** starts at most 5.5 seconds before the basket, within the
+  possession, and ends 1.6 seconds after. Two clips within two seconds play as one.
+- **Defensive plays · 28 December 2026 · [#259](https://github.com/ch-leon/big-coach-basketball/issues/259).**
+  Include steals without a basket and blocks recovered by either side. Start up to
+  2.1 seconds before a block and favour the defence regaining possession or denying
+  a lob or fast break. Give the recovery 0.75 seconds to read where possible. If
+  a shot goes up in that time, follow it through the result, including a shooting
+  foul. Bound the search to 5.5 seconds and stop at the horn. A steal normally
+  gets 1.2 seconds of setup. When the pass is known, get back at least 0.35 seconds
+  before release within that same 5.5-second limit. A score on the same trip within
+  nine seconds includes the steal, or the block behind a fast break, in its lead-in.
+  Budget the joined clip once. Mandatory calls, the finish and overtime have priority.
 - **Same match.** Every tick is still played, in order, by the same sim; between clips it
   is run ahead unseen. So the score, fouls and legs are right at each cut, and the result
   is the full match's.
@@ -374,9 +384,14 @@ minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.tes
   points right, but neither says anything from them. A close finish is still called after
   the cut if it is still close. Result only shows neither. Tests:
   `tests/match/hoops/reel.test.ts`.
-- **Length.** Red against Blue, seeds 1 to 200, at ×1: median 94 s, 10th percentile 91 s,
+- **Earlier scoring edit.** Red against Blue, seeds 1 to 200, at ×1: median 94 s, 10th percentile 91 s,
   90th 97 s, about 13 clips; the full match's median is 594 s. The twelve of them that went to
   overtime are no longer: 91 to 97 s.
+- **Selection check for #259.** Red v Blue seeds 1–100. A block with ten ticks before
+  it and twelve after appeared in 85 of the 91 games with a block, up from 15 in
+  c42a7f1. Median selected game time was 95.95 seconds, maximum 97. Slow motion
+  and time spent coaching are separate. To compare, play seed 9 in Highlights
+  and watch the attempt before the block at 157, rebound at 169 and score at 262.
 - **Changing over.** Highlights and Full match carry on from where the match is, or from
   the tip once it is over. The choice holds for the next match, which then opens straight
   into it, past the scout report; but a link or Flag to a moment opens in full. Play at full
