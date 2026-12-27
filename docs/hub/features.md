@@ -67,6 +67,10 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Boxing out.** Watch a defender get between the basket and a nearby opponent,
+  sit low with feet wide and turn for the miss. Power players brace deeper and
+  spring players open up higher ([#220](https://github.com/ch-leon/big-coach-basketball/issues/220)).
+
 - **Watch the defender’s feet.** One guard spreads his arms and glides across the lane.
   Another sits low with one hand high. Beat them off the dribble and watch the first
   wrong step, the plant and the dash back. Tired legs take longer to turn

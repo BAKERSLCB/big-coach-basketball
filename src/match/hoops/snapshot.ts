@@ -182,6 +182,8 @@ export interface HoopsPlayerView {
   at: Vec;
   heading: Vec;
   job: Job;
+  /** The switched matchup and current m/s, for drawing the box-out even on a seek. */
+  boxOut?: { mark: number; speed: number };
   /** Personal fouls. */
   fouls: number;
   /** Which of the twenty he is. A substitution changes this, the name, the number and the position; the place stays. */

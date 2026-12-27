@@ -216,6 +216,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
         at: { ...p.body.pos },
         heading: { ...p.body.heading },
         job: p.job,
+        ...(p.job === 'box-out' && { boxOut: { mark: markOf(st, p).id, speed: len(p.body.vel) } }),
         fouls: p.man.fouls,
         man: p.man.id,
       })),

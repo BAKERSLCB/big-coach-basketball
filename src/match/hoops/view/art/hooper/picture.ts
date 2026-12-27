@@ -47,6 +47,8 @@ export interface HooperPicture {
   handle?: 'off' | 'cross' | 'reverse' | 'shield' | 'push' | 'scoop' | 'centre' | undefined;
   /** A live defender guarding the ball. Box-outs keep their own stance. */
   slide?: Slide | undefined;
+  /** A defender holding inside position, then turning for the miss. */
+  seal?: 'set' | 'brace' | 'turn' | undefined;
 }
 
 /**

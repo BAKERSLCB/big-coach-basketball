@@ -10,7 +10,7 @@ import { TICK_S } from '../../core/engine';
 import { attackDir, depthFrom, hoopOf, zoneOf, type Dir, type Side } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsBall, HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { FRAMES, GATHERED, RELEASED, screenAction, type ScreenAnim, type HoopsAnim, type View } from './art/hooper/picture';
+import { FRAMES, GATHERED, RELEASED, screenAction, type HooperPicture, type ScreenAnim, type HoopsAnim, type View } from './art/hooper/picture';
 import type { Mood } from './art/crowd';
 import { NET, type NetFrame } from './art/hoop';
 import { afterwards, flopped, inFlight, ringBend, SHOW, type Show } from './show/choreo';
@@ -52,6 +52,12 @@ export const ANIM = {
   reboundM: 2.2,
   reboundBy: 0.25,
   reboundTake: 0.45,
+  /** At most this far from the man behind, within a 60° cone facing the basket. */
+  sealM: 1.25,
+  sealCos: 0.5,
+  /** Seconds to sit back on a shot and to hold after the miss before opening to the ball. */
+  sealSet: 0.25,
+  sealHold: 0.15,
   /** The passer draws the ball in for this long (or this share of a short pass) before it leaves his hands, then follows through. */
   passWind: 0.1,
   passWindShare: 0.25,
@@ -244,6 +250,7 @@ export interface AnimPick {
   /** He is the one to watch: where his show has got to. Null for everyone else. */
   show: Show | null;
   blink: boolean;
+  seal?: HooperPicture['seal'];
 }
 
 export const newPick = (): AnimPick => ({ anim: 'idle', frame: 0, lift: 0, faceHoop: null, moving: false, ball: false, toRim: 0, slam: 0, yaw: 0, roll: 0, view: null, show: null, blink: false });
@@ -398,6 +405,7 @@ export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimP
   out.moving = false;
   out.toRim = out.slam = out.yaw = out.roll = 0;
   out.view = null;
+  out.seal = undefined;
   out.show = null;
   out.blink = Math.floor(ctx.time * TICK_S * 7 + i * 11.3) % 29 === 0;
   const b = ctx.snap.ball;
@@ -453,6 +461,33 @@ function atScreen(i: number, ctx: AnimContext): ScreenAnim | null {
   if (i === sc.onBall && sc.choice === 'under') return 'drop';
   if (i === sc.onBig && sc.choice === 'hedge' && s.players[i]!.job === 'help') return 'hedge';
   return null;
+}
+
+/** Only seal the assigned crasher, on the basket side. A block has no carom off the rim. */
+function boxOut(i: number, ctx: AnimContext): AnimPick['seal'] {
+  const { snap: s, time, moments } = ctx;
+  const p = s.players[i]!;
+  const b = s.ball;
+  if (!p.boxOut || p.side === s.offence || s.exhibition || p.boxOut.speed > ANIM.slideTo) return;
+  if (b.kind === 'shot' && s.phase === 'shot') {
+    if (b.fouled || isDunk(s) || b.points === 1) return;
+  } else if (b.kind === 'loose' && s.phase === 'rebound') {
+    if (b.chaser === i || moments.blockTick === b.t0 || time - b.t0 >= b.ticks * ANIM.reboundTake) return;
+  } else return;
+  const mark = s.players[p.boxOut.mark];
+  if (!mark || mark.side !== s.offence || (mark.job !== 'crash' && mark.job !== 'chase')) return;
+  const dx = p.at.x - mark.at.x;
+  const dy = p.at.y - mark.at.y;
+  const gap = Math.hypot(dx, dy);
+  if (!gap || gap > ANIM.sealM) return;
+  const hoop = b.kind === 'shot' ? b.to : b.from;
+  const hx = hoop.x - p.at.x;
+  const hy = hoop.y - p.at.y;
+  const range = Math.hypot(hx, hy);
+  if (!range || range > HOOPS.zones.short || hx * dx + hy * dy < ANIM.sealCos * gap * range) return;
+  const elapsed = since(time, b.t0);
+  if (b.kind === 'shot') return elapsed < ANIM.sealSet ? 'set' : 'brace';
+  return elapsed < ANIM.sealHold ? 'brace' : 'turn';
 }
 
 function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPick {
@@ -658,6 +693,15 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     return set(out, 'dribble', cycleFrame('dribble', motion.cycle), 0, out.moving ? null : true);
   }
 
+  if (p.job === 'box-out') {
+    out.seal = boxOut(i, ctx);
+    if (out.seal) {
+      // Time the short shuffle from the match clock so a seek sees the same feet.
+      out.moving = p.boxOut!.speed > ANIM.slideFrom;
+      return set(out, 'defend', out.moving ? cycleFrame('defend', t * TICK_S + i * 0.29) : 0, 0, false);
+    }
+  }
+
   const live = !s.exhibition && (s.phase === 'half-court' || s.phase === 'shot' || s.phase === 'bring-up' || s.phase === 'fast-break');
   const guarding = (live && p.side !== s.offence && !freeThrow(s)) || p.job === 'box-out';
   // Wrong-footed, plant, then open up into pursuit. End immediately on a pass,
@@ -726,6 +770,17 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     const target = s.players[pick.anim === 'brace' ? screened : i === sc.onBall ? sc.user : sc.by]!;
     out.x = target.at.x - p.at.x;
     out.y = target.at.y - p.at.y;
+    return true;
+  }
+  if (pick.seal && p.boxOut) {
+    if (pick.seal === 'turn') {
+      out.x = s.ballAt.x - p.at.x;
+      out.y = s.ballAt.y - p.at.y;
+      if (Math.hypot(out.x, out.y) > 0.5) return true;
+    }
+    const mark = s.players[p.boxOut.mark]!;
+    out.x = p.at.x - mark.at.x;
+    out.y = p.at.y - mark.at.y;
     return true;
   }
   if (pick.faceHoop === true) {

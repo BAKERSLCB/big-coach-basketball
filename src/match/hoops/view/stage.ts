@@ -306,6 +306,12 @@ export class Stage {
     // In the air he is turned the way he took off.
     const airborne = (!!pick.show && pick.show.s < SHOW.land) || beaten(now, ctx.moments, i, ctx.time);
     if (!(airborne && b.airborne && !jumped) && lookAt(now, i, pick, vec)) {
+      // A short seal can start in a facing dead band. Anchor it to the same
+      // end on a seek as in play, independent of which way he arrived.
+      if (pick.seal) {
+        b.facing.view = 'front';
+        b.facing.left = now.dir < 0;
+      }
       headingToScreen(vec.x, vec.y, vec);
       if (pick.recovery !== undefined || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
         // For catches and recoveries resolve even near-vertical directions
@@ -338,6 +344,7 @@ export class Stage {
     const dribble = this.dribbles[i]!;
     if (jumped && !step) dribble.reset();
     f.handle = f.anim === 'dribble' ? dribble.pick(now, i, f) : dribble.collect(man, f, ctx.time, lastX);
+    f.seal = pick.seal;
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away];
     b.x = this.pt.x;

@@ -584,6 +584,36 @@ function shuffle(a: ChibiLook, view: View, frame: number, slide: Slide): Pose {
   });
 }
 
+/** Back into the space between the crasher and the hoop, elbows out and hands open.
+ * The counter-shift keeps both shoes on their marks as the hips sit back. */
+function seal(a: ChibiLook, view: View, phase: NonNullable<HooperPicture['seal']>, frame: number, moving: boolean): Pose {
+  const side = view === 'side';
+  const brace = phase === 'brace';
+  const turn = phase === 'turn';
+  const power = a.motion?.action === 'power';
+  const spring = a.motion?.action === 'spring';
+  const shift = brace ? -6 : -2;
+  const step = moving ? Math.sin(frame * 2 * Math.PI / FRAMES.defend) : 0;
+  const near = Math.max(0, step);
+  const far = Math.max(0, -step);
+  const width = power ? 37 : 34;
+  const reach = side ? 30 : 34;
+  return solve(a, view, {
+    shift, dip: brace ? (power ? 25 : 21) : turn ? (spring ? 10 : 14) : 16,
+    lean: brace ? (side ? 18 : 13) : 8, tilt: turn ? -8 : -2, head: turn ? -12 : -6,
+    near: [-width - shift + 6 * near, 5 * near, 0],
+    far: [width - shift - 6 * far, 5 * far, 0],
+    nearArm: {
+      to: turn ? [side ? -24 : -18, -12] : brace ? [-reach, 9] : [-25, 18],
+      hand: 'open', bend: [-1, 1], aim: turn ? -75 : -145, layer: view === 'back' ? 'over' : 'top',
+    },
+    farArm: {
+      to: turn ? [side ? 34 : 26, spring ? -30 : -22] : brace ? [reach, 3] : [25, 14],
+      hand: 'open', bend: [1, 1], aim: turn ? -65 : -45, layer: side ? 'behind' : 'over',
+    },
+  });
+}
+
 /** Low, wide and square, hands working; sliding, the feet reach and close without crossing. */
 function defend(a: ChibiLook, view: View, frame: number, moving: boolean): Pose {
   const u = (frame / FRAMES.defend) * 2 * Math.PI;
@@ -852,6 +882,7 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   if (screenAction(p.anim)) return screenPose(a, p.view, p.anim, f, p.moving);
   if (p.anim === 'run') return run(a, p.view, f);
   if (p.anim === 'trudge') return trudge(a, p.view, f);
+  if (p.anim === 'defend' && p.seal) return seal(a, p.view, p.seal, f, p.moving);
   if (p.anim === 'dribble') {
     const pose = dribble(a, p.view, f, p.moving, p.handle);
     if (p.entry === undefined || f >= 3) return pose;
