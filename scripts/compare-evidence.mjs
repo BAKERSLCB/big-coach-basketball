@@ -68,6 +68,15 @@ for(const f of all){
  unique.add(which(f));
 }
 const look={
+  'atmosphere/full-house':'Full Arena fixture. #19 gets a hand to it. Watch the nearest reserve, the rest of the bench after #13 secures it, then the far stand.',
+  'atmosphere/away-end':'Full Arena fixture. This time #24 blocks it and the visitors come away with the ball.',
+  'atmosphere/back-to-the-attack':'The attack retrieves the block. Look for a quick response to the touch, then the return to play.',
+  'atmosphere/shed':'Tin Shed at 26% occupancy. Follow the open seats as Red scores.',
+  'atmosphere/neutral':'Full Arena with neutral support. Compare the same basket with Rivals.',
+  'atmosphere/rivals':'Same full Arena with the rivalry flag and two sample coaching profiles. Watch the signs, colours and coach at the bench.',
+  'atmosphere/steal-and-score':'Watch the bench at the interception, the reset, then the score on the break.',
+  'atmosphere/late-away-three':'Blue #3 puts the visitors ahead in overtime. One final possession remains.',
+  'atmosphere/last-look':'Compare the last attempt with the actual whistle. The lab result sheet is dismissed in the final frame to show both benches.',
   'flair/drive-to-scoop':'Watch Blue #3 plant, cross past the reaching defender, then lift the ball from the hip. The shot misses.',
   'flair/cut-off':'The guard gets cut off and passes. Watch the fallback when the lane stays closed.',
   'flair/regular-score':'A normal catch and shot. The extra footwork needs a real drive first.',

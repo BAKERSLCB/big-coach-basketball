@@ -19,11 +19,23 @@ try{
   let lastSeed=-1;
   const log=[];
   for (const [title,seed,at,...targets] of cases){
-   if(lastSeed!==seed){
+   // Optional match-lab venue fixture. Identical attendance and context on both revisions.
+   const venue=typeof targets[0]==='object'?targets.shift():null;
+   const key=JSON.stringify([seed,venue]);
+   if(lastSeed!==key){
+    if(lastSeed!==-1)await p.goto('about:blank');
     await p.goto('http://127.0.0.1:'+port+'/?seed='+seed+'#hooplab?seed='+seed+'&home=red&away=blue&tick='+at);
     await p.waitForFunction(at=>window.__hooplab?.game.scene.getScene('HoopLab')?.lastTick===at,at);
+    if(venue)await p.evaluate(async venue=>{
+      const {ctrl,game}=window.__hooplab;
+      const scene=game.scene.getScene('HoopLab');
+      ctrl.pause();
+      game.scene.stop('HoopLab');
+      game.scene.start('HoopLab',{controller:ctrl,onLayout:scene.onLayout,venue});
+      await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+    },venue);
     await p.evaluate(async()=>{await document.fonts.ready;const {game}=window.__hooplab;game.loop.sleep();window.now=performance.now()});
-    lastSeed=seed;
+    lastSeed=key;
    }
    await p.evaluate(t=>{const {ctrl,game}=window.__hooplab;ctrl.pause();ctrl.runner.seek(t);game.step(now+=17,17);ctrl.play()},at);
    for(const target of targets){
@@ -46,6 +58,10 @@ try{
     assert.equal(data.tick,target);
     assert.equal(data.lost,0,title+' '+data.tick);
     log.push({title,seed,...data});
+    if(venue || cases.some(row=>typeof row[3]==='object')){
+      const close=p.getByRole('button',{name:/^close$/i}).first();
+      if(await close.isVisible())await close.click({timeout:1200});
+    }
     await p.screenshot({path:dir+'/'+width+'-'+title+'-'+seed+'-'+target+'.png',scale:'css'});
    }
    console.log(width,title,seed,at,targets.join('/'));

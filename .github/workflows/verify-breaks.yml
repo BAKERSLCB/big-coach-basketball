@@ -1,4 +1,4 @@
-name: Basketball match comparisons for attack-moves
+name: Basketball match comparisons for contact-weight
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -14,13 +14,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: cd04c5ec9db1a45e3d4d92854e621690c5f38a9d
-          path: flair-before
+          ref: 8062e0bfb0be64c45786ccc240bb2af1c6e36012
+          path: power-before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: db67d8f24d38f1b5538762d12e858e30878ad623
-          path: flair-after
+          ref: 2677e2e27f0764f37f74fa840feea344931e5c9c
+          path: power-after
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -30,16 +30,16 @@ jobs:
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: |
-          cp scripts/evidence.mjs "flair-before/scripts/"
-          (cd "flair-before" && npm ci --no-audit --no-fund)
-          cp scripts/evidence.mjs "flair-after/scripts/"
-          (cd "flair-after" && npm ci --no-audit --no-fund)
-          (cd "flair-before" && test "$(git rev-parse HEAD)" = "cd04c5ec9db1a45e3d4d92854e621690c5f38a9d" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/flair-before" node scripts/evidence.mjs "flair-before" "cd04c5ec9db1a45e3d4d92854e621690c5f38a9d" "../scripts/flair.json")
-          (cd "flair-after" && test "$(git rev-parse HEAD)" = "db67d8f24d38f1b5538762d12e858e30878ad623" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/flair-after" node scripts/evidence.mjs "flair-after" "db67d8f24d38f1b5538762d12e858e30878ad623" "../scripts/flair.json")
-          node scripts/compare-evidence.mjs flair
+          cp scripts/evidence.mjs "power-before/scripts/"
+          (cd "power-before" && npm ci --no-audit --no-fund)
+          cp scripts/evidence.mjs "power-after/scripts/"
+          (cd "power-after" && npm ci --no-audit --no-fund)
+          (cd "power-before" && test "$(git rev-parse HEAD)" = "8062e0bfb0be64c45786ccc240bb2af1c6e36012" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/power-before" node scripts/evidence.mjs "power-before" "8062e0bfb0be64c45786ccc240bb2af1c6e36012" "../scripts/power.json")
+          (cd "power-after" && test "$(git rev-parse HEAD)" = "2677e2e27f0764f37f74fa840feea344931e5c9c" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/power-after" node scripts/evidence.mjs "power-after" "2677e2e27f0764f37f74fa840feea344931e5c9c" "../scripts/power.json")
+          node scripts/compare-evidence.mjs power
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-attack-moves
+          name: basketball-contact-weight
           path: results
           retention-days: 90
           if-no-files-found: error
