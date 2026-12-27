@@ -56,7 +56,7 @@ const $=id=>document.getElementById(id);
 const which=f=>f.section+' · '+f.title+' · '+f.seed;
 const label=f=>(f.section+'   /   '+f.title).replaceAll('-',' ').replace(/\\b[a-z]/g,c=>c.toUpperCase());
 const unique=new Set(), groups=new Map();
-const sectionNames={initial:'Screens, catches and footwork',players:'Player individuality',defense:'Defence and contact',contest:'Shot contests only',sight:'Ball visibility only'};
+const sectionNames={flair:'Creative offence',power:'Contact and the loose ball',life:'Off the ball',atmosphere:'Crowd, bench and coaches',air:'Quieter captions',drama:'Big moments',initial:'Screens, catches and footwork',players:'Player individuality',defense:'Defence and contact',contest:'Shot contests only',sight:'Ball visibility only'};
 for(const f of all){
  if(!groups.has(f.section)){
    const group=document.createElement('optgroup');
@@ -68,6 +68,22 @@ for(const f of all){
  unique.add(which(f));
 }
 const look={
+  'flair/drive-to-scoop':'Watch Blue #3 plant, cross past the reaching defender, then lift the ball from the hip. The shot misses.',
+  'flair/cut-off':'The guard gets cut off and passes. Watch the fallback when the lane stays closed.',
+  'flair/regular-score':'A normal catch and shot. The extra footwork needs a real drive first.',
+  'flair/front-spin':'Look at the shoulder shielding the ball as #31 turns.',
+  'flair/front-cross':'Watch the defender’s reach, then the runner going up against help.',
+  'flair/split-and-float':'First the change of direction. Then a high one-handed release before help can arrive.',
+  'flair/plant-and-pull':'Check the lead shoe as #42 brakes and steps back into the pull-up.',
+  'flair/reserve-spin':'Follow #44 through the turn. A substitute keeps his own handle.',
+  'flair/denied-floater':'The regular shot contest takes over at release. Watch the defender get to the ball.',
+  'power/take-the-charge':'The defender plants, skids onto one hip, braces with a hand and gets back up.',
+  'power/left-dive':'Watch the lead hand close only when possession changes, then the recovery.',
+  'power/high-lob':'Look at the defender meeting the shooter’s body, below the ball.',
+  'power/straight-to-dunk':'Follow the same hand out of the pickup and into the gather.',
+  'power/two-hands':'The rebounder catches with two hands. The other player braces without the ball.',
+  'power/clean-steal':'A clean interception stays upright. Compare it with the dive.',
+  'power/live-block':'The shot stays in play. Watch the blocker and the real player who recovers it.',
   'sight/floor-steal':'Watch the lower edge of Blue #3’s jersey as he secures the loose ball and turns away.',
   'sight/pass-pick':'Follow the interception into the protected carry. The number should still be readable above the ball.',
   'sight/strip':'Follow the hand from the dribble to the changing grip. Only one player should carry the ball.',

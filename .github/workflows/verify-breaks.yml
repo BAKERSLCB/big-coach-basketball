@@ -1,4 +1,4 @@
-name: Basketball Highlights comparison
+name: Basketball match comparisons for creative-offence
 on:
   push:
     branches: [codex/camera-evidence-1227]
@@ -7,37 +7,39 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: c42a7f16d99436ab2de6f5c4f50175fb307ad8d2
-          path: before
+          ref: cd04c5ec9db1a45e3d4d92854e621690c5f38a9d
+          path: flair-before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ae51b89c6e98a303265144de3e835c0900bfaa25
-          path: after
+          ref: 19911f1a0d283be79d0eaf446b420bd3d05dc259
+          path: flair-after
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Play Highlights from the opening tip on both revisions
+      - name: Compare the same real plays at the same ticks
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: |
-          cp scripts/reel-capture.mjs before/scripts/
-          cp scripts/reel-capture.mjs after/scripts/
-          (cd before && test "$(git rev-parse HEAD)" = "c42a7f16d99436ab2de6f5c4f50175fb307ad8d2" && npm ci --no-audit --no-fund && OUTPUT_DIR="$GITHUB_WORKSPACE/results/before" node scripts/reel-capture.mjs before c42a7f16d99436ab2de6f5c4f50175fb307ad8d2)
-          (cd after && test "$(git rev-parse HEAD)" = "ae51b89c6e98a303265144de3e835c0900bfaa25" && npm ci --no-audit --no-fund && OUTPUT_DIR="$GITHUB_WORKSPACE/results/after" node scripts/reel-capture.mjs after ae51b89c6e98a303265144de3e835c0900bfaa25)
-          (cd results && node ../scripts/reel-page.mjs)
+          cp scripts/evidence.mjs "flair-before/scripts/"
+          (cd "flair-before" && npm ci --no-audit --no-fund)
+          cp scripts/evidence.mjs "flair-after/scripts/"
+          (cd "flair-after" && npm ci --no-audit --no-fund)
+          (cd "flair-before" && test "$(git rev-parse HEAD)" = "cd04c5ec9db1a45e3d4d92854e621690c5f38a9d" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/flair-before" node scripts/evidence.mjs "flair-before" "cd04c5ec9db1a45e3d4d92854e621690c5f38a9d" "../scripts/flair.json")
+          (cd "flair-after" && test "$(git rev-parse HEAD)" = "19911f1a0d283be79d0eaf446b420bd3d05dc259" && OUTPUT_DIR="$GITHUB_WORKSPACE/results/flair-after" node scripts/evidence.mjs "flair-after" "19911f1a0d283be79d0eaf446b420bd3d05dc259" "../scripts/flair.json")
+          node scripts/compare-evidence.mjs flair
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-highlights
+          name: basketball-creative-offence
           path: results
           retention-days: 90
           if-no-files-found: error
