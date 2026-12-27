@@ -313,7 +313,7 @@ export class Stage {
     f.blink = pick.blink;
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     // The lateral reach in a block has its own easing back to the floor point.
-    const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away && !f.swat];
+    const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away && f.anim !== 'contest'];
     f.swat = undefined;
     b.x = this.pt.x;
     b.ground = this.pt.y;
@@ -513,27 +513,27 @@ export class Stage {
       this.swatTick = m.blockTick;
     }
     p.left = this.swatLeft;
-    if (p.frame !== 3) return;
     const since = (time - m.blockTick) * TICK_S - ANIM.blockHit;
-    const weight = smooth(1 - Math.abs(since) / 0.065);
+    // Carry the body through contact, with longer to come back down.
+    const weight = smooth(1 - Math.abs(since) / (since < 0 ? ANIM.blockHit : 0.18));
     if (!weight) return;
     const at = this.ball.by === m.blockOn ? this.ball : this.blockedFrom();
     // Four drawing texels to a world pixel. Depth and stature change how high
     // the blocker needs to jump. The shot itself is never moved for him.
     const scale = HOOPER_SCALE / 2;
-    const arm = hooperPose(b.hooper.look, p).farArm;
+    const arm = hooperPose(b.hooper.look, p.frame === 3 ? p : { ...p, frame: 3 }).farArm;
     const x = CENTRE + (at.x - b.x) * (p.left ? -1 : 1) / scale;
     const y = FLOOR + (at.ground - at.height - b.ground + b.up) / scale;
     const target = swatTarget(arm, x, y, WIDTH);
     const up = b.ground + (target.y - FLOOR) * scale - (at.ground - at.height);
-    b.up = Math.max(0, b.up + weight * Math.max(-b.up / 2, Math.min(LIFT_PX, up - b.up)));
-    // Beyond arm's length, carry the jump sideways by at most half a body.
+    b.up += weight * Math.max(-b.up, Math.min(LIFT_PX, up - b.up));
+    // Beyond arm's length, carry the jump sideways by at most a body width.
     const across = (x - target.x) * scale;
     if (Math.abs(across) > 1) {
-      b.x += weight * Math.max(-9, Math.min(9, across)) * (p.left ? -1 : 1);
+      b.x += weight * Math.max(-18, Math.min(18, across)) * (p.left ? -1 : 1);
       b.away = true;
     }
-    p.swat = target.swat;
+    if (p.frame === 3) p.swat = target.swat;
   }
 
   private placeBall(prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean): void {

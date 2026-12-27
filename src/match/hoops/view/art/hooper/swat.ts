@@ -17,10 +17,14 @@ const length = (a: Arm): number => Math.hypot(a.wrist[0] - a.shoulder[0], a.wris
 export function swatTarget(arm: Arm, x: number, y: number, width: number): { swat: Swat; x: number; y: number } {
   const [sx, sy] = arm.shoulder;
   const full = length(arm) + PALM;
-  const bend = 8 * Math.round(Math.max(0, Math.min(48, full - Math.hypot(x - sx, y - sy))) / 8);
+  // On the near side of the rim, perspective can put the release level
+  // with his shoulder. Fold the elbow and reach across at that height.
+  const side = Math.min(x - sx, width - sx - 10);
+  const above = Math.max(0, sy - y);
+  const bend = Math.min(56, Math.max(0, 8 * Math.round((full - Math.hypot(side, above)) / 8)));
   const reach = full - bend;
   // Keep the wrist above the shoulder and fingertips inside the frame.
-  const turn = Math.asin(Math.max(-1, Math.min(1, (x - sx) / reach))) / RAD;
+  const turn = Math.atan2(x - sx, above) / RAD;
   const room = Math.asin(Math.min(1, (width - sx - 9) / reach)) / RAD;
   const angle = Math.max(-48, Math.min(72, 6 * Math.floor(room / 6), 6 * Math.round(turn / 6)));
   return { swat: { angle, bend }, x: sx + Math.sin(angle * RAD) * reach, y: sy - Math.cos(angle * RAD) * reach };
