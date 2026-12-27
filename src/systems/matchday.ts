@@ -98,9 +98,12 @@ export function resumePlayerMatch(): boolean {
       live.plans = [];
       delete live.calls;
       delete live.resumeAt;
+      delete live.playedOn;
       delete live.playbackSpeed;
       const restarted = { ...parked.record, plans: [], tick: 0 };
       delete restarted.calls;
+      delete restarted.playedOn;
+      delete parked.record.playedOn;
       delete parked.record.calls;
       delete restarted.playbackSpeed;
       // The held week and its sheets/options already exist; no week hook reruns.
@@ -118,6 +121,8 @@ export function resumePlayerMatch(): boolean {
       else delete live.playbackSpeed;
       if (rec.watch !== undefined) live.watch = rec.watch;
       if (rec.hinted) live.hinted = true;
+      if (rec.playedOn) live.playedOn = true;
+      else delete live.playedOn;
     }
   }
   emitMatchStarted(parked);
@@ -403,6 +408,7 @@ export function registerPlayerMatchSystem(): void {
         ...(resumed?.playbackSpeed !== undefined ? { playbackSpeed: resumed.playbackSpeed } : {}),
         ...(resumed?.watch !== undefined ? { watch: resumed.watch } : {}),
         ...(resumed?.hinted ? { hinted: true } : {}),
+        ...(resumed?.playedOn ? { playedOn: true } : {}),
         engineId: matchEngineIdentity(),
       };
       if (fixture.id) { record.fixtureId = fixture.id; record.competitionId = fixture.competitionId!; record.slot = fixture.slot!; }
@@ -438,16 +444,19 @@ export function registerPlayerMatchSystem(): void {
         ...(record.playbackSpeed !== undefined ? { playbackSpeed: record.playbackSpeed } : {}),
         ...(record.watch !== undefined ? { watch: record.watch } : {}),
         ...(record.hinted ? { hinted: true } : {}),
+        ...(record.playedOn ? { playedOn: true } : {}),
         planSide: fixture.homeId === PLAYER_ID ? ('home' as const) : ('away' as const),
       };
       // Keep the tick and the plan changes on the parked match too, so Resume still has it if the
       // stored record is later missing or unreadable.
-      live.onProgress = (tick, plans, playbackSpeed = live.playbackSpeed, calls = live.calls, watch = live.watch, hinted = live.hinted) => {
+      live.onProgress = (tick, plans, playbackSpeed = live.playbackSpeed, calls = live.calls, watch = live.watch, hinted = live.hinted, playedOn = tick === live.resumeAt && live.playedOn) => {
         if (!writer.current() || !release.current()) return false;
         const progress: LiveMatchRecord = { ...record, plans: [...plans], tick, ...(calls?.length ? { calls: [...calls] } : {}) };
         if (playbackSpeed !== undefined) progress.playbackSpeed = playbackSpeed;
         if (watch !== undefined) progress.watch = watch;
         if (hinted) progress.hinted = true;
+        if (playedOn) progress.playedOn = true;
+        else delete progress.playedOn;
         const wrote = writer.write(progress);
         if (wrote) {
           live.plans = progress.plans;
@@ -456,6 +465,8 @@ export function registerPlayerMatchSystem(): void {
           if (playbackSpeed !== undefined) live.playbackSpeed = playbackSpeed;
           if (watch !== undefined) live.watch = watch;
           if (hinted) live.hinted = true;
+          if (playedOn) live.playedOn = true;
+          else delete live.playedOn;
         }
         return wrote;
       };

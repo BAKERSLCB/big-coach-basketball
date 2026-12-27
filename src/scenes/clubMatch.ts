@@ -101,11 +101,16 @@ export class ClubMatchScene extends HoopsScene {
     this.sides = hoopsSides(home, away, live.difficultyEdge, live.injuryRate);
     const factory = clubFactory(this.sides, this.plans, this.calls);
     const runner = (this.runner = new Runner<HoopsSnapshot>(factory, live.seed));
-    this.watch = new Watch(() => this.cameras.main.fadeIn(CUT_MS), () => this.report(true));
+    this.watch = new Watch(() => {
+      this.cameras.main.fadeIn(CUT_MS);
+      // Skipped ticks bypass the normal checkpoint. A cut can land at
+      // a break with no next tick to save before the tab disappears.
+      this.saveProgress();
+    }, () => this.report(true));
     this.watching = new ClubWatch(this.watch, { runner, record: () => recordMatch(factory, live.seed), side: live.planSide }, live.watch ?? getState().settings.watch ?? WATCH_FIRST, (mode) => {
       keepWatch(mode);
       this.saveProgress();
-    });
+    }, live);
     // The page closed on the match since he chose: the career never got it.
     if (live.watch) keepWatch(live.watch);
     if (live.hinted) markCallHinted();
@@ -135,7 +140,10 @@ export class ClubMatchScene extends HoopsScene {
     this.runner.onStep = () => this.stepped();
     this.runner.setSpeed(CLUB_SPEEDS.includes(live.playbackSpeed as ClubSpeed) ? live.playbackSpeed! : 1);
     this.panel = new MatchPanel(this.tactics(), {
-      toggle: () => this.watching.toggle(),
+      toggle: () => {
+        this.watching.toggle();
+        if (this.watching.playedOn) this.saveProgress();
+      },
       speed: (s) => { this.runner.setSpeed(s); this.saveProgress(); },
       plan: (t) => this.changePlan(t),
       saveAndExit: () => this.saveAndExit(),
@@ -254,7 +262,7 @@ export class ClubMatchScene extends HoopsScene {
   private readonly saveProgress = (): boolean => {
     if (this.reported) return true;
     this.savedTick = this.runner.tick;
-    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, this.watching.mode, callHinted()) ?? false;
+    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, this.watching.mode, callHinted(), this.watching.playedOn) ?? false;
   };
 
   private saveAndExit(): void {

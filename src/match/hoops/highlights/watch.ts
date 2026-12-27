@@ -63,10 +63,10 @@ export class Watch {
    * A new match on screen, or null for the dunk reel, which has no moments to pick and no
    * end. The way of watching carries over, except to a moment someone asked to see.
    */
-  open(on: Watched | null): void {
+  open(on: Watched | null, lastChoice: number | null = null): void {
     this.on = on;
     this.clips = null;
-    this.calledAt = null;
+    this.calledAt = lastChoice;
     this.held = null;
     if (!on) return;
     if (on.runner.tick > 0) this._mode = 'full';
@@ -88,9 +88,11 @@ export class Watch {
       r.play();
     }
     if (mode === 'highlights') {
+      // A saved break is still waiting unless the coach already
+      // answered it. A choice before the break cannot answer it.
+      this.stopped = Math.max(r.tick - again, this.calledAt ?? -1);
       if (this.calledAt !== null) this.cut(this.calledAt);
       else if (!this.clips) this.cut();
-      this.stopped = r.tick - again;
       r.play();
       this.frame();
     }
@@ -112,7 +114,10 @@ export class Watch {
     const on = this.on!;
     const m = on.record();
     const pending = from === undefined ? null : followCall(m, from, on.side);
-    this.clips = pickMoments(m, pending && pending.to > on.runner.tick ? [pending] : []);
+    // Count the same passage against the reel budget after it ends.
+    // cutFrom only goes forward. Dropping it here can replace a later
+    // highlight in the middle of watching that very play.
+    this.clips = pickMoments(m, pending ? [pending] : []);
     this.stops = on.side ? stopsOf(m, on.side) : [];
   }
 
