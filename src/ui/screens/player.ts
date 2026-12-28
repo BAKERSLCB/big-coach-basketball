@@ -1,3 +1,4 @@
+import { numberSquad } from '../../data/shirts';
 import { emptyTally } from '../../systems/matchEventStats';
 import { seasonAverages, type SeasonAverages } from '../../systems/seasonStats';
 import { careerActionClock } from '../../core/season';
@@ -266,17 +267,17 @@ export function fitnessPct(p: Pick<Player, 'injuredWeeks' | 'injuryRisk'>): numb
   return Math.max(0, Math.min(100, Math.round(100 - p.injuryRisk)));
 }
 
-/**
- * The number each man wears this week, by id: 1–5 the starters by slot
- * (LINEUP_SLOTS order), 6–10 the bench, as the side runs out (injured men
- * covered). Men not in the side have none. Pure.
- */
-export function squadNumbers(state: GameState): Map<string, number> {
-  const side = resolveLineup(state.lineup, state.squad, lineupAbsences(state));
+// The matchday ten wear their club shirts. A man sitting out still keeps
+// his number on the books, but does not appear in this week's selection.
+export function matchdayShirts(state: GameState) {
+  const side = resolveLineup(state.lineup, numberSquad(state.squad), lineupAbsences(state));
   const out = new Map<string, number>();
-  side.starters.forEach((p, slot) => { if (p) out.set(p.id, slot + 1); });
-  side.bench.forEach((p, i) => out.set(p.id, LINEUP_SLOTS.length + 1 + i));
-  return out;
+  for (const p of [...side.starters, ...side.bench]) if (p?.shirt) out.set(p.id, p.shirt);
+  return { numbers: out, starters: new Set(side.starters.flatMap(p => p ? [p.id] : [])) };
+}
+
+export function squadNumbers(state: GameState): Map<string, number> {
+  return matchdayShirts(state).numbers;
 }
 
 /** Who starts, and who captains the side that runs out (N11): the coach's pick when he is in the five, else the default, as the Lineup screen and the match work it out. Pure. */

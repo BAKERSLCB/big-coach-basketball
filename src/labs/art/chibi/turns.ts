@@ -1,3 +1,4 @@
+import type { Brows } from '../../../art/playerExpression';
 import type { ChibiLook } from './identity';
 import type { Facing } from '../../../art/prototype/player';
 import { drawBrows, facialHair, capColours, capPattern, jawTools } from './features';
@@ -140,7 +141,7 @@ export function otherHair(b: PixelBuffer, a: ChibiLook, c: Colour, sway: number,
 
 // A turned face has one big eye. The brow and the point of the nose carry
 // the same expression as the three-quarter portrait.
-export function profile(b: PixelBuffer, a: ChibiLook, c: Colour, blink = false, mouth?: ChibiLook['restingMouth'], brace = false, sway = 0) {
+export function profile(b: PixelBuffer, a: ChibiLook, c: Colour, blink = false, mouth?: ChibiLook['restingMouth'], brace = false, sway = 0, brows?: Brows) {
   const { g, f, l, r } = jawTools(b, a, 'side');
   const [d, s, m, h, u] = c.skin,
     [ed, lo, mid, hi] = c.hair;
@@ -186,7 +187,7 @@ export function profile(b: PixelBuffer, a: ChibiLook, c: Colour, blink = false, 
     r(chalk, 43, 35, 2, 2);
     eyelids(b, a, c, true);
   }
-  if (!a.reference && a.features) drawBrows(b, a, c, true);
+  if (!a.reference && (a.features || brows)) drawBrows(b, a, c, true, brows);
   else f(ed, 32, 30, 35, 27, 39, 27, 47, 30, 49, 29, 48, 33, 44, 33, 37, 29);
   l(m, 35, 43, 41, 44, 44, 43);
   if (brace && !a.reference) {

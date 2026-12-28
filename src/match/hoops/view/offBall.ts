@@ -4,7 +4,8 @@ import { TICK_S } from '../../core/engine';
 import { clamp, dist, dot, lerp, sub } from '../../core/vec';
 import { HOOPS } from '../knobs';
 import type { HoopsPlayerView as Player, HoopsSnapshot as Snap } from '../snapshot';
-import { ANIM } from './anim';
+import { hoopOf } from '../court';
+import { ANIM, type Moments } from './anim';
 import type { Signal } from './art/hooper/picture';
 import { headingToScreen } from './layout';
 import type { StageBall, StageBody } from './stage';
@@ -35,6 +36,33 @@ const fresh = (s: Snap, p: Player): boolean => onCourt(s, p) && s.men[p.man]!.le
 const planted = (prev: Snap, p: Player): boolean => dist(prev.players[p.id]!.at, p.at) < 0.05 * TICK_S;
 const nearPick = (s: Snap, p: Player): boolean => p.id === s.screen?.onBig || p.id === s.screen?.onBall;
 const aim = (p: Player, target: Player) => headingToScreen(target.at.x - p.at.x, target.at.y - p.at.y);
+
+/** Show the shot wrist back towards the basket, an open hand to the actual
+ * partner on the play, or the next defensive assignment. No movement of the feet. */
+export function aimResponse(s: Snap, p: Player, b: StageBody, m: Moments): void {
+  const r = b.picture.response;
+  if (!r || r.kind === 'setback' || r.beat === 7) return;
+  const style = b.hooper.look.motion?.reaction;
+  let x: number;
+  if (style === 'showman' && r.kind === 'score') {
+    const hoop = hoopOf(p.side);
+    x = headingToScreen(hoop.x - p.at.x, hoop.y - p.at.y).x;
+  } else if (style === 'enforcer') {
+    const scored = r.kind === 'score';
+    const partner = s.players[scored ? m.makeAssist : m.makePlayer];
+    if (!partner || partner.side !== p.side || partner.man !== (scored ? m.passerMan : m.scorerMan) || !onCourt(s, partner)) {
+      r.hand = 'self';
+      return;
+    }
+    x = aim(p, partner).x;
+  } else if (style === 'leader' && s.phase === 'inbound') {
+    const slot = s.matchUps[p.side]?.guards.indexOf(p.slot) ?? p.slot;
+    const mark = s.players.find(q => q.side !== p.side && q.slot === slot);
+    if (!mark) return;
+    x = aim(p, mark).x;
+  } else return;
+  if ((x < 0) !== b.picture.left) r.hand = 'near';
+}
 
 function handler(s: Snap): Player | undefined {
   if (s.phase !== 'half-court' || s.ball.kind !== 'held') return;

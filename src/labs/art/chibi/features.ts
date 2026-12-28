@@ -1,3 +1,4 @@
+import type { Brows } from '../../../art/playerExpression';
 import type { Facing } from '../../../art/prototype/player';
 import type { ChibiLook } from './identity';
 import { newCut } from './cuts';
@@ -62,11 +63,30 @@ export function jawTools(b: PixelBuffer, a: ChibiLook, facing: Facing) {
   return tools(b, 0, 0, map);
 }
 
-export function drawBrows(b: PixelBuffer, a: ChibiLook, c: Colour, profile: boolean) {
+export function drawBrows(b: PixelBuffer, a: ChibiLook, c: Colour, profile: boolean, brows?: Brows) {
   const { g, f, l, r } = tools(b);
   const [edge, dark, mid] = c.hair;
   const [shade, shadow, base, , glow] = c.skin;
   const brow = mix(edge, mid, 0.26);
+  if (brows) {
+    // Inward slopes read differently from raised inner corners even at
+    // match scale. Only the upper lid drops, so a blink stays closed.
+    const [outer, arch, inner] = brows === 'lift' ? [28, 22, 26]
+      : brows === 'level' ? [29, 28, 29] : brows === 'knit' ? [25, 27, 33]
+      : brows === 'wince' ? [32, 28, 24] : [32, 30, 32];
+    const weight = a.features === 'strong' ? 4 : a.features === 'fine' ? 2 : 3;
+    const eye = (x: number, dx: number) => {
+      const m = x + dx / 2, end = x + dx;
+      g(brow, edge, x, outer, m, arch, end, inner, end, inner + weight, m, arch + weight, x, outer + 1);
+      if (brows === 'heavy') {
+        f(base, x, 32, end, 32, end, 36, x, 36);
+        l(edge, x + dx * 0.15, 36, end - dx * 0.15, 36);
+      }
+    };
+    if (profile) eye(33, 16);
+    else { eye(19, 15); eye(51, -10); }
+    return;
+  }
   if (profile) {
     if (a.features === 'strong') {
       g(dark, edge, 31, 28, 35, 25, 41, 26, 47, 29, 50, 29, 49, 32, 45, 32, 37, 29, 32, 30);

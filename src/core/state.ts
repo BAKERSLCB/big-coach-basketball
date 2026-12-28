@@ -2,6 +2,7 @@
 // module-singleton store. See ARCHITECTURE §4 and BAK-172. No Phaser, no class
 // instances in state (must JSON round-trip).
 
+import { numberSquad, withClubShirts } from '../data/shirts';
 import { awaitingCampReplay } from '../systems/parkedLeagueFixture';
 import type { PlayerCareerHistory, PlayerPopulation } from '../data/playerCareer';
 import { initialPlayerPopulation, installPlayerHistory } from '../systems/playerCareer';
@@ -64,6 +65,7 @@ export type PlayerCeilings = Readonly<Partial<PlayerStats>>;
 export interface Player {
   clubHistory?: PlayerCareerHistory; // required once installed in a canonical roster
   id: string; // seeded deterministic id (no crypto)
+  shirt?: number; // assigned by this club, retained as a preference when released
   catalogueId?: string; // fixed identity carried through transfers, release and retirement
   appearanceKey?: string; // permanent art key, absent for players drawn by career ID
   name: string;
@@ -583,7 +585,10 @@ export function setState(patch: Partial<GameState>): void {
 }
 
 /** Replace the whole state (used by save.ts / tests). Emits 'state:changed'. */
-export function loadState(next: GameState): void {
+export function loadState(saved: GameState): void {
+  // Only install missing numbers on the live roster. Looking at a slot,
+  // validating or importing an older career leaves its saved bytes alone.
+  const next = withClubShirts(saved);
   const state = peekState();
   const startingSeason = state?.competitions?.leagueCareer?.phase === 'next-season-choice'
     && next.season === state.season + 1 && next.competitions?.leagueCareer?.phase === 'active'
@@ -677,7 +682,7 @@ export function buildNewGameState(
     week: 1,
     preseason: 1,
     season: 1,
-    squad,
+    squad: numberSquad(squad),
     facilities: [],
     ...(options.openAll ? {} : { unlocks: { facilities: [...STARTING_FACILITIES], screens: [] } }),
     freeAgents,

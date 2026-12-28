@@ -279,7 +279,6 @@ export class HoopsScene extends Phaser.Scene {
   /** The ten places on the floor: a sprite with a small canvas of its own, and a shadow, each. The stage says who is in them. */
   private makeBodies(): void {
     this.stage = new Stage(this.ctrl.runner.cur, this.lookFor, this.offBall, this.calm);
-    this.stage.bench.reducedMotion = this.calm;
     const body = (key: string): Body => {
       const canvas = (this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, FRAME_W, FRAME_H)) as Phaser.Textures.CanvasTexture;
       const image = canvas.getContext().createImageData(FRAME_W, FRAME_H);

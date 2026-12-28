@@ -23,6 +23,8 @@ export function hooperTag(h: Hooper): string {
 export function pictureKey(p: HooperPicture): string {
   const grip = p.grip ? '/' + p.grip.from + p.grip.frame + ':' + p.grip.step + '/' : '';
   const weight = p.weight ? `/${p.weight.move}${p.weight.beat}/${p.weight.approach?.join(',') ?? ''}` : '';
+  const r = p.response;
+  const response = r ? `/${r.kind}${r.beat}${r.hand ?? ''}${r.faceOnly ? 'f' : ''}${r.tired ? 't' : ''}` : '';
   const s = p.signal;
   const signal = s ? `/${s.kind}${s.beat}${s.near ? '-' : '+'}${s.gaze}${s.pitch ?? ''}` : '';
   const contact = p.contact ? `@${p.contact.x},${p.contact.up}` : '';
@@ -32,7 +34,7 @@ export function pictureKey(p: HooperPicture): string {
   const recovery = p.recovery === undefined ? '' : 'r' + p.recovery;
   const slide = p.anim === 'defend' && p.slide ? `/${p.slide.dx},${p.slide.dy}${p.slide.tired ? 't' : ''}` : '';
   const flair = p.flair ? `/${p.flair}${p.rising ? '+' : ''}${p.biteLeft ? '<' : ''}${p.plant ? '@' + p.plant.x + ',' + p.plant.y : ''}` : '';
-  return `${grip}${p.tuck ? 't' + p.tuck : ''}${weight}${recovery}${contact}${p.anim}${flair}${challenge}${swat}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && headView(p) !== 'back' ? 'z' : ''}${slide}${signal}`;
+  return `${grip}${p.tuck ? 't' + p.tuck : ''}${weight}${recovery}${contact}${p.anim}${flair}${challenge}${swat}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && headView(p) !== 'back' ? 'z' : ''}${slide}${signal}${response}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */
@@ -95,7 +97,7 @@ export class HooperFrames {
       const shooting = dunking(p.anim) || (ball && (p.anim === 'lob' || p.anim === 'layup' || p.anim === 'jumpShot'));
       const contact = shooting || p.anim === 'rebound' || p.weight?.move === 'dive' || p.weight?.move === 'scoop' || p.swipe !== undefined || p.swat !== undefined;
       // A catch, slide or whistle must retire the old signal even on a busy frame.
-      const retired = on.signal && !p.signal;
+      const retired = on.signal && !p.signal && !p.response;
       if (this.left <= 0 && !retired && !contact && on.waited < PAINT.wait && on.man === h && on.ball === ball) {
         on.waited++;
         return null;
@@ -105,7 +107,7 @@ export class HooperFrames {
     on.shown = key;
     on.man = h;
     on.ball = ball;
-    on.signal = !!p.signal;
+    on.signal = !!(p.signal || p.response);
     on.waited = 0;
     return key;
   }
@@ -124,7 +126,7 @@ export class HooperFrames {
   /** One face, blink and expression in one view is one drawing, whatever the body is doing. */
   private face(h: Hooper, p: HooperPicture, key: string): PixelBuffer {
     const pose = hooperPose(h.look, p);
-    const name = `${key.slice(0, key.indexOf(' '))} ${headView(p)} ${pose.mouth ?? ''} ${pose.hairSway} ${p.blink ? 'z' : ''}`;
+    const name = `${key.slice(0, key.indexOf(' '))} ${headView(p)} ${pose.mouth ?? ''} ${pose.brows ?? ''} ${pose.hairSway} ${p.blink ? 'z' : ''}`;
     const kept = this.heads.get(name);
     if (kept) return kept.pixels;
     const pixels = hooperHead(h, p, pose, !!p.blink);

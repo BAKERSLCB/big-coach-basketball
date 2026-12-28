@@ -134,11 +134,12 @@
   bottom: 3px;
   right: calc(50% - 6px);
   height: 84px;
-  display: grid;
-  place-items: end end;
   transform-origin: 50% 95%;
 }
-.nrl-honour-captain img { grid-area: 1 / 1; display: block; height: 100%; width: auto; }
+/* The resting pose sets the display width. Anchor the raised pose to it so
+   neither sprite's natural 112 × 120 size can push it outside the stage. */
+.nrl-honour-captain img { display: block; height: 100%; width: auto; }
+.nrl-honour-captain [data-honour-pose="up"] { position: absolute; right: 0; bottom: 0; }
 .nrl-honour-captain [data-honour-pose="down"] { opacity: 0; }
 .nrl-honour-glint {
   position: absolute;

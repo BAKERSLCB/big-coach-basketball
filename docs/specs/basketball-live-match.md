@@ -1039,20 +1039,38 @@ Still open. Each needs Leon, O9 before Stage 2 and the rest at the slice named:
   the save keys and the hosting names all take it. *Recommendation:* work under "Big
   Coach Basketball" and settle the name before Stage 2 begins.
 
-### Personal reactions (#223, #232, 26 December 2026)
+### Personal reactions (#222, #223, #232, 28 December 2026)
 
-Use the existing eight celebration frames. A power player stays grounded, pulls one fist to his chest
-and lifts his chin. A spring player lifts one leg and opens both palms. The standard two-arm cheer and
-the spark player's alternating pumps remain available. All four share the existing celebration window.
-In the pose viewer compare the rows on frame 3. In Red v Blue try seed 3 near tick 7195 for #13
-and seed 7 near 7790 for #3.
+The scorer and passer each get one eight-beat response, up to one second after a recorded make.
+The showman holds the shooting wrist, the quiet assassin nods once, the enforcer steadies his
+teammate with an open palm and the veteran presses both palms down. The young gun bounces
+twice, the hothead pumps a fist and the leader points to the next matchup. A small fist lift
+is the fallback. A passer or cheering reserve never borrows the shooter’s follow-through.
 
-A score can only trigger the scorer's and passer's live reactions once its make event arrives. Check
-their recorded roster identities when available so a replacement in the same slot cannot claim the
-play. A fresh ball touch wins over the routine reaction. Dunk landings, the lob passer, contest
-exhibitions and the full-time selection retain their existing treatment. No added pause, camera
-effect, result change or new career data. The [bench and crowd](basketball-art.md#arena-reactions)
-follow what has happened on screen, including who came up with the loose ball after a block.
+On a miss or rejection, only the recorded shooter reacts, for up to three quarters of a second
+from the visible miss or block contact, ending when the ball is recovered. A showman spreads
+his hands, the hothead clenches then releases his fists and the quiet player tightens his brow.
+A landing or run to the boards leaves only the expression. The chaser, contact, defensive work,
+a new touch and substitutions take priority. Players keep their stride when turning back.
+A planted showman can hold the last release through a long jumper, the same on a make or miss.
+
+Players with less than 60 in Legs show heavy lids, lower shoulders and shorter reaches.
+Reduced motion holds the settled gesture. The [bench and crowd](basketball-art.md#arena-reactions)
+still respond to the actual play. The same player shows his own response after a basket in
+Shoot Past the Bins, once the chase is over if there is one. Dunk landings, lob passes, contests
+and full time keep their existing treatment, including the chest tap, skip and fist pumps.
+
+Use the permanent drawing key below with `/reaction-v1`. Its upper bits select a single style
+independently of the action and shot. A player with several plausible styles keeps this one
+through kit and club changes, substitutions, reloads and seeks. The names describe gestures.
+They imply no age, skill or trait. No new save fields, gameplay rolls, pauses or reward changes.
+
+Compare the same face in six directions in
+`/src/match/hoops/view/review.html?player=2&frame=3&responses=fresh&blind`.
+Select Tired reactions, step the poses and reveal the style names. In Red v Blue, try seed 14
+near tick 5616 for #9 and #35, seed 3 near 1530 for #13 after a rejection and seed 1972 near
+11628 for a tired #52. Before considering changes through development, check which gestures
+viewers confuse with names hidden, including at phone size and from behind.
 
 ### Signature jump shots (#223, first study, 26 December 2026)
 
@@ -1082,9 +1100,11 @@ The match reads a permanent drawing key at cast time. Use the appearance key, th
 A named generated rival with neither uses the same name as the face. The lab uses its roster key.
 Missing keys use the standard motion. No age, ratings or gameplay traits change the drawing.
 
-The four choices in `motionFor` have separate versioned suffixes. A player's run, ordinary dribble,
-signature action and preferred dunk can coexist with any shot form. Each action has one owner. For example,
-Red #53 has the standard stride, a hesitation, the snap release and alternating fist pumps.
+The five choices in `motionFor` have separate versioned suffixes. A player's run, ordinary dribble,
+signature action, reaction and preferred dunk can coexist with any shot form. Each action has one
+owner. For example,
+Red #53 has the standard stride, a hesitation, a snap release, the showman’s follow-through
+and alternating fist pumps at full time.
 A crossover or protected dribble keeps its own hand path, even for a player with a hesitation.
 The tired run and established finishes also keep their existing timing.
 
@@ -1096,7 +1116,7 @@ The tired run and established finishes also keep their existing timing.
 | Hang | High hesitation and a late downward push | Seed 3, #53 near tick 1124 |
 | Power | Braced rebound load and landing, including the opening toss | Seed 3, #13 near tick 1402 |
 | Spring | Coil low before a contest | Seed 3, #3 near tick 8769 |
-| Spark | Alternate left and right fist pumps | Seed 7, #35 near tick 5440 |
+| Spark | Alternate left and right fist pumps | Seed 3, #53 at full time |
 
 The existing running drill uses the same stride choice and the shooting drill keeps its shot form.
 The court uses a twelve-frame cycle and the small practice figure uses six beats. Neither changes
@@ -1106,7 +1126,7 @@ cache already keys on the entire look. No save data or random draw is added.
 
 For comparison, open `/src/match/hoops/view/review.html?player=2&frame=3`. The final label
 is the favourite dunk. Before that, the selector
-lists stride, handle, shot, then action. Compare the rows with the same player in each direction.
+lists stride, handle, shot, action and reaction. Compare the rows with the same player in each direction.
 The screen brace in #245 uses build and the rebound uses the power signature.
 Practice coverage beyond the existing drills and physical device checks remain open in #223.
 

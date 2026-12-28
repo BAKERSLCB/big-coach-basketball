@@ -823,7 +823,9 @@ export function initMatchReport(opts: ReportOpts = {}): () => void {
         const { roster, captain: captainId } = sheets[which];
         const starter = captainId && roster?.find(player => player.id === captainId);
         if (starter) {
-          const player = state.squad.find(p => p.id === starter.id) ?? starter;
+          // Keep the winning shirt even if the captain has moved clubs.
+          const shirt = result.players.find(p => p.teamId === state.clubId && p.playerId === captainId)?.num ?? starter.shirt;
+          const player = shirt === undefined ? starter : { ...starter, shirt };
           const kit = matchKits(sheets.home, sheets.away)[which];
           captain = { player, kit };
         }

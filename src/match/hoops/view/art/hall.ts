@@ -3,15 +3,14 @@
 // School Gym's brick, high windows and benches, the Leisure Centre's cladding and canteen.
 // arena.ts paints the picture and calls these for what differs. A venue is art only: it is
 // handed to the scene, never to the match. Pure.
-import { drawText } from '../../../../art/match/font';
+import { drawText, GLYPH_W } from '../../../../art/match/font';
 import type { Canvas3D } from '../../../../art/match/iso3d';
-import { buildKit, luminance } from '../../../../art/match/kit';
-import { drawLivePlayer } from '../../../../art/match/livePlayer';
+import { luminance } from '../../../../art/match/kit';
 import { mix, noise2, shade } from '../../../../art/pixel';
-import { appearanceFor, CENTRE, FOOT } from '../../../../art/prototype/player';
 import type { Side } from '../../court';
 import { HOOPS } from '../../knobs';
 import { TILES_PER_M } from '../layout';
+import { apron, finishFloor } from './floorMarks';
 import { CHALK, INK, KIT_BASE } from './look';
 
 export type HallLevel = 0 | 1 | 2 | 3;
@@ -41,6 +40,10 @@ export const HALLS: readonly { rows: number; ends: boolean; standTo: number; nea
 /** A chair's or a bench's seat over the floor, world px. */
 export const SEAT_Z = 5;
 
+/** Where the coloured sections meet the mixed seats on the far sideline. */
+export const homeEnd = (): number => HOOPS.court.length * 0.3;
+export const visitorsFrom = (): number => HOOPS.court.length * 0.62;
+
 /** A painter in metres over Canvas3D's tiles. */
 export const at = (x: number, y: number, z = 0): { gx: number; gy: number; z: number } => ({ gx: x * TILES_PER_M, gy: y * TILES_PER_M, z });
 
@@ -56,40 +59,67 @@ const PX_M = 12;
 /** Tall enough to reach the top of the picture from any wall. */
 const SKY = 260;
 /** Where each hall's wall meets its roof, world px. */
-const EAVE = [50, 64, 78] as const;
+const EAVE = [60, 70, 78] as const;
 
-/** Lettering along the far sideline's wall, its left edge at court x, `z` px up. */
-function wallText(cv: Canvas3D, text: string, x: number, wall: number, z: number, colour: number, size = 1): void {
+/** Lettering on the long wall, or the far baseline when the slope is reversed. */
+function wallText(cv: Canvas3D, text: string, x: number, wall: number, z: number, colour: number, size = 1, slope: 1 | -1 = 1): void {
   const s = cv.at(x * TILES_PER_M, wall * TILES_PER_M);
   drawText(text, (gx, gy) => {
     for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) {
-      const u = gx * size + a;
-      cv.buf.set(Math.round(s.x) + u, Math.round(s.y) + Math.floor(u / 2) - z + gy * size + b, colour);
+      // Leave one pixel of tracking even on the larger canteen fascia.
+      const u = gx * size + a - Math.floor(gx / (GLYPH_W + 1)) * (size - 1);
+      cv.buf.set(Math.round(s.x) + u, Math.round(s.y) + slope * Math.floor(u / 2) - z + gy * size + b, colour);
     }
   });
 }
 /** A flat panel on the far sideline's wall. */
 const panel = (cv: Canvas3D, x: number, w: number, wall: number, z0: number, z1: number, c: number, f?: (u: number, v: number) => number): void => cv.face(at(x, wall), at(x + w, wall), z0, z1, c, f);
 
-/** The old timber sign is the one piece the committee keeps through every rebuild. */
+/** A panel on the far baseline, running left to right on screen. */
+const endPanel = (cv: Canvas3D, y: number, w: number, wall: number, z0: number, z1: number, c: number, f?: (u: number, v: number) => number): void => cv.face(at(wall, y), at(wall, y - w), z0, z1, c, f);
+
+/**
+ * Keep the original committee sign above even the back row's raised hands.
+ * In the Arena the long wall sits beyond the camera. Hang it behind the basket.
+ */
 export function shedSign(cv: Canvas3D, level: HallLevel, wall: number): void {
-  const x = [10, -1.1, 7.8, 10][level]!;
-  const top = [46, 40, 43, 60][level]!;
-  panel(cv, x, 7.5, wall, top - 14, top, 0x593929);
-  panel(cv, x + 0.16, 7.18, wall, top - 12, top - 1, 0xf3dfae,
+  const start = [12.9, 17.8, 9, 13.1][level]!;
+  const top = [57, 55, 60, 74][level]!;
+  const face = level === 3 ? endPanel : panel;
+  face(cv, start, 7.5, wall, top - 14, top, 0x593929);
+  face(cv, start + (level === 3 ? -0.16 : 0.16), 7.18, wall, top - 12, top - 1, 0xf3dfae,
     (u, v) => Math.floor(v) === top - 11 || (u < 0.04 || u > 0.96) && Math.floor(v) === top - 6 ? 0xb09166 : 0xf3dfae);
-  wallText(cv, 'HOME OF HARD KNOCKS', x + 0.6, wall, top - 4, 0x9d3f2c);
+  const sign = 'HOME OF HARD KNOCKS';
+  if (level === 3) wallText(cv, sign, wall, start - 0.6, top - 4, 0x9d3f2c, 1, -1);
+  else wallText(cv, sign, start + 0.6, wall, top - 4, 0x9d3f2c);
 }
 
 /** Belt-driven fans, stopped behind wire guards. */
-function extractor(cv: Canvas3D, x: number, wall: number): void {
-  panel(cv, x, 2, wall, 20, 44, INK, (u, v) => {
-    const dx = (u - 0.5) * 24;
-    const dy = v - 32;
+function extractor(cv: Canvas3D, x: number, wall: number, end = false): void {
+  const face = end ? endPanel : panel;
+  face(cv, x - 0.1, 2.6, wall, 21, 52, 0x543928);
+  face(cv, x, 2.4, wall, 23, 51, INK, (u, v) => {
+    const dx = (u - 0.5) * 28;
+    const dy = v - 37;
     const r = Math.hypot(dx, dy);
-    if (r > 11) return r > 14 ? 0x543928 : 0x916849;
-    if (r < 2 || r > 9 || Math.abs(dx) < 0.6 || Math.abs(dy) < 0.6) return 0xb0b9b0;
-    return Math.sin(4 * Math.atan2(dy, dx) + r / 6) > 0 ? 0x64777b : 0x303943;
+    if (r > 13) return Math.abs(dx) > 11 && Math.abs(dy) > 11 ? 0x54493c : 0xb07e54;
+    if (r < 2 || r > 11) return dy > 0 ? 0xd3d9c8 : 0x596b70;
+    if (Math.abs(dx) < 0.6 || Math.abs(dy) < 0.6 || Math.abs(r - 8) < 0.5) return 0x929e9a;
+    return Math.sin(4 * Math.atan2(dy, dx) + r / 6) > 0 ? 0x64777b : 0x25313d;
+  });
+}
+
+/** The pennants carry the school's open book. No wins, dates or shirt numbers. */
+function pennant(cv: Canvas3D, x: number, wall: number, end = false): void {
+  const face = end ? endPanel : panel;
+  const point = (d: number, z: number) => end ? at(wall, x - d, z) : at(x + d, wall, z);
+  cv.line(point(-0.25, 64), point(2.25, 64), 0x795438);
+  cv.poly([point(0, 63), point(2, 63), point(2, 25), point(1, 31), point(0, 25)], 0x184733);
+  face(cv, x, 2, wall, 31, 63, 0x235749, (u, v) => {
+    const d = Math.abs(u - 0.5);
+    if (v > 60 || d > 0.43 || v < 35 - d * 12 || Math.abs(v - 38 + d * 12) < 1) return 0xe6b949;
+    if (d < 0.34 && d > 0.025 && Math.abs(v - 48 - d * 8) < 4.5) return CHALK;
+    return d > 0.32 ? 0x164230 : 0x27664e;
   });
 }
 
@@ -107,11 +137,13 @@ export function farWalls(cv: Canvas3D, level: 0 | 1 | 2, { x1, y1, wall }: Place
     if (v > eave - 3) return shade([0x6b4a35, 0xd9c7a2, 0x2f8f8a][level]!, dark);
     if (level === 0) {
       // Corrugated iron on timber rails, a few sheets newer than the rest.
-      if (Math.floor(v) === 17 || Math.floor(v) === 34) return shade(0x7a5a40, dark);
+      if (v % 18 < 2) return shade(v % 18 < 1 ? 0x5a4032 : 0x936846, dark);
+      if (a % 54 < 3) return shade(a % 54 < 1 ? 0xbb906a : 0x704d38, dark);
+      if (Math.abs(v - 52 + Math.abs(a % 54 - 27)) < 1.2) return shade(0x896247, dark);
       const sheet = noise2(Math.floor(a / 24), 1, 19);
       const base = sheet > 0.8 ? 0xa3785a : sheet > 0.62 ? 0xaab5b6 : 0x8f9b9e;
-      const rust = noise2(Math.floor(a / 5), Math.floor(v / 4), 23) > 0.62 + v / 90;
-      return shade(rust ? mix(base, 0x9c5a34, 0.45) : base, dark * (Math.floor(a) % 5 < 2 ? 0.84 : 1));
+      const rust = noise2(Math.floor(a / 5), Math.floor(v / 4), 23) > 0.46 + v / 87;
+      return shade(rust ? mix(base, 0x984a2c, 0.72) : base, dark * (Math.floor(a) % 5 < 2 ? 0.84 : 1));
     }
     if (level === 1) {
       // Brick to shoulder height, cream paint over it.
@@ -127,27 +159,37 @@ export function farWalls(cv: Canvas3D, level: 0 | 1 | 2, { x1, y1, wall }: Place
   cv.face(at(wall, y1), at(wall, wall), 0, SKY, 0, skin(y1 - wall, 0.84));
 
   if (level === 0) {
-    // Gaps of daylight and a row of old extractors.
-    for (const [x, w] of [[1.2, 2.2], [23.5, 2.2]] as const) {
-      panel(cv, x, w, wall, 36, 45, 0x4a4f55);
-      panel(cv, x + 0.15, w - 0.3, wall, 37, 44, 0xcfe6e4, (_u, v) => (Math.floor(v) % 3 === 0 ? 0x5b6a6e : 0xcfe6e4));
+    // The roller door, a hand-lettered reminder and banks of louvres.
+    endPanel(cv, 15, 4.4, wall, 0, 45, 0x503b32);
+    endPanel(cv, 14.8, 4, wall, 0, 42, 0x687d7b, (_u, v) =>
+      v % 4 < 1 ? 0x455451 : v % 4 > 3 ? 0x829593 : 0x677772);
+    endPanel(cv, 14.6, 3.6, wall, 18, 29, 0xe6ce99);
+    wallText(cv, 'WIPE FEET', wall, 14.3, 26, 0x743927, 1, -1);
+    for (const x of [1.2, 8.8, 24]) {
+      panel(cv, x, 2.2, wall, 40, 51, 0x4a4f55);
+      panel(cv, x + 0.15, 1.9, wall, 41, 50, 0xcfe6e4, (_u, v) => v % 3 < 1 ? 0x5b6a6e : 0xcfe6e4);
     }
-    for (const x of [4, 19, 27]) extractor(cv, x, wall);
-    panel(cv, 6, 1.4, wall, 0, 28, 0x4c3a30);
-    panel(cv, 6.1, 1.2, wall, 0, 27, 0x5f7f74);
+    for (const x of [4, 20.8, 27]) extractor(cv, x, wall);
+    for (const y of [3.6, 10, 18.6]) extractor(cv, y, wall, true);
+    panel(cv, 6.8, 1.6, wall, 0, 32, 0x4c3a30);
+    panel(cv, 6.9, 1.4, wall, 0, 30, 0x5f7f74);
+    panel(cv, 6.8, 1.6, wall, 36, 44, 0x205451);
+    wallText(cv, 'OUT', 7.1, wall, 43, CHALK);
   } else if (level === 1) {
-    for (let x = -4; x < x1 - 3; x += 3.6) {
-      if (x > 9 && x < 17) continue;
-      panel(cv, x, 2.6, wall, 41, 59, 0xf5efdd);
-      panel(cv, x + 0.12, 2.36, wall, 42, 58, 0x8fc0d0, (u, v) => (Math.floor(u * 28) % 9 === 0 || Math.floor(v) === 50 ? 0xf5efdd : (u * 28 + v) % 12 < 3 ? 0xd7eef0 : 0x8fc0d0));
+    for (const face of [panel, endPanel]) {
+      const starts = face === panel ? [-4, -0.4, 3.2, 28] : [18.6, 12, 6.6, 0.6];
+      for (const x of starts) {
+        face(cv, x, 2.6, wall, 41, 62, 0x82785f);
+        face(cv, x + (face === panel ? 0.12 : -0.12), 2.36, wall, 42, 61, 0x8fc0d0, (u, v) =>
+          Math.floor(u * 28) % 9 === 0 || Math.floor(v) === 51 ? CHALK : (u * 28 + v) % 12 < 3 ? 0xd7eef0 : 0x8fc0d0);
+      }
     }
-    // School colours on swallowtail pennants between the banks of windows.
-    for (const x of [7.3, 18.7, 25.9]) {
-      const hem = (u: number) => 28 + 10 * (0.5 - Math.abs(u - 0.5));
-      cv.poly([at(x, wall, 57), at(x + 2, wall, 57), at(x + 2, wall, 28),
-        at(x + 1, wall, 33), at(x, wall, 28)], 0x235749);
-      panel(cv, x, 2, wall, 33, 57, 0x235749, (u, v) =>
-        v > 54 || v < hem(u) + 4 || Math.abs(u - 0.5) * 22 + Math.abs(v - 45) < 6 ? 0xffcb56 : 0x235749);
+    for (const x of [7.3, 25.6]) pennant(cv, x, wall);
+    for (const y of [3.3, 9.2, 14.7]) pennant(cv, y, wall, true);
+    // Protective pads below the windows, clear of the wall bars.
+    for (let y = y1; y > -4; y -= 1.25) {
+      if (y > 3 && y < 8.3) continue;
+      endPanel(cv, y, 1.2, wall, 0, 24, 0x235749, (u, v) => v > 22 || u < 0.09 ? 0x4c8c6c : u > 0.91 ? 0x173f38 : 0x29584e);
     }
     // The scoreboard, on loan from the bowls club.
     panel(cv, 10.2, 7.4, wall, 34, 62, 0x3a2a22);
@@ -156,29 +198,76 @@ export function farWalls(cv: Canvas3D, level: 0 | 1 | 2, { x1, y1, wall }: Place
     wallText(cv, 'AWAY', 14.6, wall, 59, CHALK);
     for (const x of [11, 12.2, 14.8, 16]) panel(cv, x, 0.9, wall, 42, 51, 0x15231f);
     wallText(cv, 'ON LOAN', 12.1, wall, 40, 0xffc83d);
-    // Wall bars at the far end, a rope up out of the way.
+    // Wall bars at the far end.
     for (let v = 6; v < 40; v += 4) cv.line(at(wall, 3, v), at(wall, 7, v), 0xc99a5e);
     for (const y of [3, 5, 7]) cv.line(at(wall, y, 4), at(wall, y, 40), 0x8a6238);
   } else {
-    // Club banners, and the canteen past the end of the stand.
-    for (let x = -4, k = 0; x < x1 * HALLS[2]!.standTo - 3; x += 5, k++) {
-      const c = k % 3 === 2 ? KIT_BASE.home.trim : KIT_BASE.home.jersey;
-      const d = k % 3 === 2 ? KIT_BASE.home.jersey : KIT_BASE.home.trim;
-      panel(cv, x, 1.7, wall, 44, 74, c, (u, v) => (v < 50 && Math.abs(u - 0.5) * 12 < 50 - v ? shade(0xc3cfd1, 1) : v > 66 && v < 70 ? d : Math.hypot((u - 0.5) * 20, v - 58) < 5 ? 0xf07a1e : c));
+    // A glazed gallery above the coloured bays, with mullions and a teal rail.
+    for (const face of [panel, endPanel]) {
+      const start = face === panel ? wall : y1;
+      const span = face === panel ? x1 * HALLS[2]!.standTo - wall : y1 - wall;
+      face(cv, start, span, wall, 61, 75, 0x36566b, (u, v) => {
+        const along = Math.floor(u * span * PX_M);
+        if (v < 64 || along % 23 < 2) return 0x266c73;
+        return (along + v) % 19 < 4 ? 0xa6d1d2 : 0x77a8bb;
+      });
+    }
+    for (const y of [15, 8, 1]) {
+      endPanel(cv, y, 5, wall, 31, 57, 0x17636a);
+      endPanel(cv, y - 0.15, 4.7, wall, 31, 54, 0x293c53);
+      for (let k = 0; k < 4; k++) endPanel(cv, y - 0.15, 4.7 - k * 0.28, wall, 33 + k * 4, 34 + k * 4, 0x536382);
+      endPanel(cv, y - 1.6, 1.8, wall, 49, 56, 0x3e8870);
+      wallText(cv, 'EXIT', wall, y - 1.88, 55, CHALK, 1, -1);
     }
   }
 }
 
+/** Beside the last bay. A step forward from the wall keeps the hatch in shot. */
+export const CANTEEN = { front: -5.18, rail: -4.5, places: 5, spacing: 1.35 } as const;
+
+function canteen(cv: Canvas3D, x: number, end: number, wall: number): void {
+  const { front, rail } = CANTEEN;
+  const span = end - x;
+  const m = TILES_PER_M;
+  // A striped awning over a warm kitchen. A serving hatch, a drinks fridge
+  // with glass doors and the chalkboard in a wooden frame beside it.
+  cv.box(x * m, wall * m, end * m, front * m, 0, 64, 0xd4ddd7, 0x16515a, 0x163942);
+  panel(cv, x + 0.15, span - 0.3, front, 12, 37, 0x513936);
+  panel(cv, x + 0.3, span - 0.6, front, 13, 36, 0xffdfa1, (u, v) => {
+    if (u < 0.23) return v % 6 < 1 || (u * 78) % 9 < 1 ? 0x427486 : (u * 100 + v) % 10 < 2 ? 0xd2f1ec : 0x87bdcd;
+    if (u > 0.74) return v > 19 && v < 33 && v % 3 < 1 && u < 0.91 ? 0xb4c092 : 0x29504a;
+    if (v > 31) return 0xeabc80;
+    if (v < 23 && Math.floor(u * 80) % 8 < 5) return u < 0.5 ? 0xb14a32 : 0x8c633a;
+    return 0xffdfa1;
+  });
+  panel(cv, x, span, front, 37, 49, 0xaf3633);
+  wallText(cv, 'CANTEEN', x + 0.25, front, 48, CHALK, 2);
+  cv.poly([at(x, front, 65), at(end, front, 65), at(end, front + 0.8, 64), at(x, front + 0.8, 64)], CHALK,
+    (i) => Math.floor(i / 5) % 2 ? 0xd54c3e : 0xffe4b7);
+  panel(cv, x, span, front + 0.8, 61, 64, CHALK, (u) => Math.floor(u * 16) % 2 ? 0xb33c33 : 0xe4c994);
+  cv.box(x * m, front * m, end * m, (front + 0.55) * m, 8, 14, 0xfbd28d, 0x94583b, 0x6d4335);
+  // The low wall hides the same waist cut as a seat. All customers are
+  // actual spectators facing the counter, drawn separately by the crowd.
+  cv.box(x * m, rail * m, end * m, (rail + 0.25) * m, 0, SEAT_Z, 0xb9d9c5, 0x22505b, 0x263947);
+  cv.line(at(x, rail + 0.25, 2), at(end, rail + 0.25, 2), 0x61a59a);
+}
+
 /** What stands against the walls once the floor is down: chairs, benches, the canteen and its queue. */
-export function sidings(cv: Canvas3D, level: 0 | 1 | 2, { x1, wall }: Place, queue: number): void {
+export function sidings(cv: Canvas3D, level: 0 | 1 | 2, { x1, wall }: Place, neutral: boolean): void {
   const y0 = -3.1;
   if (level === 0) {
-    // Folding chairs, no two rows of them the same.
+    // Mismatched folding chairs, worn handles and crossed legs.
     for (let x = y0 - 0.6, k = 0; x < x1 - 0.5; x += 1.5, k++) {
       const c = [0x3f6f8f, 0x8a4038, 0x6a7a4a, 0xb9b0a0][Math.floor(noise2(k, 4, 8) * 4)]!;
       const y = y0 - 1;
-      for (const [a, b] of [[-0.35, -0.3], [0.35, -0.3], [-0.35, 0.3], [0.35, 0.3]] as const) cv.line(at(x + a, y + b), at(x + a, y + b, SEAT_Z), INK);
-      cv.face(at(x - 0.4, y - 0.35), at(x + 0.4, y - 0.35), SEAT_Z + 1, SEAT_Z + 11, c, (u, v) => (u < 0.1 || u > 0.9 || v > SEAT_Z + 10 ? shade(c, 0.6) : c));
+      for (const a of [-0.35, 0.35]) {
+        cv.line(at(x + a, y - 0.3), at(x + a, y + 0.3, SEAT_Z), 0x303444);
+        cv.line(at(x + a, y + 0.3), at(x + a, y - 0.3, SEAT_Z + 1), 0xb3b5ad);
+      }
+      cv.face(at(x - 0.4, y - 0.35), at(x + 0.4, y - 0.35), SEAT_Z + 1, SEAT_Z + (k % 3 ? 12 : 10), c, (u, v) => {
+        if (v > 12 && v < 14 && u > 0.25 && u < 0.75) return 0x484345;
+        return u < 0.1 || u > 0.9 ? shade(c, 0.61) : v > 15 ? mix(c, CHALK, 0.3) : c;
+      });
       cv.poly([at(x - 0.4, y - 0.35, SEAT_Z), at(x + 0.4, y - 0.35, SEAT_Z), at(x + 0.4, y + 0.35, SEAT_Z), at(x - 0.4, y + 0.35, SEAT_Z)], mix(c, 0xffffff, 0.2));
     }
     return;
@@ -192,32 +281,26 @@ export function sidings(cv: Canvas3D, level: 0 | 1 | 2, { x1, wall }: Place, que
         const [a, b] = [x * TILES_PER_M, Math.min(x + 5, x1 - 0.5) * TILES_PER_M];
         cv.box(a, (y - 0.35) * TILES_PER_M, b, (y + 0.35) * TILES_PER_M, z - 2, z, 0xe0ad6a, 0xb98044, 0x8f6032);
         const gy = (y + 0.35) * TILES_PER_M;
-        cv.line({ gx: a, gy, z: 0 }, { gx: b, gy, z: z - 2 }, 0x57616a);
-        cv.line({ gx: b, gy, z: 0 }, { gx: a, gy, z: z - 2 }, 0x57616a);
+        cv.line({ gx: a, gy, z }, { gx: b, gy, z }, 0xffdc95);
+        for (let g = a; g < b - 0.25; g += 0.38) {
+          const right = Math.min(b, g + 0.38);
+          cv.line({ gx: g, gy, z: 0 }, { gx: right, gy, z: z - 2 }, 0x272e39);
+          cv.line({ gx: right, gy, z: 0 }, { gx: g, gy, z: z - 2 }, 0xaab7b4);
+        }
+        cv.line({ gx: a, gy, z: 0 }, { gx: b, gy, z: 0 }, 0x343642);
         for (const g of [a + 0.15, b - 0.2]) cv.box(g, (y - 0.25) * TILES_PER_M, g + 0.08, (y + 0.3) * TILES_PER_M, 0, z - 2, 0x8f6032, 0x7a5230, 0x5f3f25);
       }
     }
     return;
   }
-  // A pair of coloured bays runs behind the crowd, clear of the counter.
-  for (const [start, end, side] of [[0, 16, 'home'], [16, 23, 'away']] as const) {
-    const colour = KIT_BASE[side].jersey;
-    panel(cv, start, end - start, wall, 30, 42, colour);
-    wallText(cv, side === 'home' ? 'HOME END' : 'VISITORS', start + 1, wall, 39, luminance(colour) > 150 ? INK : CHALK);
+  // The gates follow the occupied sections. A neutral fixture has no home end.
+  for (const [start, end, side] of [[0, homeEnd(), 'home'], [visitorsFrom(), x1 * HALLS[2]!.standTo, 'away']] as const) {
+    const colour = neutral ? 0x1b5e61 : KIT_BASE[side].jersey;
+    panel(cv, start, end - start, wall, 47, 59, colour);
+    const name = neutral ? (side === 'home' ? 'BAY A' : 'BAY B') : side === 'home' ? 'HOME END' : 'VISITORS';
+    wallText(cv, name, start + 1, wall, 56, luminance(colour) > 150 ? INK : CHALK);
   }
-  // The canteen hatch in the wall, its counter, and the queue that misses the second quarter.
-  const x = x1 * HALLS[2]!.standTo + 1;
-  panel(cv, x, 5.2, wall, 12, 40, 0xeef0e8);
-  panel(cv, x + 0.2, 4.8, wall, 14, 30, 0xffe29a, (u, v) => (v < 24 && Math.floor(u * 40) % 7 < 4 ? [0xc0392b, 0x2f7d5b, 0x3a6ea5][Math.floor(u * 40 / 7) % 3]! : 0xffe29a));
-  panel(cv, x + 0.2, 4.8, wall, 31, 39, 0xc0392b);
-  wallText(cv, 'CANTEEN', x + 0.8, wall, 38, CHALK);
-  cv.box(x * TILES_PER_M, wall * TILES_PER_M, (x + 5.2) * TILES_PER_M, (wall + 0.9) * TILES_PER_M, 0, 14, 0xe6dcc4, 0x4f8a8a, 0x35625f);
-  const fans = [KIT_BASE.home, KIT_BASE.away, { jersey: 0x6f7f8f, trim: CHALK }, KIT_BASE.home, { jersey: 0xb9a06a, trim: INK }];
-  fans.slice(0, queue).forEach((k, i) => {
-    const p = cv.at((x + 0.9 + i * 0.75) * TILES_PER_M, (wall + 1.9 + i * 0.62) * TILES_PER_M);
-    const who = drawLivePlayer(appearanceFor(`hoops-canteen-${i}`), buildKit(k.jersey, k.trim, 'plain'), i % 2 ? 'handsOnHips' : 'armsFolded', 0, 'back', false);
-    cv.buf.blit(who, Math.round(p.x) - CENTRE, Math.round(p.y) - FOOT);
-  });
+  canteen(cv, x1 * HALLS[2]!.standTo, x1, wall);
 }
 
 /** The floor out to the edge of the picture on the near sides, where the bigger places have terraces. */
@@ -234,9 +317,6 @@ export function nearFloor(cv: Canvas3D, level: 0 | 1 | 2, { x1, y1, wall }: Plac
   if (level < 2) cv.poly([at(wall, wall), at(0, wall), at(0, y1), at(wall, y1)], c, speck);
 }
 
-/** Only the five queue places affect the cached painting. Gate figures and seated fans stay separate. */
-export const queueSize = ({ level, fill }: Venue): number => level === 2 ? Math.round(Math.min(1, Math.max(0, fill)) * 5) : 0;
-
 const LINE = 0.1;
 /** The Tin Shed's and the School Gym's floor, `wood` being the arena's at the same spot: worn boards with no emblem; the gym's has the key painted and somebody else's sport marked on it. */
 export function bareFloor(level: 0 | 1, x: number, y: number, i: number, j: number, wood: number, key: number): number {
@@ -246,18 +326,12 @@ export function bareFloor(level: 0 | 1, x: number, y: number, i: number, j: numb
   // Out past the lines: a strip of lino, then boards.
   let c = level === 0 ? mix(wood, 0x8f8878, 0.42) : mix(wood, 0xe9b56f, 0.25);
   if (level === 0 && noise2(Math.floor(x * 1.3), Math.floor(y * 1.7), 71) > 0.84) c = mix(c, 0x6f675c, 0.28);
-  if (!inX || !inY) return mix(c, level === 0 ? 0x57524c : 0x4a7a62, level === 0 ? 0.45 : 0.72);
+  if (!inX || !inY) return apron(level, x, y, c);
   const chalk = level === 0 && noise2(i, j, 53) > 0.8 ? mix(CHALK, c, 0.6) : CHALK;
   if (Math.abs(x) < LINE || Math.abs(x - length) < LINE || Math.abs(y) < LINE || Math.abs(y - width) < LINE || Math.abs(x - length / 2) < 0.075) return chalk;
   const depth = Math.min(x, length - x);
-  if (level === 0) {
-    // Short heel marks near the two keys. The line painter runs over them.
-    if (depth < freeThrowLine + 1 && Math.abs(y - width / 2) < keyWidth * 0.7 &&
-        noise2(Math.floor(i / 6), Math.floor((j + i * 0.5) / 2), 18) > 0.965) return mix(c, 0x443728, 0.32);
-    return c;
-  }
-  // Soft bands of reflected daylight on the gym varnish.
-  if ((x + y * 0.35) % 3.6 < 1.2) c = mix(c, 0xfff7db, 0.13);
+  c = finishFloor(level, x, y, i, j, c);
+  if (level === 0) return c;
   if (depth < freeThrowLine && Math.abs(y - width / 2) < keyWidth / 2) return mix(key, c, 0.25);
   if (Math.hypot(x - length / 2, y - width / 2) < centreCircle) return mix(key, c, 0.4);
   // Two badminton courts, in blue, that everyone has learned to ignore.

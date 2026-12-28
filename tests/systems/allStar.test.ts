@@ -60,6 +60,11 @@ it('fills the field with the best three from the other clubs of our league', () 
   expect(enterAllStar('dunk', star())).toBeNull();
   const { field } = allStarEntry(getState(), 'dunk')!;
   expect(field.map((m) => m.clubId === getState().clubId)).toEqual([true, false, false, false]);
+  for (const m of field) {
+    const squad = m.clubId === getState().clubId ? getState().squad : getState().league.clubs.find(c => c.id === m.clubId)!.squad!;
+    expect(m.shirt).toBeDefined();
+    expect(m.shirt).toBe(squad.find(p => p.id === m.id)!.shirt);
+  }
   const ratings = field.slice(1).map((m) => starRating({ stats: m.stats as never }, 'dunk'));
   expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
   expect(enterAllStar('dunk', star())).not.toBeNull(); // one man an event

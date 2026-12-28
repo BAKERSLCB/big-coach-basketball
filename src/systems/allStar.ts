@@ -76,6 +76,7 @@ const man = ({ player: p, clubId }: Pick<Ranked, 'player' | 'clubId'>): AllStarM
   id: p.id, clubId, name: p.name, position: p.position, heightCm: p.heightCm,
   stats: { speed: p.stats.speed, strength: p.stats.strength, stamina: p.stats.stamina, shooting: p.stats.shooting },
   ...(p.appearanceKey ? { appearanceKey: p.appearanceKey } : {}),
+  ...(p.shirt === undefined ? {} : { shirt: p.shirt }),
 });
 
 /** The contest a man of ours would be in, not yet begun; null when he may not go. */

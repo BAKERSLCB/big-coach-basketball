@@ -147,6 +147,9 @@ A career from the rugby league game does not open here.
 - **Week 2 keeps your place.** If you open Events straight after the first match, the coach waits
   for your decision before guiding you back to Build
   ([#101](https://github.com/ch-leon/big-coach-basketball/issues/101)).
+- **The shirt goes with the player.** Your captain can wear 42 in practice, off the bench,
+  at All-Star night and lifting the trophy. The visiting team can field their own 42.
+  New signings keep a free shirt or take the next one available. ([#199](https://github.com/ch-leon/big-coach-basketball/issues/199))
 - **Recruit by need.** Recruit says the two things your side is shortest of against the clubs in your league:
   shooting, size, ball handling, defence at the rim or depth, each with its number and its place. Every free
   agent shows what he adds there, whose minutes he takes, any promise signing him would break, and
@@ -155,8 +158,13 @@ A career from the rugby league game does not open here.
 - **Two hands to the pass.** Watch the receiver stretch for it, bring it into his chest and set his feet for
   a quick shot, a dribble or the next pass ([#218](https://github.com/ch-leon/big-coach-basketball/issues/218)).
 - **Recognise a player in motion.** Look for the runner who glides up court, the guard who hangs
-  on the high bounce and the teammate who celebrates with two fist pumps. The stride follows
-  the player into training ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
+  on the high bounce and the teammate who celebrates a win with two fist pumps. The stride
+  follows the player into training ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
+- **See how they take it.** One shooter leaves his wrist up, another gives a single nod. Watch
+  a hothead unclench his fists after a miss. Tired shoulders sink, and players bring their own
+  gestures to the bench and Shoot Past the Bins
+  ([#222](https://github.com/ch-leon/big-coach-basketball/issues/222),
+  [#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **Set plays for every club.** Take up to three of the six into a match on Matchday ▸ Game plan, where each says whether it suits
   your five. Call a timeout and you can pick the one to run next. Every rival has plays of its own
   ([#123](https://github.com/ch-leon/big-coach-basketball/issues/123)).
@@ -179,8 +187,9 @@ A career from the rugby league game does not open here.
 - **The Cup has some bite.** The club from the lower league hosts, a win over a club from a higher league makes the front
   page and brings 60 more supporters, and the cups you win stand in your home court
   ([#108](https://github.com/ch-leon/big-coach-basketball/issues/108)).
-- **Four courts you can recognise from the sideline.** Look for scuffed timber, gym window light,
-  teal chevrons or the Arena’s gold inlay. The old Shed sign follows the club all the way up
+- **Four courts you can recognise from the sideline.** Look for the Shed’s worn safety tape,
+  the School Gym’s green and gold stripes, the Leisure Centre’s canteen queue and the Arena’s
+  parquet under lights. The old HOME OF HARD KNOCKS sign survives every upgrade
   ([#228](https://github.com/ch-leon/big-coach-basketball/issues/228)).
 - **A home crowd that helps.** Your side shoots a touch better at home, and visitors miss a few more free throws. The bigger and fuller the
   court, the more it helps: a full Arena is worth about 2 more wins in every 100 matches. The same goes for rivals at their place

@@ -10,6 +10,7 @@ export interface TitlePlayer {
   appearanceKey?: string;
   position: Position;
   heightCm?: number;
+  shirt?: number;
 }
 export type TitleStance = 'ball' | 'folded' | 'hips' | 'stand';
 export type TitlePlayerArt = (player: TitlePlayer, kit: Kit, stance: TitleStance) => PixelBuffer;
