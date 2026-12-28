@@ -13,8 +13,9 @@ import { add, blend, blendBody, body, contactPainter, type Body, type Point } fr
 export type DrillPlayerPose = 'idle' | 'run' | 'launch' | 'stair' | 'winded' | 'pass' | 'catch' | 'lift' | 'liftSetup' | 'watch' | 'point' | 'bath' | 'shoot';
 export interface DrillPlayerFrame { pixels: PixelBuffer; anchor?: Point }
 
-export function drillPlayerAppearance(id: string, player?: Pick<Player, 'appearanceKey' | 'position'> & { heightCm?: number }): Appearance {
-  return playerFigure(player?.appearanceKey ?? id, player?.heightCm);
+export function drillPlayerAppearance(id: string, player?: Pick<Player, 'appearanceKey' | 'position' | 'shirt'> & { heightCm?: number }): Appearance {
+  const look = playerFigure(player?.appearanceKey ?? id, player?.heightCm);
+  return player?.shirt === undefined ? look : { ...look, number: player.shirt };
 }
 
 export interface DrillPose {

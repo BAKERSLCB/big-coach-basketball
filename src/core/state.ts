@@ -2,6 +2,7 @@
 // module-singleton store. See ARCHITECTURE §4 and BAK-172. No Phaser, no class
 // instances in state (must JSON round-trip).
 
+import { numberSquad } from '../data/shirts';
 import { awaitingCampReplay } from '../systems/parkedLeagueFixture';
 import type { PlayerCareerHistory, PlayerPopulation } from '../data/playerCareer';
 import { initialPlayerPopulation, installPlayerHistory } from '../systems/playerCareer';
@@ -64,6 +65,7 @@ export type PlayerCeilings = Readonly<Partial<PlayerStats>>;
 export interface Player {
   clubHistory?: PlayerCareerHistory; // required once installed in a canonical roster
   id: string; // seeded deterministic id (no crypto)
+  shirt?: number; // assigned by this club, retained as a preference when released
   catalogueId?: string; // fixed identity carried through transfers, release and retirement
   appearanceKey?: string; // permanent art key, absent for players drawn by career ID
   name: string;
@@ -677,7 +679,7 @@ export function buildNewGameState(
     week: 1,
     preseason: 1,
     season: 1,
-    squad,
+    squad: numberSquad(squad),
     facilities: [],
     ...(options.openAll ? {} : { unlocks: { facilities: [...STARTING_FACILITIES], screens: [] } }),
     freeAgents,

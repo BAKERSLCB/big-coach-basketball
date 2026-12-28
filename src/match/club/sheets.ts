@@ -1,6 +1,8 @@
 // src/match/club/sheets.ts — the club's side of a match. The club picks a `TeamSheet`: real
 // players by position, a bench, a plan and a captain. `hoopsSheets` turns two of those into
 // the ten-man sheets the basketball match plays, which is the only place the two meet.
+import { numberSquad, shirtNumber, validShirt } from '../../data/shirts';
+import { hashString } from '../../utils/hashString';
 import { makeRng } from '../../utils/rng';
 import { randomName } from '../../data/names';
 import { overallRating, rollHeight } from '../../data/player';
@@ -17,17 +19,10 @@ import { minutesPlan, type HoopsPlayerSheet, type HoopsTeamSheet } from '../hoop
 import { coveredMinutes, validMinutes } from './minutes';
 import { BENCH, DEFAULT_ROTATION, DEFAULT_TACTICS, DEFENCES, OFFENCES, PLAY_IDS, STARTER_PLAYS, type PlayId, type TeamTactics } from './plans';
 
+export { hashString, shirtNumber };
+
 const clampStat = (n: number): number => Math.max(1, Math.min(STAT_MAX, n));
 const STAT_KEYS = ['speed', 'strength', 'stamina', 'handling', 'shooting', 'hoopsIQ'] as const;
-
-export function hashString(s: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h >>> 0;
-}
 
 const mean = (xs: number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
 
@@ -35,6 +30,7 @@ function toRosterEntry(p: Player): RosterEntry {
   return {
     name: p.name, position: p.position, stats: { ...p.stats }, id: p.id, heightCm: p.heightCm,
     ...(p.appearanceKey ? { appearanceKey: p.appearanceKey } : {}),
+    ...(p.shirt !== undefined ? { shirt: p.shirt } : {}),
     injuryRisk: p.injuryRisk,
     ...(p.traits.length > 0 ? { traits: [...p.traits] } : {}),
   };
@@ -61,7 +57,7 @@ export function teamSheetFromSquad(
   players: readonly Player[], clubId: string, name: string, colors: [string, string],
   selection?: Selection, away?: LineupAvailability, adjustStats?: (player: Player) => PlayerStats, traineeId?: string,
 ): TeamSheet {
-  const fit = players.filter((p) => isSelectable(p, away));
+  const fit = numberSquad([...players]).filter((p) => isSelectable(p, away));
   if (fit.length === 0) throw new Error('no fit players');
   const ranked = [...fit].sort((a, b) => overallRating(b) - overallRating(a));
   const remaining = new Map(fit.map((p) => [p.id, p] as const));
@@ -145,6 +141,7 @@ export function teamSheetFromRival(club: RivalClub): TeamSheet {
   const names = makeRng(hashString(`names:${club.id}`)); // its own stream, so the men stay the same as the club's strength moves
   const quality: TraitQuality = club.strength >= 70 ? 'star' : club.strength >= 50 ? 'average' : 'rookie';
   const used = new Set<string>();
+  const shirts = new Set<number>();
   const five = (drop: number): RosterEntry[] => LINEUP_SLOTS.map((position) => {
     let name = randomName(names);
     for (let guard = 0; used.has(name) && guard < 20; guard++) name = randomName(names);
@@ -152,7 +149,7 @@ export function teamSheetFromRival(club: RivalClub): TeamSheet {
     const roll = (): number => clampStat(Math.round(club.strength - drop + rng.int(-8, 8)));
     const stats: PlayerStats = { speed: roll(), strength: roll(), stamina: roll(), handling: roll(), shooting: roll(), hoopsIQ: roll() };
     const traits = rollTraits(rng, position, quality);
-    return { name, position, stats, heightCm: rollHeight(rng, position), ...(traits.length > 0 ? { traits } : {}) };
+    return { name, shirt: shirtNumber(name, shirts), position, stats, heightCm: rollHeight(rng, position), ...(traits.length > 0 ? { traits } : {}) };
   });
   const roster = five(0);
   const star = club.strength >= GOLD_STAR_STRENGTH ? goldStarIndex(roster, (p) => overallRating(p as Pick<Player, 'stats' | 'position'>)) : -1;
@@ -212,16 +209,8 @@ function matchStats(entry: RosterEntry, edge: number): HoopsPlayerSheet['stats']
   return { ...rest, iq: hoopsIQ };
 }
 
-/** A steady shirt number for a man: from his id, the next one free if it is in `taken`, which it joins. */
-export function shirtNumber(id: string, taken: Set<number>): number {
-  let num = hashString(`shirt:${id}`) % 55 + 1;
-  while (taken.has(num)) num = num % 55 + 1;
-  taken.add(num);
-  return num;
-}
-
-/** The ten of a side, starters then bench, each in position order; `taken` holds the shirt numbers already worn. */
-function sideMen(sheet: TeamSheet, edge: number, taken: Set<number>): SideMan[] {
+/** The ten of a side, starters then bench, each in position order. */
+function sideMen(sheet: TeamSheet, edge: number, legacy: Set<number>): SideMan[] {
   const starters = LINEUP_SLOTS.map((pos) => sheet.roster?.find((r) => r.position === pos));
   // A sheet without a slot order (best five by rating) puts whoever is left in the open places.
   const spare = (sheet.roster ?? []).filter((r) => !starters.includes(r));
@@ -229,14 +218,20 @@ function sideMen(sheet: TeamSheet, edge: number, taken: Set<number>): SideMan[] 
   // The bench in the match's order: seat i covers position i.
   const seats = coverSeats((sheet.bench ?? []).slice(0, BENCH.size), sheet.backups);
   let extra = 0;
-  return [...starters, ...seats].map((entry, place): SideMan => {
+  const entries = [...starters, ...seats];
+  const taken = new Set(entries.flatMap(p => validShirt(p?.shirt) ? [p.shirt] : []));
+  const recorded = taken.size > 0;
+  return entries.map((entry, place): SideMan => {
     const pos = LINEUP_SLOTS[place % ON_FIELD]!;
-    const num = shirtNumber(entry?.id ?? entry?.name ?? `${sheet.clubId}:${place}`, taken);
+    const key = entry?.id ?? entry?.name ?? `${sheet.clubId}:${place}`;
+    // Preserve legacy sheets and the original height seed for every volunteer.
+    const old = shirtNumber(key, legacy);
+    const num = !recorded ? old : validShirt(entry?.shirt) ? entry.shirt : shirtNumber(key, taken);
     const starter = place < ON_FIELD;
     if (!entry) {
       const name = VOLUNTEERS[extra++ % VOLUNTEERS.length]!;
       const v = VOLUNTEER;
-      return { starter, sheet: { name, num, pos, heightCm: rollHeight(makeRng(num), pos), stats: { speed: v, strength: v, stamina: v, handling: v, shooting: v, iq: v } } };
+      return { starter, sheet: { name, num, pos, heightCm: rollHeight(makeRng(old), pos), stats: { speed: v, strength: v, stamina: v, handling: v, shooting: v, iq: v } } };
     }
     return { entry, starter, sheet: {
       name: shortName(entry.name), num, pos: starter ? pos : entry.position,
@@ -271,11 +266,11 @@ export const INJURY_CHANCE = 0.022;
 export const injuryChance = (entry: Pick<RosterEntry, 'injuryRisk' | 'traits'>, rate: number): number =>
   INJURY_CHANCE * ((entry.injuryRisk ?? 20) / 20) * rate * (entry.traits?.some((t) => t.id === 'injuryProne') ? 1.6 : 1);
 
-/** Both club sheets as the match plays them. No two men wear the same number. `injuryRate` is × the injury chance (the difficulty's). */
+/** Both club sheets as the match plays them. Each club has its own set of shirts. `injuryRate` is × the injury chance (the difficulty's). */
 export function hoopsSides(home: TeamSheet, away: TeamSheet, edge?: DifficultyEdge, injuryRate = 1): HoopsSides {
-  const taken = new Set<number>();
+  const legacy = new Set<number>();
   const build = (sheet: TeamSheet, side: 'home' | 'away'): [HoopsTeamSheet, HoopsSides['men']] => {
-    const men = sideMen(sheet, edge?.side === side ? edge.points : 0, taken);
+    const men = sideMen(sheet, edge?.side === side ? edge.points : 0, legacy);
     const tactics = sheet.tactics ?? DEFAULT_TACTICS;
     for (const m of men) if (m.entry) m.sheet.injury = injuryChance(m.entry, injuryRate);
     const sheets = men.map((m) => m.sheet);

@@ -320,7 +320,8 @@ describe('the Drills screen', () => {
     run.click();
     const animation = body().querySelector('[data-drill-animation="chaseTheUte"]')!;
     expect(animation.querySelectorAll('[data-drill-actor]').map(n => n.attrs['data-drill-actor'])).toEqual(ids);
-    expect(animation.words()).toContain(before.squad.find(p => p.id === ids[0])!.name);
+    const trainee = before.squad.find(p => p.id === ids[0])!;
+    expect(animation.words()).toContain(`#${trainee.shirt} ${trainee.name}`);
     expect(body().querySelector('[data-drills-applied]')).toBeNull();
     expect(JSON.parse(bytes.get(slotKey(1))!).clubLoop.electrolytes).toBe(12);
     animation.querySelector('[data-drill-skip]')!.click();

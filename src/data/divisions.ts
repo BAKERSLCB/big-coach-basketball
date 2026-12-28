@@ -1,3 +1,4 @@
+import { numberSquad } from './shirts';
 import { installPlayerHistory } from '../systems/playerCareer';
 // Dormant regional world construction (#573). Calling this does not select a
 // pack, replace a career, activate a calendar or apply financial rules.
@@ -210,14 +211,14 @@ export function createDivisionWorld(
     if (!players) throw new Error(`Opening squad for ${identity.id} does not fit the ${tier} cap`);
     // A dealt squad gets its Gold star here, as a generated one does (Specials, #1584).
     const dealt = withGoldStar(players, { id: identity.id, strength: squadStrength(players) });
-    clubs.push({ id: identity.id, name: identity.name, colors: [...identity.colors], strength: squadStrength(dealt), squad: dealt.map(p => installPlayerHistory(p, identity.id, { season: 1, week: 1 })), cash: AI_OPENING_CASH, capAccount });
+    clubs.push({ id: identity.id, name: identity.name, colors: [...identity.colors], strength: squadStrength(dealt), squad: numberSquad(dealt.map(p => installPlayerHistory(p, identity.id, { season: 1, week: 1 }))), cash: AI_OPENING_CASH, capAccount });
   }
   const schedule = buildDivisionSchedule(profile, pack, 1,
     Object.fromEntries(profile.divisions.map(d => [d.id, d.entrants.map(e => e.clubId)])), seed);
   // Preserve the dormant fresh-world public contract: activation owns dates.
   const instances = schedule.instances.map(i => ({ ...i, status: 'entered' as const, stageId: null,
     fixtures: i.fixtures.map(({ slot: _slot, ...f }) => ({ ...f, status: 'pending' as const })) }));
-  return { ...schedule, clubs, squad, instances, ...(bigThree ? { bigThree } : {}) };
+  return { ...schedule, clubs, squad: numberSquad(squad), instances, ...(bigThree ? { bigThree } : {}) };
 }
 
 

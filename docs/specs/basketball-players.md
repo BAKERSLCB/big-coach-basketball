@@ -34,6 +34,20 @@ come in through Lineup. The rules are in [match/club/minutes.ts](../../src/match
 - **The match plays to the board.** `hoopsSides` (`src/match/club/sheets.ts`) hands the coach's own minutes and backups to the engine; a preset is handed on as a preset, so those matches are unchanged. With nobody from the club to back a starter up, his minutes are the whole match, on the board too, and a volunteer only comes on when he has to.
 - Each man's promise shows as his least share, and a change that breaks one is held until the coach confirms it (#96). Foul worry is not shown: the club keeps no foul history to base it on. A new club starts on Standard, not on "Do it for me".
 
+### Club shirts · #199 · 28 December 2026
+
+The club assigns a shirt from 1 to 55 when a player joins. Everyone in the squad,
+including injured and unused players, keeps theirs. A signing keeps a free shirt
+or takes the next free number, wrapping to 1. A release frees the shirt. Retiring
+shirts is a separate decision under #121. Two clubs may field the same number.
+Use the club and player IDs to identify the person and the confirmed lineup to
+tell a starter from a reserve.
+
+Load older squads in permanent ID order to settle any collisions once. Keep past
+boxes and saved match sheets intact, including the original draw on sheets from
+before club shirts. The match lab keeps its own draw. The 23-opponent, transfer,
+substitution and second-season checks live in `tests/match/club/shirts.test.ts`.
+
 ## 2. Promises and moods
 
 As [club features §3](basketball-club-features.md#3-promised-minutes-and-moods). The first version

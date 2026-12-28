@@ -135,6 +135,8 @@
   right: calc(50% - 6px);
   height: 84px;
   display: grid;
+  /* The court sprite has a taller intrinsic size than the phone podium. */
+  grid-template-rows: minmax(0, 1fr);
   place-items: end end;
   transform-origin: 50% 95%;
 }

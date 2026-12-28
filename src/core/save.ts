@@ -1,3 +1,4 @@
+import { withClubShirts } from '../data/shirts';
 import { awaitingCampReplay, CHALLENGE_REPLAY_PROBLEM, inconsistentChallengeReplay } from '../systems/parkedLeagueFixture';
 import { leagueCareerStateProblem } from '../systems/leagueEntryValidation';
 import { repairClosedSeasonTrip } from '../systems/leagueTripRepair';
@@ -130,7 +131,10 @@ export type MigrateResult =
  */
 export function migrateState(raw: unknown): MigrateResult {
   try {
-    return migrateChecked(raw);
+    const result = migrateChecked(raw);
+    if (!result.ok) return result;
+    const state = withClubShirts(result.state);
+    return state === result.state ? result : { ...result, state };
   }
   catch { return { ok: false, outcome: 'unrecoverable', reason: 'corrupt', message: 'Save could not be migrated.' }; }
 }

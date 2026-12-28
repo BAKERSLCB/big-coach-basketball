@@ -15,6 +15,7 @@ describe('season honour reveals', () => {
       const id = game.lineup.starters.find(Boolean)!;
       const captain = game.squad.find(player => player.id === id)!;
       game.lineup.captain = id;
+      captain.shirt = 42;
       const booked = grantGear(game, 'goldLaces', 'minorPremiership').state;
       loadState(booked);
       const show = (unlockedLaces: boolean) => {
@@ -29,6 +30,7 @@ describe('season honour reveals', () => {
       const first = show(true);
       expect(first.querySelector('[data-honour-art="shield"]')).not.toBeNull();
       expect(first.querySelector('[data-honour-captain]')?.getAttribute('data-honour-captain')).toBe(id);
+      expect(first.querySelector('[data-honour-captain]')?.getAttribute('data-honour-shirt')).toBe('42');
       expect(first.words()).toContain(captain.name);
       expect(first.querySelector('[data-minor-reward]')?.words()).toContain('Gold Laces unlocked');
       first.children.find(node => node.textContent === 'Back to club')!.click();

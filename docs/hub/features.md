@@ -140,6 +140,9 @@ A career from the rugby league game does not open here.
 - **Week 2 keeps your place.** If you open Events straight after the first match, the coach waits
   for your decision before guiding you back to Build
   ([#101](https://github.com/ch-leon/big-coach-basketball/issues/101)).
+- **The shirt goes with the player.** Your captain can wear 42 in practice, off the bench,
+  at All-Star night and lifting the trophy. The visiting team can field their own 42.
+  New signings keep a free shirt or take the next one available. ([#199](https://github.com/ch-leon/big-coach-basketball/issues/199))
 - **Recruit by need.** Recruit says the two things your side is shortest of against the clubs in your league:
   shooting, size, ball handling, defence at the rim or depth, each with its number and its place. Every free
   agent shows what he adds there, whose minutes he takes, any promise signing him would break, and

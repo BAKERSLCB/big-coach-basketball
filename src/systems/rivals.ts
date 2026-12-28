@@ -1,3 +1,4 @@
+import { numberSquad } from '../data/shirts';
 import type { CareerActionClock } from '../core/season';
 import { bigThreeOf } from '../content/career/bigThree';
 // src/systems/rivals.ts — rival clubs with real squads (GitHub #74). Each rival
@@ -206,7 +207,7 @@ export function withRivalSquads(clubs: readonly RivalClub[], rngSeed: number, pl
     if (!admitted) throw new Error(`Opening squad for ${c.id} does not fit the ${tier} cap`);
     return withDerivedStrength({
       ...c,
-      squad: admitted,
+      squad: numberSquad(admitted),
       cash: c.cash ?? AI_OPENING_CASH,
       capAccount: c.capAccount ?? freshCapAccount(tier),
     });
@@ -430,7 +431,7 @@ export function rivalSigningTick(clubs: readonly RivalClub[], freeAgents: readon
       const ovr = overallRating(target);
       signed.push({ clubId: club.id, playerId: target.id, overall: ovr, reason: need?.kind ?? 'upgrade' });
       if (ovr >= notable) news.push(`${club.name} sign ${Math.round(ovr)}-rated ${target.position} ${target.name}.`);
-      club = withDerivedStrength({ ...club, cash: cash - fee - payout, capAccount: reconcileProtection(room.squad, account, season), squad: [...room.squad, signedPlayer] });
+      club = withDerivedStrength({ ...club, cash: cash - fee - payout, capAccount: reconcileProtection(room.squad, account, season), squad: numberSquad([...room.squad, signedPlayer]) });
     }
     out[i] = club;
   }
@@ -640,7 +641,7 @@ export function rolloverRivals(clubs: readonly RivalClub[], rng: Rng, playerId =
         emergencyDealEndSeason: season, emergencyForPlayerId: entry.vacancies[i]!, joinedSeason: season }, season, 1), id, { season, week: 1 }, 'emergency');
       squad.push(emergency); emergencyIds.push(emergency.id); juniors++;
     }
-    club = withDerivedStrength({ ...club, squad, cash, capAccount: protectAddedDeals(squad, club.capAccount!, season, emergencyIds) });
+    club = withDerivedStrength({ ...club, squad: numberSquad(squad), cash, capAccount: protectAddedDeals(squad, club.capAccount!, season, emergencyIds) });
     // A club that has grown into a Gold star's strength, or lost its star, names one for the season (#1584).
     club = { ...club, squad: withGoldStar(club.squad!, club) };
     prepared.set(id, { ...entry, club });
@@ -672,7 +673,7 @@ function rolloverRivalPopulationCandidate(state: GameState, rng: Rng, checked = 
     if (!admitted) return { ok: false, state, notices: [], error: 'Rival emergency birth admission failed' };
     const replacements = new Map(births.map((p, i) => [p.id, admitted.players[i]!]));
     next = { ...next, playerPopulation: admitted.playerPopulation, league: { ...next.league, clubs: next.league.clubs.map(c => c.id !== club.id ? c : { ...c,
-      squad: c.squad!.map(p => replacements.get(p.id) ?? p), capAccount: { ...c.capAccount!, protectedIds: c.capAccount!.protectedIds.map(id => replacements.get(id)?.id ?? id),
+      squad: numberSquad(c.squad!.map(p => replacements.get(p.id) ?? p)), capAccount: { ...c.capAccount!, protectedIds: c.capAccount!.protectedIds.map(id => replacements.get(id)?.id ?? id),
         ...(c.capAccount!.protectedTerms ? { protectedTerms: c.capAccount!.protectedTerms.map(t => ({ ...t, playerId: replacements.get(t.playerId)?.id ?? t.playerId })) } : {}) } }) } };
   }
   const market = intakeUnsignedMarket(archiveRetirees(reconcileShortlist(next), result.retiredPlayers, state));

@@ -16,6 +16,8 @@ export interface RosterStats {
 
 /** One named player on a team sheet (commentary + playback + actor rolls). */
 export interface RosterEntry {
+  /** The actual shirt at tip-off. Absent on matches saved before club shirts. */
+  shirt?: number;
   name: string;
   position: Position;
   /** When present, weights outcome-tied actor selection (BAK-206 phase 4). */

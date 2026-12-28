@@ -1,3 +1,4 @@
+import { numberSquad } from '../data/shirts';
 import { reconcileMiniMissionRoster } from './miniMissions/participants';
 import { returnDepartingGear } from './gear';
 import { awaitingCampReplay } from './parkedLeagueFixture';
@@ -182,8 +183,9 @@ export function prepareSigning(s: GameState, playerId: string, intoLineup = fals
   }
 
   const { junior: _junior, departed: _departed, ...rest } = forgetMinutes(agent);
-  const signed = openClubSpell(signForRestOfSeason({ ...installPlayerHistory(rest, 'unsigned', clock), joinedSeason: clock.season }, clock.season, clock.week, clock.duration, role), s.clubId, clock, 'signing', fee);
-  const squad = [...s.squad, signed];
+  const arrival = openClubSpell(signForRestOfSeason({ ...installPlayerHistory(rest, 'unsigned', clock), joinedSeason: clock.season }, clock.season, clock.week, clock.duration, role), s.clubId, clock, 'signing', fee);
+  const squad = numberSquad([...s.squad, arrival]);
+  const signed = squad[squad.length - 1]!;
   const placed = intoLineup ? placeSigning(s.lineup, squad, signed, awayPlayerIds(s)) : undefined;
   const next = reconcileShortlist(bookPlayerMovement({ ...s, freeAgents: s.freeAgents.filter(p => p.id !== playerId), squad,
     ...(placed ? { lineup: placed.lineup } : {}) }, -fee, 'transfers', clock));
