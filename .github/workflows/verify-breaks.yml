@@ -1,4 +1,4 @@
-name: Basketball pictures for 278-line
+name: Basketball pictures for 279-first
 on:
   push:
     branches: [codex/hoops-matchday-proof]
@@ -14,12 +14,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 0898c69c1cde7eb238e261ca38d07875a0742fe2
+          ref: 8391543152cd28e7c76290aae65f760d355465b2
           path: before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 32c5517fc397a9ab5b38decfdb31e3e3b0bcb509
+          ref: 07f6708f58772c42a663db27edcf8cab7cda73b4
           path: after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -28,21 +28,23 @@ jobs:
           cache: npm
       - name: Check both commits and install the same browsers
         run: |
-          (cd before && test "$(git rev-parse HEAD)" = "0898c69c1cde7eb238e261ca38d07875a0742fe2" && npm ci --no-audit --no-fund)
-          (cd after && test "$(git rev-parse HEAD)" = "32c5517fc397a9ab5b38decfdb31e3e3b0bcb509" && npm ci --no-audit --no-fund)
+          (cd before && test "$(git rev-parse HEAD)" = "8391543152cd28e7c76290aae65f760d355465b2" && npm ci --no-audit --no-fund)
+          (cd after && test "$(git rev-parse HEAD)" = "07f6708f58772c42a663db27edcf8cab7cda73b4" && npm ci --no-audit --no-fund)
           (cd after && npx playwright-core install --with-deps chromium webkit)
       - name: Compare the same inputs
         run: |
           mkdir -p results
           (cd before && git rev-parse HEAD) > results/before.txt
           (cd after && git rev-parse HEAD) > results/after.txt
-          (cd before && npm run build)
-          (cd after && npm run build)
-          (cd after && BEFORE=../before/dist AFTER=dist PROOF_OUT=../results PROOF_PORT=52802 node ../scripts/matchday/line.mjs)
+          (cd before && BASELINE=1 PROOF_OUT="$GITHUB_WORKSPACE/results/before" node ../scripts/matchday/first.mjs)
+          (cd after && BASELINE= PROOF_OUT="$GITHUB_WORKSPACE/results/after" node ../scripts/matchday/first.mjs)
+          (cd before && BASELINE=1 PROOF_OUT="$GITHUB_WORKSPACE/results/complete-before" node ../scripts/matchday/allwatch.mjs)
+          (cd after && BASELINE= PROOF_OUT="$GITHUB_WORKSPACE/results/complete-after" node ../scripts/matchday/allwatch.mjs)
+          node -e 'let fs=require("fs"),a=process.argv.slice(1).map(p=>require("./"+p).digest); if(a.length!==32||new Set(a).size!==1)throw Error(JSON.stringify(a));console.log("32 reports, one career",a[0])' results/*/*/*/receipts.json
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: basketball-278-line
+          name: basketball-279-first
           path: results
           retention-days: 90
           if-no-files-found: error
