@@ -46,7 +46,9 @@ export const ANIM = {
   stance: 7,
   party: 9,
   /** How long the scorer (and the passer who set it up) celebrates, the stealer lunges, a rebounder comes down with it. */
-  celebrate: 1.6,
+  celebrate: 1,
+  lobPasser: 1.6,
+  setback: 0.75,
   steal: 0.5,
   reboundCatch: 0.2,
   /** A rebounder this near where a miss comes down goes up for it, if he is there by `reboundBy` of its fall, and takes it at `reboundTake`. */
@@ -126,6 +128,8 @@ export interface Moments {
   /** The last pass, if it was a lob: when it was thrown, and to whom. */
   lobTick: number;
   lobTo: number;
+  /** Original shooter, including his roster identity on a rejection. */
+  setback?: HoopsEvent | undefined;
   missTick: number;
   missSide: Side;
   /** Keep the recorded shooter and release spot for a seek into the landing. */
@@ -168,6 +172,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
   out.makeFouled = false;
   out.makeDunk = undefined;
   out.makeAt = undefined;
+  out.setback = undefined;
   out.rimMiss = undefined;
   out.rimMissBreak = undefined;
   out.lobTick = -Infinity;
@@ -204,6 +209,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
       out.makeHorn = e.tick === horn;
       need--;
     } else if (e.kind === 'miss' && out.missTick === -Infinity) {
+      out.setback ??= e;
       out.missTick = e.tick;
       out.missSide = e.side;
       if (e.zone === 'rim' && !e.flop) {
@@ -232,6 +238,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
       out.blockOn = e.to ?? -1;
       // The shot is the event before it.
       const on = history[k - 1];
+      if (on?.kind === 'shot' && on.tick === e.tick && on.player === e.to) out.setback ??= on;
       out.blockRim = on?.kind === 'shot' && on.zone === 'rim';
       out.blockOop = on?.kind === 'shot' && on.oop === true;
       need--;
@@ -252,6 +259,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
 }
 
 export interface AnimPick {
+  response?: HooperPicture['response'];
   weight?: HooperPicture['weight'];
   /** A missed attempt comes down from the same grip without starting a show. */
   landing?: HoopsEvent | undefined;
@@ -475,6 +483,7 @@ export function shotShown(s: HoopsSnapshot, time: number): number {
  * are the painter's own reels (art/hooper/picture.ts).
  */
 export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPick {
+  out.response = undefined;
   out.recovery = undefined;
   out.challenge = undefined;
   out.moving = false;
@@ -491,6 +500,23 @@ export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimP
   out.ball = b.kind === 'held' && b.by === i;
   act(i, motion, ctx, out);
   out.weight = contactWeight(i, ctx, out);
+  if (out.weight) out.response = undefined;
+  else if (ctx.snap.phase === 'rebound' && b.kind === 'loose' && b.chaser !== i && !out.ball && !out.show && !out.landing) {
+    const shot = ctx.moments.setback;
+    const p = ctx.snap.players[i]!;
+    const man = ctx.snap.men[p.man]!;
+    // On the way back he has a moment for a gesture. Running to the
+    // boards, only his face changes. End both on the actual recovery.
+    if (shot && shot.tick === b.t0 && shot.player === i && shot.man === p.man && (p.job === 'get-back' || p.job === 'crash')
+      && !man.hurt && !man.out && !ctx.snap.reel && !ctx.snap.exhibition && !ctx.snap.changes.some(c => c.player === i)) {
+      const start = shot.tick + (shot.kind === 'shot' ? blockContact(ctx.snap, shot.tick) / TICK_S : 0);
+      const age = since(ctx.time, start);
+      if (age >= 0 && age < ANIM.setback) out.response = {
+        kind: 'setback', beat: play(age / ANIM.setback, 0, FRAMES.celebrate - 1), tired: man.legs < ANIM.tired,
+        faceOnly: p.job === 'crash' && (out.anim === 'run' || out.anim === 'trudge'),
+      };
+    }
+  }
   if (out.weight?.move === 'dive' || out.weight?.move === 'scoop') return set(out, 'hold', 0, 0, out.weight.beat >= PICKUP.up);
   return out;
 }
@@ -700,9 +726,17 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     const f = down < 0.12 ? 0 : down > SHOW.floored - 0.16 ? 3 : 1 + (Math.floor(down * 5) % 2);
     return set(out, 'floored', f, f === 0 ? 0.25 : 0, true);
   }
-  if (sm >= 0 && sm < ANIM.celebrate && afterScore && !s.exhibition && !out.ball && !liveAgain && (assisted || (scored && !wasDunk(s, m)))) {
-    if (assisted && m.makeOop) return set(out, 'swagger', 4 + (Math.floor(sm * SHOW.strutFps) % 2));
-    return set(out, 'celebrate', Math.floor(sm * ANIM.party + (scored ? 0 : 4)) % FRAMES.celebrate);
+  const lobPasser = assisted && m.makeOop;
+  if (sm >= 0 && sm < (lobPasser ? ANIM.lobPasser : ANIM.celebrate) && afterScore && !s.exhibition && !out.ball
+    && !liveAgain && (assisted || (scored && !wasDunk(s, m)))
+    && p.job !== 'sub' && !s.changes.some(c => c.player === i) && !s.men[p.man]!.hurt && !s.men[p.man]!.out) {
+    if (lobPasser) return set(out, 'swagger', 4 + (Math.floor(sm * SHOW.strutFps) % 2));
+    if (s.reel) return set(out, 'celebrate', Math.floor(sm * ANIM.party + (scored ? 0 : 4)) % FRAMES.celebrate);
+    const frame = play(sm / ANIM.celebrate, 0, FRAMES.celebrate - 1);
+    out.response = { kind: scored ? 'score' : 'support', beat: frame, tired: spent };
+    // As the guard turns to get back, let the gesture finish over his stride.
+    if (sm >= 0.25 && faster(ANIM.runSpeed)) return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle));
+    return set(out, 'celebrate', frame);
   }
 
   // A blocked shot: a hand gets to it on its way up, and he comes down without it.

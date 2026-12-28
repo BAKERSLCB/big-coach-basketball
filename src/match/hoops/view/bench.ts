@@ -221,6 +221,7 @@ export class BenchView {
     const man = now.men[t.man];
     const spent = !!man && man.legs < ANIM.tired;
     const slow = (fps: number, n: number): number => Math.floor(time * TICK_S * fps + t.man * 2.7) % n;
+    f.response = undefined;
     f.view = 'back';
     f.left = false;
     if (t.doing === 'sat') {
@@ -242,7 +243,13 @@ export class BenchView {
       }
       f.anim = 'celebrate';
       const elapsed = r.kind === 'steal' ? r.age : since;
-      f.frame = still ? 2 : Math.floor(elapsed * ANIM.party) % FRAMES.celebrate;
+      if (r.kind === 'win' || now.exhibition || now.reel) {
+        f.frame = still ? 2 : Math.floor(elapsed * ANIM.party) % FRAMES.celebrate;
+        return;
+      }
+      // One personal response to the play, then settle instead of repeating.
+      f.frame = still ? 3 : Math.min(FRAMES.celebrate - 1, Math.floor(elapsed * ANIM.party));
+      f.response = { kind: 'support', beat: f.frame, tired: spent };
       return;
     }
     if (t.gone >= long(t.path)) {

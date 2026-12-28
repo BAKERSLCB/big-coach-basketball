@@ -7,7 +7,7 @@ import { OPENING_CATALOGUE } from '../../src/content/career/playerCatalogue';
 import { profileAppearanceKey } from '../../src/data/playerAppearance';
 
 const frames: Record<DrillPlayerPose, number> = {
-  idle: 2, run: 6, launch: 6, stair: 12, winded: 2, shoot: 6,
+  idle: 2, run: 6, launch: 6, stair: 12, winded: 2, shoot: 6, respond: 8,
   pass: 9, catch: 9, lift: 11, liftSetup: 9, watch: 9, point: 9, bath: 9,
 };
 
@@ -44,6 +44,18 @@ describe('training drill player art', () => {
       }
       for (const style of ['drive', 'glide'] as const) expect(run(i, style)).toEqual(run(i + 6, style));
     }
+  });
+
+  it('keeps both hands visible outside the shirt in a wide reaction, then returns to idle', () => {
+    for (const style of ['veteran', 'young', 'showman'] as const) {
+      const { body, near, far } = drillPose('respond', 3, undefined, undefined, style)!;
+      // The near shoulder is on the right in the practice drawing.
+      expect(near[0]).toBeGreaterThan(body.shoulder[0] + 8);
+      expect(far[0]).toBeLessThan(body.shoulder[0] - 8);
+      if (style !== 'veteran') expect(near[1]).toBeLessThan(body.shoulder[1] - 5);
+    }
+    const player = drillLook(profiles[0], '41');
+    expect(drawDrillPlayer(player, kit, 'respond', 7).pixels.data).toEqual(drawDrillPlayer(player, kit, 'idle', 0).pixels.data);
   });
 
   it('keeps a topknot distinct from a ponytail in the small drill pictures', () => {

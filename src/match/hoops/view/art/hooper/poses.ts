@@ -8,6 +8,8 @@
 // the rugby build: hips 50 up, collar 39 above them, a 60-texel head above that.
 import { bitePose, driveKey, driveReach, liftArc, runnerFinish, shotKey } from './offensiveStyle';
 import { weightPose } from './weightPose';
+import type { Brows } from '../../../../../art/playerExpression';
+import { gestureFor } from '../../../../../art/playerResponse';
 import { actionPose } from './actionStyle';
 import { handlePose } from './handleStyle';
 import { signalPose } from './signal';
@@ -53,6 +55,7 @@ export interface Pose {
   headAngle: number;
   headLift: number;
   hairSway: number;
+  brows?: Brows;
   mouth?: ChibiLook['restingMouth'];
 }
 
@@ -967,9 +970,40 @@ function moveWrist(arm: Arm, dx: number, dy: number): void {
   arm.elbow = joint(arm.shoulder, arm.wrist, 20.5, bend);
 }
 
+/** Keep the underlying feet, even when turning to get back on defence. A
+ * rejected shooter can wince on the way down, but his landing owns both arms. */
+function respond(a: ChibiLook, p: HooperPicture, base: Pose): Pose {
+  const g = gestureFor(a.motion?.reaction, p.response!);
+  const t = g.strength;
+  if (!t) return base;
+  const face = { mouth: g.mouth, brows: g.eyes };
+  if (p.response?.faceOnly || p.anim === 'layup' || p.anim === 'jumpShot') return { ...base, ...face };
+  const body = sum(base.neck, g.lean * t, g.drop * t);
+  const arm = (start: Arm, [x, y, hand, aim]: typeof g.near, side: number): Arm => {
+    const high = y < -25;
+    const shift = g.lean + (high ? 6 * side : 0);
+    const drop = g.drop + side * g.tilt * 0.3 - (high ? 6 : 0);
+    const shoulder = sum(start.shoulder, shift * t, drop * t);
+    // In profile the shoulders sit closer together. Keep the upright
+    // forearm clear of the cheek without stretching either half.
+    const reach = p.view === 'side' && y < 0 ? x + side * 7 : x;
+    const scale = Math.min(1, 41 / Math.hypot(reach, y));
+    const wrist = mid(start.wrist, sum(start.shoulder, shift + reach * scale, drop + y * scale), t);
+    const bend = y > 26 ? 17.5 : 20.5;
+    const elbow = joint(shoulder, wrist, bend, [side, 1]);
+    const layer = p.view === 'back' && x * side < 0 ? 'behind' : 'over';
+    return { ...blendArm(start, { shoulder, wrist, elbow, hand, aim, layer }, t), shoulder, wrist, elbow };
+  };
+  return {
+    ...base, ...face, neck: body, tilt: base.tilt + g.tilt * t, headAngle: base.headAngle + g.chin * t,
+    headLift: base.headLift + Math.max(0, p.response?.hand === 'near' ? -g.chin : g.chin) * 0.3 * t,
+    nearArm: arm(base.nearArm, g.near, -1), farArm: arm(base.farArm, g.far, 1),
+  };
+}
+
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
-  const finish = action(a, p);
+  const finish = p.anim === 'celebrate' && p.response ? solve(a, p.view, { nearArm: HANG_NEAR, farArm: HANG_FAR }) : action(a, p);
   const g = p.grip;
   const from = g && basePose(a, { ...p, anim: g.from }, g.frame);
   if (from && p.anim === 'dunkHang') {
@@ -1000,7 +1034,11 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
     }
     base.ball = ball;
   }
-  return p.weight ? weightPose(a, p, base, k => solve(a, p.view, k), blend, moveWrist) : base;
+  if (p.weight) return weightPose(a, p, base, k => solve(a, p.view, k), blend, moveWrist);
+  if (p.response && !p.ball && !p.signal && !p.grip && p.recovery === undefined &&
+      (p.anim === 'celebrate' || p.anim === 'idle' || p.anim === 'spent' || p.anim === 'run' || p.anim === 'trudge'
+        || p.anim === 'layup' || p.anim === 'jumpShot')) return respond(a, p, base);
+  return base;
 }
 
 function action(a: ChibiLook, p: HooperPicture): Pose {
@@ -1023,6 +1061,13 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     return p.rising ? liftArc(blend(pose(f), pose(f + 1), 0.5), p, f) : pose(f);
   }
   const base = basePose(a, p, f);
+  if (p.anim === 'jumpShot' && f === 7 && a.motion?.reaction === 'showman' && a.shotForm === 'standard') {
+    // High and snap releases already keep the wrist up on landing.
+    const hand = basePose(a, p, 6).nearArm;
+    const shoulder = base.nearArm.shoulder;
+    const move = (q: P) => sum(q, shoulder[0] - hand.shoulder[0], shoulder[1] - hand.shoulder[1]);
+    base.nearArm = { ...hand, shoulder, elbow: move(hand.elbow), wrist: move(hand.wrist) };
+  }
   if (dunking(p.anim) && p.anim !== 'dunkHang' && !holding(p)) {
     // A miss leaves the exact grip open. Follow the ball down without
     // the smile or clenched fists of a scoring reaction.

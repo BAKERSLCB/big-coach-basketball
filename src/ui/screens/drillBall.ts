@@ -292,10 +292,18 @@ export function shootPastTheBins(ctx: CanvasRenderingContext2D, actors: readonly
   impact(ctx, { x: SKIM.x + 6, y: SKIM.y + 2 }, hitAge, 1);
 
   // Paint the players in depth order, each with the ball he is still holding.
-  shots.sort((a, b) => a.mark.y - b.mark.y).forEach(({ paint, mark, time, launch, thrown }) => {
+  shots.sort((a, b) => a.mark.y - b.mark.y).forEach(({ paint, mark, time, launch, thrown, flight }) => {
     if (chase >= 0 && chase < chaseDuration) {
       const stride = Math.floor(chase / 77) % 6;
       paint(mark, 1, 'run', stride, stride === 2 || stride === 5 ? -1 : 0);
+      return;
+    }
+    // In pairs and solo the chase takes precedence. With a full cage each
+    // player reacts at his own swish, never while his shot is on the way.
+    const since = actors.length <= 2 ? chase - chaseDuration : (flight?.ringAge ?? -1);
+    const duration = actors.length === 2 ? 260 : 560;
+    if (since >= 0 && since < duration) {
+      paint(mark, 1, 'respond', Math.floor(since * 8 / duration));
       return;
     }
     // Up off the ground from the rise, back down a beat after the release.

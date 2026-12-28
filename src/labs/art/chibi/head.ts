@@ -1,5 +1,5 @@
 // Each view shares the same 60 × 64 mount and keeps the eye line near row 36.
-import type { Mouth } from '../../../art/portraitHead';
+import type { Brows, Mouth } from '../../../art/playerExpression';
 import type { Facing } from '../../../art/prototype/player';
 import type { ChibiLook } from './identity';
 import { jawTools, drawBrows, finishHead, facialHair, capColours, capPattern } from './features';
@@ -10,14 +10,14 @@ import { baseLook, wearFlair } from './flair';
 import { rearColour } from './rearHair';
 import { otherHair, profile, rear, rearCap } from './turns';
 
-export function head(look: ChibiLook, colour: Colour, facing: Facing = 'front', sway = 0, blink = false, brace = false, mouth?: Mouth): PixelBuffer {
+export function head(look: ChibiLook, colour: Colour, facing: Facing = 'front', sway = 0, blink = false, brace = false, mouth?: Mouth, brows?: Brows): PixelBuffer {
   const b = new PixelBuffer(60, 64);
   const worn = baseLook(look);
   const a: ChibiLook = worn.headwear?.kind === 'cap' ? { ...worn, head: 'headgear' } : worn;
   const col = facing === 'back' && !a.reference ? rearColour(colour) : colour;
   const resting = mouth ?? (a.reference || brace ? undefined : a.restingMouth);
-  if (facing === 'front') front(b, a, col, blink, brace, a.reference ? 0 : sway, resting);
-  else if (facing === 'side') profile(b, a, col, blink, resting, brace, sway);
+  if (facing === 'front') front(b, a, col, blink, brace, a.reference ? 0 : sway, resting, brows);
+  else if (facing === 'side') profile(b, a, col, blink, resting, brace, sway, brows);
   else rear(b, a, col, sway);
   crown(b, a, col, sway, facing);
   if (facing === 'back' && a.head === 'headgear') {
@@ -30,7 +30,7 @@ export function head(look: ChibiLook, colour: Colour, facing: Facing = 'front', 
   return b;
 }
 
-function front(b: PixelBuffer, a: ChibiLook, col: Colour, blink: boolean, brace: boolean, sway: number, mouth?: Mouth) {
+function front(b: PixelBuffer, a: ChibiLook, col: Colour, blink: boolean, brace: boolean, sway: number, mouth?: Mouth, brows?: Brows) {
   const { f, g, l, r } = jawTools(b, a, 'front');
   const { skin: s, hair: h } = col;
   const [sd, ss, sm, skin, shine] = s;
@@ -154,7 +154,7 @@ function front(b: PixelBuffer, a: ChibiLook, col: Colour, blink: boolean, brace:
       eyes.l(shine, 22, 42, 25, 43);
     }
   }
-  if (!a.reference && a.features) drawBrows(b, a, col, false);
+  if (!a.reference && (a.features || brows)) drawBrows(b, a, col, false, brows);
   else if (!a.beard) {
     f(d, 18, 31, 21, 28, 26, 27, 30, 28, 33, 30, 27, 29, 23, 30);
     f(d, 42, 30, 45, 28, 49, 27, 52, 29, 51, 30, 46, 29);
