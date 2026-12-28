@@ -132,7 +132,7 @@ export class ClubMatchScene extends HoopsScene {
     document.body.classList.add(MATCH_ACTIVE_CLASS);
     const { fixture, home, away, live } = this.match;
     this.words = new Commentary(live.seed);
-    this.board = new Scoreboard();
+    this.board = new Scoreboard(this.venue.identity);
     this.strip = new BannerStrip();
     this.ticker = new Ticker();
     this.booth = new SoundBooth(matchSound());

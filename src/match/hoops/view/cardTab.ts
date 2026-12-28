@@ -1,6 +1,7 @@
 // src/match/hoops/view/cardTab.ts — what a tab on the full-time card is, and what it is
 // given: the finished match, added up once. Each tab keeps its model, its drawing and its
 // styles in its own file; summary.ts only lists them.
+import type { CourtIdentity } from './art/crest';
 import type { Side } from '../court';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { playerLines, playerOfMatch, teamTotals, type PlayerLine, type TeamTotals } from '../totals';
@@ -22,6 +23,7 @@ export interface FullTime {
 export interface About {
   issue: number;
   ratings?: Record<Side, number>;
+  identity?: CourtIdentity;
 }
 
 /** The space a tab has before it scrolls, CSS px. */

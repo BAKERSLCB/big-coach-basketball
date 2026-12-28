@@ -52,6 +52,8 @@ export interface HoopsSceneData {
   offBall?: OffBall;
   /** The home court it is played in, for a club match. It changes the picture only. */
   venue?: Venue;
+  /** Named lab clubs use the same badges in the flat-lit lab. */
+  labIdentity?: Venue['identity'];
   /** Told the layout whenever it changes, so the DOM panel can take its rectangle. */
   onLayout: (l: HoopsLayout) => void;
 }
@@ -163,7 +165,7 @@ function upload(scene: Phaser.Scene, key: string, buf: PixelBuffer, frames: numb
 export class HoopsScene extends Phaser.Scene {
   private ctrl!: HoopsSceneData['controller'];
   private lookFor: LookFor | undefined;
-  private venue: Venue = HOUSE;
+  protected venue: Venue = HOUSE;
   private hallLights: HallLights | null = null;
   private onLayout!: (l: HoopsLayout) => void;
   private layout!: HoopsLayout;
@@ -224,7 +226,7 @@ export class HoopsScene extends Phaser.Scene {
     this.offBall = data.offBall ?? new OffBall();
     this.lookFor = data.lookFor;
     // Individual All-Star contests have no home team.
-    const venue = data.venue ?? HOUSE;
+    const venue = data.venue ?? (data.labIdentity ? { ...HOUSE, identity: data.labIdentity } : HOUSE);
     this.venue = this.ctrl.runner.cur.exhibition ? { ...venue, neutral: true } : venue;
     // The lab's court is lit flat; a club's has its own lights.
     this.hallLights = data.venue ? new HallLights(this, data.venue.level) : null;

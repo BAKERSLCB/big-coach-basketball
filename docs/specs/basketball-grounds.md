@@ -43,17 +43,50 @@ The far wall can be outside the camera on a phone. Look at either key and the st
 | Tin Shed | Heel marks on worn timber, scraps of safety tape on lino | Rusted iron, guarded extractors, a WIPE FEET notice and mismatched folding chairs |
 | School Gym | Window panes reflected in varnish, green and gold stripes | Padded walls, open-book pennants and retractable timber bleachers |
 | Leisure Centre | Pale maple, paired teal chevrons and a tiled edge | A glazed gallery, home and visitor sections and a striped canteen awning |
-| The Arena | Alternating parquet panels, brass inlay and LED sponsor boards | Five tiers, moulded seats and fixed banks of lights above a clear rail for future honours |
+| The Arena | Alternating parquet panels, brass inlay and LED sponsor boards | Five tiers, moulded seats and fixed banks of lights above the club banner and title rail |
 
 The committee’s HOME OF HARD KNOCKS sign stays above even a cheering back row. In the Arena
 it moves to the wall behind the far basket, leaving the long wall free for verified titles and retired shirts.
-The school pennants show books. They record no achievements.
+The school’s own pennants show books. They record no achievements.
 
 The Leisure Centre’s last five back-row tickets place those same supporters at the canteen rail.
 Each appears only when their own ticket is taken. A closed gate leaves the counter and every seat
 empty. Neutral games use mixed sections. The floor, empty furniture, signs and light reflections are
 painted once on entry and reused during play. The [supporters](basketball-art.md#arena-reactions)
 stay separate. All marks are fixed, with no added wear cost, attendance, home advantage or motion.
+
+### Whose floor and which titles
+
+28 December 2026 · Implemented for [#229](https://github.com/ch-leon/big-coach-basketball/issues/229).
+
+The home club owns the centre circle. Visit Ballina and you get a prawn. Host them and
+you get your winged bolt. Each of the 24 clubs has a drawing tied to its permanent ID,
+inked in its home colours even when its players wear a change strip. A rename changes
+the accessible name on the score strip and the paper. Both show the same drawings as
+the court. Red and Blue in the lab and unknown clubs get plain shields. A neutral game
+shows both competitors on the strip and in the paper, with a plain court and no home honours.
+
+In the Tin Shed the paint is worn through. The School Gym lends the club a pennant rail.
+The Leisure Centre lays the mark under varnish. The Arena adds brass inlay and hangs the
+club banner below the lights. The four latest titles hang beside the basket on the long
+wall, with the competition initials and season. MORE counts the older ones. Open the hosts’
+titles on the Monday Back Page to read every recorded season and competition in full,
+even when the camera crops the wall. With no wins, the space stays empty.
+
+`src/systems/clubTitles.ts` reads the following evidence without changing the save.
+
+- A league needs its completed final or the archived champion and matching final result.
+  The saved division ID keeps a Local League win in the Local League after promotion.
+- The Open Cup needs a settled honour receipt for the winner of a played final.
+- The Champions Series needs a completed best-of-three or the recorded two wins in the
+  closed season. The Concrete Classic needs the coach’s saved first place and three wins.
+
+Where both fixture and archive survive, count the win once. A rival’s wins outside the
+coach’s league can only be shown while the save retains evidence. A minor premiership,
+a trial and an old flag without a dated result earn no banner. The first ten metres of
+the long wall stay free for [retired shirts](https://github.com/ch-leon/big-coach-basketball/issues/121).
+The [Cup keepsake](https://github.com/ch-leon/big-coach-basketball/issues/210) and
+[practice grounds](https://github.com/ch-leon/big-coach-basketball/issues/231) are separate.
 
 ## 2. The other eleven
 

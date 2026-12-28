@@ -10,6 +10,8 @@ import { periodName } from '../clock';
 import type { Side } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsSnapshot } from '../snapshot';
+import { CREST_PX, type CourtIdentity } from './art/crest';
+import { crestEl } from './crestEl';
 import { boardNames } from '../words/teamNames';
 import type { HoopsLayout } from './layout';
 
@@ -40,7 +42,8 @@ const TENTHS_S = 10;
 /** The board's own sizes, CSS px. Upright, a side's name has a line to itself over its fouls and score; on its side the three share one. */
 const SIZE = {
   portrait: { pad: 5, clock: 60, shot: 34, name: 13, beside: 0 },
-  landscape: { pad: 7, clock: 112, shot: 34, name: 13, beside: 70 },
+  landscape: { pad: 7, clock: 112, shot: 34, name: 13, beside: 61 + CREST_PX },
+  compact: { pad: 5, clock: 100, shot: 34, name: 12, beside: 55 + CREST_PX },
 } as const;
 /** Round the whole strip, between its boxes, each box's border, the mark for the ball, and the widest a side's box gets. */
 const EDGE = 8;
@@ -50,12 +53,13 @@ const BALL = 12;
 const WIDEST = 240;
 /** On a board narrower than this a name is lettered a size smaller. */
 const NARROW = 380;
+const compact = (l: HoopsLayout): boolean => l.orientation === 'landscape' && l.board.w < 550;
 
 /** The room a side's name has, and the size it is lettered in, CSS px. */
 export function nameRoom(l: HoopsLayout): { w: number; px: number } {
-  const z = SIZE[l.orientation];
+  const z = compact(l) ? SIZE.compact : SIZE[l.orientation];
   const side = Math.min(WIDEST, (l.board.w - 2 * EDGE - 3 * GAP - z.clock - z.shot) / 2);
-  return { w: side - 2 * (z.pad + BORDER) - z.beside - BALL, px: l.board.w < NARROW ? z.name - 1 : z.name };
+  return { w: side - 2 * (z.pad + BORDER) - z.beside - BALL, px: l.board.w < NARROW ? 12 : z.name };
 }
 
 export interface BoardSide {
@@ -119,9 +123,10 @@ export class Scoreboard {
   private readonly shot = el('span', { class: 'hb-shot' });
   private last = '';
 
-  constructor() {
+  constructor(identity?: CourtIdentity) {
     ensureStyles();
     const part = (k: Side): { team: HTMLElement; name: HTMLElement; score: HTMLElement; fouls: HTMLElement; stops: HTMLElement; bars: HTMLElement[] } => {
+      const crest = identity ? [crestEl(identity, k)] : [];
       const name = el('span', { class: 'hb-name' });
       const score = el('span', { class: 'hb-score' });
       const fouls = el('span', { class: 'hb-fouls' });
@@ -130,7 +135,7 @@ export class Scoreboard {
       const bars = Array.from({ length: 5 }, () => el('span', { class: 'hb-bar' }, el('i')));
       const legs = el('span', { class: 'hb-legs' }, ...bars);
       legs.title = 'Legs of the five on the floor; a white line over one is foul trouble';
-      return { team: el('div', { class: `hb-team hb-${k}` }, name, el('i', { class: 'hb-ball' }), el('i', { class: 'hb-break' }), fouls, score, legs, stops), name, score, fouls, stops, bars };
+      return { team: el('div', { class: `hb-team hb-${k}` }, ...crest, name, el('i', { class: 'hb-ball' }), el('i', { class: 'hb-break' }), fouls, score, legs, stops), name, score, fouls, stops, bars };
     };
     this.parts = { home: part('home'), away: part('away') };
     this.shot.title = 'Shot clock';
@@ -146,6 +151,7 @@ export class Scoreboard {
     s.height = `${l.board.h}px`;
     s.fontSize = `${l.boardPx}px`;
     this.root.setAttribute('data-orient', l.orientation);
+    this.root.toggleAttribute('data-compact', compact(l));
     for (const k of ['home', 'away'] as const) this.parts[k].name.style.fontSize = `${nameRoom(l).px}px`;
   }
 
@@ -195,7 +201,10 @@ function ensureStyles(): void {
   color: #fff; font-family: sans-serif; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
 .hb-board > * { display: flex; align-items: center; border-radius: 4px; }
-.hb-team { position: relative; flex: 1 1 0; max-width: ${WIDEST}px; min-width: 0; box-sizing: border-box; gap: 6px; padding: 0 ${SIZE.landscape.pad}px; border: ${BORDER}px solid transparent; }
+.hb-team { position: relative; flex: 1 1 0; max-width: ${WIDEST}px; min-width: 0; box-sizing: border-box; gap: 3px; padding: 0 ${SIZE.landscape.pad}px; border: ${BORDER}px solid transparent; }
+.hb-team > .hoops-crest { flex: none; image-rendering: pixelated; }
+.hb-board[data-orient='landscape'] .hoops-crest ~ .hb-legs { left: ${SIZE.landscape.pad + CREST_PX + 3}px; }
+.hb-board[data-orient='landscape'] .hb-break { display: none; }
 .hb-home { background: ${SIDE_CSS.home}; color: ${SIDE_INK.home}; }
 .hb-away { background: ${SIDE_CSS.away}; color: ${SIDE_INK.away}; }
 .hb-team[data-ball] { border-color: #ffe14d; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
@@ -219,7 +228,11 @@ function ensureStyles(): void {
 .hb-shot { flex: 0 0 ${SIZE.landscape.shot}px; justify-content: center; background: #0d1222; color: #ffb52e; }
 .hb-shot[data-off] { color: #5d6785; }
 .hb-shot[data-urgent] { background: #d32f2f; color: #fff; }
+.hb-board[data-compact] .hb-team { padding-right: ${2 * SIZE.compact.pad - SIZE.landscape.pad}px; gap: 2px; }
+.hb-board[data-compact] .hb-clock { flex-basis: ${SIZE.compact.clock}px; padding: 0 3px; gap: 2px; }
+.hb-board[data-compact] .hb-fouls { padding-inline: 3px; }
 .hb-board[data-orient='portrait'] .hb-team { flex-wrap: wrap; align-content: flex-start; gap: 1px 6px; padding: 1px ${SIZE.portrait.pad}px 0; }
+.hb-board[data-orient='portrait'] .hoops-crest { position: absolute; left: 50%; bottom: 5px; margin-left: -${CREST_PX / 2}px; }
 .hb-board[data-orient='portrait'] .hb-name { max-width: calc(100% - ${BALL}px); }
 /* The name's line ends here: the fouls and the score go under it. */
 .hb-board[data-orient='portrait'] .hb-break { flex: 0 0 100%; height: 0; }
