@@ -10,7 +10,7 @@ import { hoopsFactory } from '../../../src/match/hoops/sim';
 import { clubSides } from '../../../src/match/hoops/words/clubs';
 
 const SEED = 7;
-function match(want: WatchMode, at = 0) {
+function match(want: WatchMode, at = 0, returning = false) {
   const { home, away } = clubSides('red', 'blue');
   const calls: CallInput[] = [];
   const factory = hoopsFactory(home, away, calls);
@@ -19,7 +19,7 @@ function match(want: WatchMode, at = 0) {
   const kept: WatchMode[] = [];
   const record = () => recordMatch(factory, SEED);
   const watch = new Watch(undefined, () => results.push(runner.tick));
-  const club = new ClubWatch(watch, { runner, record, side: 'home' }, want, (m) => kept.push(m));
+  const club = new ClubWatch(watch, { runner, record, side: 'home' }, want, (m) => kept.push(m), returning ? { returning: true } : undefined);
   if (at) runner.seek(at);
   const frame = (): void => { runner.update(50); watch.frame(); };
   const toStop = (): number => {
@@ -111,4 +111,19 @@ it('a part-played match picked up is not finished unseen', () => {
   const m = match('result', 200);
   m.club.resume();
   expect([m.runner.finished, m.results, m.club.mode]).toEqual([false, [], 'highlights']);
+});
+
+it('introduces the five only at a fresh, watched tip (#226)', () => {
+  expect(match('result').club.introduce).toBe(false);
+  expect(match('highlights', 0, true).club.introduce).toBe(false);
+  expect(match('full', 10).club.introduce).toBe(false);
+  for (const mode of ['full', 'highlights'] as const) {
+    const m = match(mode);
+    expect(m.club.introduce).toBe(true);
+    m.club.start();
+    expect(m.club.introduce).toBe(false);
+    m.frame();
+    m.runner.pause();
+    expect(m.club.introduce).toBe(false);
+  }
 });

@@ -24,6 +24,10 @@ export interface LiveMatchData {
   /** The timeouts and live calls already made. */
   calls?: CallInput[];
   resumeAt?: number;
+  /** Opening an existing fixture, including a scout card saved at tick zero. Presentation only. */
+  returning?: true;
+  /** The replacement announcement shown inside the opening five instead of over it. */
+  lineupNotice?: string;
   /** The selected speed from this match's progress record. */
   playbackSpeed?: PlaybackSpeed;
   /** How he was watching it, from the same record. */

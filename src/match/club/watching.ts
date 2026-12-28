@@ -11,6 +11,7 @@ export const WATCH_FIRST: WatchMode = 'highlights';
  * at the scout card can have a decision at tick zero. */
 interface Prior {
   resumeAt?: number;
+  returning?: true;
   playedOn?: boolean;
   calls?: readonly CallInput[];
   plans?: readonly PlanInput[];
@@ -18,6 +19,7 @@ interface Prior {
 
 export class ClubWatch {
   private playedOnAt: number | null = null;
+  private readonly fresh: boolean;
 
   /** `chosen` hears each choice, to keep it. */
   constructor(
@@ -27,6 +29,7 @@ export class ClubWatch {
     private readonly chosen: (mode: WatchMode) => void,
     prior?: Prior,
   ) {
+    this.fresh = !prior?.returning && prior?.resumeAt === undefined;
     // Recut from the last choice on our side, even when saved before
     // the very next step. The runner already has the inputs.
     const at = prior?.resumeAt ?? 0;
@@ -47,6 +50,11 @@ export class ClubWatch {
   /** Nothing has been played: the scout report is up, or he has put it away. */
   get atTip(): boolean {
     return this.on.runner.tick === 0 && !this.on.runner.playing;
+  }
+
+  /** Only when opening a watched fixture. A saved scout card is already familiar. */
+  get introduce(): boolean {
+    return this.fresh && this.atTip && this.want !== 'result';
   }
 
   /** What play does now, on its button. */

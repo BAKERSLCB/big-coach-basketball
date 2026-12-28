@@ -11,6 +11,7 @@ import { matchVenue } from '../systems/homeCourt';
 import { sheetFigure } from '../art/playerFigure';
 import { Runner, TICK_S } from '../match/core/engine';
 import { clubEvents, clubFactory, clubResult, matchClock, type ClubSim } from '../match/club/match';
+import { openingFives } from '../match/club/openingFive';
 import { matchKits } from '../match/club/kits';
 import type { CallInput, PlanInput, TeamTactics } from '../match/club/plans';
 import { hoopsSides, type HoopsSides } from '../match/club/sheets';
@@ -26,6 +27,7 @@ import { BannerStrip } from '../match/hoops/view/banners';
 import { HoopsScene, type HoopsSceneData } from '../match/hoops/view/hoopsScene';
 import type { HoopsLayout } from '../match/hoops/view/layout';
 import { colourBoards, Scoreboard } from '../match/hoops/view/scoreboard';
+import { StartingFive } from '../match/hoops/view/startingFive';
 import { ScoutCard } from '../match/hoops/view/scoutCard';
 import { publicThrough } from '../match/hoops/view/popups';
 import { aboveTicker, Ticker } from '../match/hoops/view/ticker';
@@ -173,6 +175,10 @@ export class ClubMatchScene extends HoopsScene {
     }
     this.savedTick = this.runner.tick;
     super.create();
+    if (this.scout && this.watching.introduce) {
+      const teams = openingFives(this.match, this.sides, this.runner.cur, this.stage.men);
+      this.scout.introduce(new StartingFive(teams, live.planSide, live.lineupNotice));
+    }
     if (live.resumeAt) this.watching.resume();
     setMatchBack(() => this.saveAndExit());
     setFullTimeExit(() => void this.scene.start('Grounds'));

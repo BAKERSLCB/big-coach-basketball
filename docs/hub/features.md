@@ -150,6 +150,9 @@ A career from the rugby league game does not open here.
 - **The shirt goes with the player.** Your captain can wear 42 in practice, off the bench,
   at All-Star night and lifting the trophy. The visiting team can field their own 42.
   New signings keep a free shirt or take the next one available. ([#199](https://github.com/ch-leon/big-coach-basketball/issues/199))
+- **Meet your starting five.** See who got the call after an injury, which shirt each player wears
+  and who leads the team. Tap **Their five** to check the opposition or **Tip off** to start straight
+  away ([#226](https://github.com/ch-leon/big-coach-basketball/issues/226)).
 - **Recruit by need.** Recruit says the two things your side is shortest of against the clubs in your league:
   shooting, size, ball handling, defence at the rim or depth, each with its number and its place. Every free
   agent shows what he adds there, whose minutes he takes, any promise signing him would break, and

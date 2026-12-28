@@ -116,6 +116,15 @@ gives a middle figure.
   holds 8,192 frames or 16 MB, whichever comes first: one match at normal
   speed needs about 6,300 to 6,800, which nearly fills the 16 MB.
 
+**The starting five · implemented 28 December 2026 · [#226](https://github.com/ch-leon/big-coach-basketball/issues/226).**
+The scout card uses the court's own `Stage.men` by the player occupying each place at the tip.
+This keeps the faces, size, shirt numbers and visiting strip right even when both guards wear 42.
+The five stand together from the first frame. A light picks each out for 600 ms, starting with
+one bounce at point guard. The others lift a hand, nod, flex or acknowledge the crowd. A repeated
+gesture gives way to an unused one. The match stays paused until the coach starts it. Reduced
+motion and switching sides show the final poses at once. The panel reads the full names and
+positions to screen readers and drops its canvases when play starts.
+
 To review them, run the dev server and open `/src/match/hoops/view/review.html`: both
 sides, then one player doing every action in all six views. Pick the player, slow it down
 or step it. `?player=4&frame=4` opens it paused.

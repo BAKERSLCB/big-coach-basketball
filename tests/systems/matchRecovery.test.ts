@@ -269,3 +269,35 @@ it('validates engine shape, finite nonnegative integral ticks and every timed in
   }
   expect(isLiveMatchRecord({ ...rec, plans: [{ tick: 2, side: 'away', tactics: { offence: 'inside', defence: 'zone' } }] })).toBe(true);
 });
+
+it('distinguishes a fresh scout card from the same one reopened before tip-off (#226)', () => {
+  const before = JSON.stringify(getState());
+  advanceWeek();
+  expect(starts[0]!.live.returning).toBeUndefined();
+  expect(readLiveMatch()!.tick).toBe(0);
+  expect(resumePlayerMatch()).toBe(true);
+  expect(starts[1]!.live.returning).toBe(true);
+
+  // A reload with no intervening save has no calls, watch preference or playback speed.
+  clearHeldWeek(); listen(); setState(JSON.parse(before));
+  advanceWeek();
+  expect(starts[2]!.live.returning).toBe(true);
+  expect(starts[2]!.live.resumeAt).toBeUndefined();
+  expect(starts[2]!.live.seed).toBe(starts[0]!.live.seed);
+  expect(readLiveMatch()).not.toHaveProperty('returning');
+});
+
+it.each(['highlights', 'full', 'result'] as const)('keeps an injury change in News and on one surface at the %s tip', watch => {
+  const s = getState();
+  const out = s.lineup.starters[0]!;
+  setState({ settings: { ...s.settings, watch }, squad: s.squad.map(p => p.id === out ? { ...p, injuredWeeks: 3 } : p) });
+  const changes: Events['ui:notify'][] = [];
+  bus.on('ui:notify', n => { if (n.text.startsWith('Lineup:')) changes.push(n); });
+  advanceWeek();
+  const { live } = starts[0]!;
+  expect(changes).toHaveLength(1);
+  expect(changes[0]!.text).toContain('fills in at point guard');
+  expect(live.lineupNotice).toBe(watch === 'result' ? undefined : changes[0]!.text);
+  expect(!!changes[0]!.quiet).toBe(watch !== 'result');
+  expect(readLiveMatch()).not.toHaveProperty('lineupNotice');
+});
