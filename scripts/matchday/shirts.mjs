@@ -51,10 +51,12 @@ await proof("shirt",async (p,out,engine)=>{
  })
  console.log(engine,report)
  await fs.writeFile(out+'/numbers.json',JSON.stringify(report,null,2))
- let included=true;for(const [width,height] of [[844,390],[667,375]]){await p.setViewportSize({width,height});await p.screenshot({path:out+'/shirt-'+width+'.png'})
-  const bounds=await p.evaluate(()=>['.nrl-honour-stage','.nrl-honour-captain','[data-honour-pose=up]'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom,r.width]}))
-  console.log(width,bounds)
-  included&&=bounds[0][1]<height&&bounds[0][0]<=bounds[2][0]&&bounds[0][1]>=bounds[2][1]
+ let included=true;for(const [width,height] of [[844,390],[667,375],[844,390]]){await p.setViewportSize({width,height});const first=await p.evaluate(()=>{const cap=document.querySelector('[data-honour-pose=up]').getBoundingClientRect(),t=document.querySelector('.nrl-honour-display').getBoundingClientRect();return {capRight:cap.right,trophyLeft:t.left}})
+  await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))))
+  await p.screenshot({path:out+'/shirt-'+width+'.png'})
+  const bounds=await p.evaluate(()=>['.nrl-honour-stage','.nrl-honour-captain','[data-honour-pose=up]','.nrl-honour-display'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom,r.left,r.right]}))
+  console.log(width,first,bounds)
+  included&&=first.capRight<=first.trophyLeft+4&&bounds[2][3]<=bounds[1][3]+1&&bounds[2][3]<=bounds[3][2]+4&&bounds[0][2]<=bounds[2][2]&&bounds[0][1]<height&&bounds[0][0]<=bounds[2][0]&&bounds[0][1]>=bounds[2][1]
  }
  if(!process.env.BASELINE)assert.ok(included&&report.label.includes('#42')&&report.sameCaptain&&['shirt','match','squad','practice','podium'].every(k=>report[k]===42))
 })

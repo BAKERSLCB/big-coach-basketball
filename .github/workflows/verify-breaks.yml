@@ -1,4 +1,4 @@
-name: Basketball pictures for 271-person
+name: Basketball pictures for 269-shirts
 on:
   push:
     branches: [codex/hoops-matchday-proof]
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 2ba060f78f21862e9ab38e24ec648d707d040cac
+          ref: 4890ae3b125e7ee2f4ec9c909f7f6cea9ee06e9d
           path: after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -29,25 +29,18 @@ jobs:
       - name: Check both commits and install the same browsers
         run: |
           (cd before && test "$(git rev-parse HEAD)" = "4e50db9771e4e0db6a031ca10df7f6c31b01bb7c" && npm ci --no-audit --no-fund)
-          (cd after && test "$(git rev-parse HEAD)" = "2ba060f78f21862e9ab38e24ec648d707d040cac" && npm ci --no-audit --no-fund)
+          (cd after && test "$(git rev-parse HEAD)" = "4890ae3b125e7ee2f4ec9c909f7f6cea9ee06e9d" && npm ci --no-audit --no-fund)
           (cd after && npx playwright-core install --with-deps chromium webkit)
       - name: Compare the same inputs
         run: |
           mkdir -p results
           (cd before && git rev-parse HEAD) > results/before.txt
           (cd after && git rev-parse HEAD) > results/after.txt
-          (cd before && node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 52740) > before-vite.log 2>&1 &
-          curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:52740/ >/dev/null
-          (cd after && node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 52741) > after-vite.log 2>&1 &
-          curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:52741/ >/dev/null
-          for engine in chromium webkit; do
-            for side in before after; do
-              node scripts/matchday/person.mjs "$side" "$engine" "$(cat results/$side.txt)" scripts/matchday/gestures.json
-            done
-          done
+          (cd before && BASELINE=1 PROOF_OUT="$GITHUB_WORKSPACE/results/before" node ../scripts/matchday/shirts.mjs)
+          (cd after && BASELINE= PROOF_OUT="$GITHUB_WORKSPACE/results/after" node ../scripts/matchday/shirts.mjs)
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-271-person
+          name: basketball-269-shirts
           path: results
           retention-days: 90
           if-no-files-found: error
