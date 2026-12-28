@@ -144,7 +144,7 @@ export class Commentary {
   private deals = 0;
   private tallied: number | undefined;
 
-  constructor(private readonly seed: number) {}
+  constructor(private readonly seed: number, private readonly firstBasket?: (made: HoopsEvent) => boolean) {}
 
   /** The line up now. */
   get now(): Call | null {
@@ -424,6 +424,11 @@ export class Commentary {
     if (late && level) return say('make:level-late', 4);
     if (e.oop) return say('make:alley-oop', 3);
     if (e.fouled) return say('make:and-one', 3);
+    // Only club play can confirm a career first. Keep the existing call
+    // slot and never displace the horn, a decisive score or a whistle.
+    if (this.firstBasket?.(e)) {
+      return passer ? say('make:first-assist', 3, { on: passer }) : say('make:first', 3);
+    }
     if (memory.shot.dunk) return say('make:dunk', 3);
     const { points: straight, told } = memory.run;
     if (straight >= (told ? told + CALLS.runStep : CALLS.run)) {

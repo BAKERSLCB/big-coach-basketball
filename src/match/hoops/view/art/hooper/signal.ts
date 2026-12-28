@@ -15,7 +15,7 @@ export function headView(p: HooperPicture): View {
 // unfolds outside the cheek. In profile the shoulder starts further in.
 type Reach = readonly [number, number, number, number, number];
 function reach(s: Signal, side: boolean): Reach {
-  if (s.kind === 'warn') {
+  if (s.kind === 'warn' || s.kind === 'debut') {
     const angle = s.pitch ?? 0;
     const upper = (angle < -30 ? angle + 32 : angle + 16) * Math.PI / 180;
     const lower = (angle < -30 ? angle : angle - 17) * Math.PI / 180;
@@ -30,7 +30,8 @@ function reach(s: Signal, side: boolean): Reach {
 /** Check, lift, show, lower. Both original shoes and the free arm keep their beat. */
 export function signalPose(base: Pose, s: Signal, view: View): Pose {
   const sign = s.near ? -1 : 1;
-  const reply = s.kind === 'credit';
+  const reply = s.kind === 'credit' || s.kind === 'debut';
+  const point = s.kind === 'warn' || s.kind === 'debut';
   const nod = reply && s.beat === 3;
   const pose: Pose = {
     ...base,
@@ -43,10 +44,10 @@ export function signalPose(base: Pose, s: Signal, view: View): Pose {
   const high = s.kind === 'call' && s.beat === 3;
   const load = s.kind === 'cut' && s.beat === 3;
   const shoulder = sum(base[arm].shoulder, sign * (high ? 6 : 2), high ? -7 : load ? -3 : 0);
-  const wind: Reach = s.kind === 'warn' ? [12, 15, 13, -12, s.pitch ?? 0] : [12, 15, 18, -4, -17];
+  const wind: Reach = point ? [12, 15, 13, -12, s.pitch ?? 0] : [12, 15, 18, -4, -17];
   const [x, y, dx, dy, aim] = s.beat === 1 ? wind : reach(s, view === 'side');
   const elbow = sum(shoulder, sign * x, y);
-  const hand: Arm['hand'] = reply ? s.beat === 1 ? 'fist' : 'thumb' : s.kind === 'warn' ? 'point' : 'open';
+  const hand: Arm['hand'] = point ? 'point' : reply ? s.beat === 1 ? 'fist' : 'thumb' : 'open';
   pose[arm] = {
     shoulder, elbow, wrist: sum(elbow, sign * dx, dy),
     hand, aim: s.near ? 180 - aim : aim, layer: 'over',

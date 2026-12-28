@@ -11,13 +11,13 @@ import { FRAME_H, FRAME_W, hooperAnchors, paintHooper } from '../../../src/match
 import { HooperFrames, pictureKey, type Worn } from '../../../src/match/hoops/view/art/hooper/frames';
 import { VIEWS, type HooperPicture, type Signal } from '../../../src/match/hoops/view/art/hooper/picture';
 import { hooperPose } from '../../../src/match/hoops/view/art/hooper/poses';
+import { worldToCourt } from '../../../src/match/hoops/view/layout';
 import { OffBall } from '../../../src/match/hoops/view/offBall';
 import { Stage } from '../../../src/match/hoops/view/stage';
 
-function lab(seed: number, from: number) {
+function lab(seed: number, from: number, offBall = new OffBall()) {
   const { home, away } = labSides('red', 'blue');
   const r = new Runner<HoopsSnapshot>(hoopsFactory(home, away), seed);
-  const offBall = new OffBall();
   r.onStep = () => offBall.read(r.prev, r.cur);
   r.seek(from);
   const stage = new Stage(r.cur, undefined, offBall);
@@ -208,6 +208,44 @@ describe('the other nine', () => {
     expect(caller.picture.signal?.near !== caller.picture.left).toBe(roller.x < caller.x);
   });
 
+  it('points at the actual first scorer and lets go for a stoppage', () => {
+    const { at, signals, picture, interrupt, stage } = lab(1, 620, new OffBall(e => e.tick === 631));
+    at(631);
+    expect(signals()).toEqual([]);
+    at(636);  // Still crowded. Wait until a teammate has a clear arm.
+    expect(signals()).toEqual([]);
+    at(643);
+    expect(signals()).toHaveLength(1);
+    const who = signals()[0]![0] as number;
+    const p = picture(who);
+    expect(p.signal?.kind).toBe('debut');
+    expect(who).not.toBe(6);
+    expect(at(643).players[who]!.side).toBe(at(643).players[6]!.side);
+    // The passer and scorer must keep their own reactions, even when
+    // turning to run back. Only the third player adds a point.
+    const ordinary = lab(1, 620);
+    ordinary.at(643);
+    expect(picture(5)).toEqual(ordinary.picture(5));
+    expect(picture(6)).toEqual(ordinary.picture(6));
+    const pose = hooperPose(stage.bodies[who]!.hooper.look, p);
+    expect(pose[p.signal!.near ? 'nearArm' : 'farArm'].hand).toBe('point');
+    interrupt(s => { s.clock.running = false; });
+    expect(signals()).toEqual([]);
+  });
+
+  it('drops the point before it crosses a face behind the reaching arm', () => {
+    const { at, signals, stage, interrupt } = lab(1, 620, new OffBall(e => e.tick === 631));
+    at(643);
+    const who = signals()[0]![0] as number;
+    const dir = Math.sign(stage.bodies[6]!.x - stage.bodies[who]!.x);
+    interrupt(s => {
+      const p = s.players[who]!.at;
+      const d = worldToCourt(18 * dir, -9);
+      s.players[1]!.at = { x: p.x + d.x, y: p.y + d.y };
+    });
+    expect(signals()).toEqual([]);
+  });
+
   it('a third teammate acknowledges the actual feed only after the basket', () => {
     const { at, picture, signals } = lab(1, 620);
     at(630);
@@ -297,7 +335,7 @@ describe('in the picture', () => {
   const call: Signal = { kind: 'call', beat: 3, near: false, gaze: 'side' };
   it('keeps the feet and spare hand, glances across and lifts the hand on the correct side', () => {
     for (const view of VIEWS) for (const left of [true, false]) for (const near of [true, false]) {
-      for (const kind of ['call', 'cut', 'warn', 'credit'] as const) {
+      for (const kind of ['call', 'cut', 'warn', 'credit', 'debut'] as const) {
         const anim = kind === 'warn' ? 'defend' : kind === 'call' ? 'idle' : 'run';
         const rest = { ...base, anim, view, left } as HooperPicture;
         const pic = { ...rest, signal: { ...call, kind, near } };
@@ -309,7 +347,7 @@ describe('in the picture', () => {
         const hand = near ? b.nearArm : b.farArm;
         const pt = hooperAnchors(model.look, pic)[near ? 'nearHand' : 'farHand'];
         expect(pt.x * (left === near ? 1 : -1)).toBeGreaterThan(4);
-        expect(hand.hand).toBe(kind === 'warn' ? 'point' : kind === 'credit' ? 'thumb' : 'open');
+        expect(hand.hand).toBe(kind === 'warn' || kind === 'debut' ? 'point' : kind === 'credit' ? 'thumb' : 'open');
         expect(Math.hypot(hand.elbow[0] - hand.shoulder[0], hand.elbow[1] - hand.shoulder[1])).toBeLessThan(22);
         expect(Math.hypot(hand.wrist[0] - hand.elbow[0], hand.wrist[1] - hand.elbow[1])).toBeLessThan(20);
         if (kind === 'call' || kind === 'cut') {
