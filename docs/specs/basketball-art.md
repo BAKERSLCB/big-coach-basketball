@@ -198,8 +198,15 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
 - **Tired.** Under 60 legs (`ANIM.tired`) a man with nothing to do stands with his hands on his
   knees, and runs head down with short arms. In a lab match that is about 4.5% of all the time
   men spend on the floor, nearly all of it late.
-- **Free throws.** The men along the key have a stance of their own: they wait, get down as the
-  shooter gathers and go up on their toes while the ball is in the air. Nobody guards anybody.
+- **Free throws (#223).** On the first bounce of each attempt the shooter looks up at the
+  ring. He leans in for a compact shot or opens his chest for a high release. The standard
+  shooter lifts his chin with a smaller rise. His usual dribble still places both hands and
+  the ball. The men along the key wait, get down as he gathers and go up on their toes
+  during the flight. Nobody guards anybody. Reduced motion keeps the ordinary bounce.
+  Open `/src/match/hoops/view/review.html?player=3&frame=6` on the dev server to compare
+  the stationary dribble with the next three rows. In Red v Blue play from seed 5 tick
+  1102 for the compact pair, seed 6 tick 158 for the high pair and seed 7 tick 1920
+  for the standard single.
 - **Gathering.** Layup or jump shot is settled as he gathers, from where his run will have
   taken him by the release (`gathersAtRim`), so he rarely changes his mind on the way up.
 - **Rebound.** A man under the miss goes up, takes it out of the air and brings it down while

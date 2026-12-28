@@ -67,6 +67,8 @@ export interface HooperPicture {
   weight?: Weight | undefined;
   signal?: Signal | undefined;
   response?: PlayerResponse | undefined;
+  /** The shooter sights the rim on the first bounce at the free-throw line. */
+  atLine?: boolean;
   /** Plant, turn and first strides of a recovery following a real blow-by. */
   recovery?: number | undefined;
   anim: HoopsAnim;

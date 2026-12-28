@@ -150,6 +150,9 @@ A career from the rugby league game does not open here.
   ([#107](https://github.com/ch-leon/big-coach-basketball/issues/107)).
 - **Two hands to the pass.** Watch the receiver stretch for it, bring it into his chest and set his feet for
   a quick shot, a dribble or the next pass ([#218](https://github.com/ch-leon/big-coach-basketball/issues/218)).
+- **Eyes on the ring.** Watch the first bounce before each free throw. A compact shooter
+  leans in for a look. A player with a high release straightens up
+  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **Recognise a player in motion.** Look for the runner who glides up court, the guard who hangs
   on the high bounce and the teammate who celebrates a win with two fist pumps. The stride
   follows the player into training ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).

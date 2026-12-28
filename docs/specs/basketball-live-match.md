@@ -1079,6 +1079,12 @@ Use one permanent drawing choice per player. The appearance key takes precedence
 
 In the art viewer compare all three rows for the same shooter in six directions. In Red v Blue seed 7, watch #53 Wesrett at tick 1524, #42 Ashley at 1801 and #48 Pelster at 2907.
 
+**28 December 2026 · #223.** The same shot form picks the [look at the ring](basketball-art.md)
+on the first stationary dribble of each free throw. The pose follows the existing bounce
+for about 0.59 seconds at normal speed. A seek starts that bounce in the hand as usual.
+A pass, a still hold or a gather clears the look immediately. No extra bounce, pause or
+change to the release. Reduced motion omits the look.
+
 
 ### Off-ball stride contrast (#223, 26 December 2026)
 

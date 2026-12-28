@@ -34,7 +34,7 @@ export function pictureKey(p: HooperPicture): string {
   const recovery = p.recovery === undefined ? '' : 'r' + p.recovery;
   const slide = p.anim === 'defend' && p.slide ? `/${p.slide.dx},${p.slide.dy}${p.slide.tired ? 't' : ''}` : '';
   const flair = p.flair ? `/${p.flair}${p.rising ? '+' : ''}${p.biteLeft ? '<' : ''}${p.plant ? '@' + p.plant.x + ',' + p.plant.y : ''}` : '';
-  return `${grip}${p.tuck ? 't' + p.tuck : ''}${weight}${recovery}${contact}${p.anim}${flair}${challenge}${swat}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && headView(p) !== 'back' ? 'z' : ''}${slide}${signal}${response}`;
+  return `${grip}${p.tuck ? 't' + p.tuck : ''}${weight}${recovery}${contact}${p.anim}${flair}${challenge}${swat}${p.swipe ?? ''}${p.seal ?? ''}${p.handle ?? ''}${p.entry === undefined ? '' : 'e' + p.entry}${loose && p.moving ? '+' : ''}/${reel(p.anim, p.frame)}/${p.view}${p.left ? '<' : '>'}${holding(p) ? 'b' : ''}${p.blink && headView(p) !== 'back' ? 'z' : ''}${slide}${signal}${response}${p.atLine ? '/line' : ''}`;
 }
 
 /** New pictures painted in one frame, and the most frames a man keeps the one he has on because of it. */

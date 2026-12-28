@@ -24,6 +24,9 @@ const ROWS: readonly { name: string; anim: HoopsAnim; moving: boolean; boxOut?: 
     name: 'run · ' + stride, anim: 'run' as const, moving: true, motion: { stride },
   })),
   { name: 'dribble', anim: 'dribble', moving: false },
+  ...(['standard', 'snap', 'high'] as const).map(form => ({
+    name: 'at the line · ' + form, anim: 'dribble' as const, moving: false, form,
+  })),
   ...(['standard', 'low', 'hang'] as const).map(handle => ({
     name: 'dribble · ' + handle, anim: 'dribble' as const, moving: true, motion: { handle },
   })),
@@ -161,7 +164,8 @@ function paintSheet(): void {
     const model = row.motion ? { ...hooper, look: { ...hooper.look, motion: { ...neutral, ...row.motion } } }
       : row.form ? { ...hooper, look: { ...hooper.look, shotForm: row.form } } : hooper;
     const seal = row.boxOut ? (f < 2 ? 'set' : f < 6 ? 'brace' : 'turn') : undefined;
-    COLUMNS.forEach(({ view, left }, c) => draw(ctx, model, { anim: row.anim, frame: f, seal, view, left, moving: row.moving, ball: true }, x0 + c * FRAME_W, y0));
+    const atLine = row.anim === 'dribble' && !!row.form;
+    COLUMNS.forEach(({ view, left }, c) => draw(ctx, model, { anim: row.anim, frame: f, atLine, seal, view, left, moving: row.moving, ball: true }, x0 + c * FRAME_W, y0));
     ctx.fillStyle = INK;
     ctx.fillText(`${row.name}  ${f + 1}/${n}`, x0 + 4, y0 + FRAME_H + 9);
   });
