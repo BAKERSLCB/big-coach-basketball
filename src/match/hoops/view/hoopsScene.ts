@@ -19,7 +19,7 @@ import { hoopAt, type Dir } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { cameraTarget, clearHeight, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
-import { dunkLine, livePopup, popupTick, takesCaption } from './popups';
+import { dunkLine, exchangeLabel, livePopup, popupTick, takesCaption } from './popups';
 import { PlayMarks } from './playMarks';
 import { blockContact, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
@@ -107,6 +107,7 @@ interface LivePopup {
   replaceAt: number;
   text: Phaser.GameObjects.Text;
   player: number;
+  anchor: number | undefined;
   age: number;
 }
 
@@ -401,12 +402,14 @@ export class HoopsScene extends Phaser.Scene {
       }
       // A compact score is always available, including fast playback
       // and reduced motion. Only a visible impact can replace it.
-      const p = livePopup(e, cur.players);
+      const p = exchangeLabel(e, cur) ?? livePopup(e, cur.players);
       if (!p) continue;
       // Keep the old call through the catch, even if the runner already
       // has the rebound in its next snapshot. No queue after a cut.
       const showAt = popupTick(e, blockContact(cur, e.tick) / TICK_S);
-      const next = { kind: e.kind, showAt };
+      const reason = p.anchor !== undefined && p.anchor === e.off;
+      const kind = reason ? e.detail === 'hurt' ? 'injury' : 'foul-out' : e.kind;
+      const next = { kind, showAt };
       if (this.popups.some(old => old.replaceAt > showAt && !takesCaption(old, next))) continue;
       for (const old of this.popups) old.replaceAt = Math.min(old.replaceAt, showAt);
       // Phaser Canvas reads the texture resolution set at construction.
@@ -416,7 +419,7 @@ export class HoopsScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setScale(1 / this.layout.artPx)
         .setDepth(DEPTH.popup);
-      this.popups.push({ text, kind: e.kind, player: p.player, age: 0, showAt, replaceAt: Infinity });
+      this.popups.push({ text, kind, player: p.player, anchor: p.anchor, age: 0, showAt, replaceAt: Infinity });
     }
   }
 
@@ -752,6 +755,16 @@ export class HoopsScene extends Phaser.Scene {
       const q = cur.players[p.player]!;
       const o = prev.players[p.player]!;
       const s = courtToWorld(o.at.x + (q.at.x - o.at.x) * alpha, o.at.y + (q.at.y - o.at.y) * alpha, 0, this.pt);
+      if (p.anchor !== undefined) {
+        const place = this.stage.ctx.snap.men[p.anchor]?.place;
+        const drawn = place == null ? this.stage.bench.seats.find(t => t.man === p.anchor) : this.stage.bodies[place];
+        if (drawn) {
+          s.x = drawn.x;
+          // Keep the replacement's face clear as they cross in projection.
+          const entering = this.stage.bodies[p.player]!;
+          s.y = Math.min(drawn.ground, entering.ground);
+        }
+      }
       const rise = this.calm ? 0 : (Math.min(p.age, POPUP_MS) / POPUP_MS) * POPUP_RISE;
       // The same size on the page however far the camera is leaning in, and never wider than the window.
       p.text.setScale(Math.min(1 / (l.artPx * (this.cameras.main.zoom / l.zoom)), (this.window.w * 0.96) / p.text.width));

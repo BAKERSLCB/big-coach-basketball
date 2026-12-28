@@ -1087,6 +1087,23 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     const chase = blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.19);
     return { ...chase, hip: stride.hip, near: stride.near, far: stride.far };
   }
+  if (p.exit) {
+    // Turn the head first. The palms open in disbelief, then the arms
+    // fall with the shoulders. Retain the moving player's own footfalls.
+    const appeal = p.exit === 'appeal';
+    const drop = p.exit === 'drop';
+    const breath = p.exit === 'breath';
+    const upper = solve(a, p.view, {
+      lean: drop ? 10 : breath ? 6 : 1,
+      stretch: drop ? -9 : breath ? -3 : 2,
+      head: drop ? 17 : breath ? 5 : -12, nod: drop ? 5 : 0,
+      tilt: appeal ? -7 : drop ? 5 : 0,
+      mouth: drop ? 'closed' : 'parted',
+      nearArm: appeal ? { to: [-33, -4], bend: [-1, 1], hand: 'open', aim: -130 } : HANG_NEAR,
+      farArm: appeal ? { to: [33, 3], bend: [1, 1], hand: 'open', aim: -36 } : HANG_FAR,
+    });
+    return { ...upper, hip: stride.hip, near: stride.near, far: stride.far };
+  }
   if (p.signal) return signalPose(stride, p.signal, p.view);
   if (!a.motion || p.anim === 'run') return stride;
   // The initial push, protection and hand change have their own paths.

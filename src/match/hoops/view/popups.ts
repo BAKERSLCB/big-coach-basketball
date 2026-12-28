@@ -4,6 +4,7 @@
 // Pure: an event and the players in, a line out.
 import { TICK_S } from '../../core/engine';
 import { blockContact } from './anim';
+import { disqualified } from './tableWalk';
 import { PLAYS } from '../plays/book';
 import type { HoopsEvent, HoopsPlayerView, HoopsSnapshot } from '../snapshot';
 
@@ -30,8 +31,22 @@ export interface Popup {
   text: string;
   /** The player it sits over. */
   player: number;
+  /** For a substitution, follow the player by identity across the change. */
+  anchor?: number;
   /** Bigger and gold, for a make or a steal. */
   big: boolean;
+}
+
+// At the handover the slot already belongs to the replacement. Keep the
+// reason beside the outgoing shirt, even when the two names would not fit.
+export function exchangeLabel(e: HoopsEvent, s: HoopsSnapshot): Popup | null {
+  if (e.kind !== 'substitution' || e.player === undefined || e.off === undefined || e.call !== undefined) return null;
+  const off = s.men[e.off];
+  const on = s.players[e.player];
+  if (!off || !on || on.man !== e.man) return null;
+  const why = disqualified(e, s) ? 'FOULED OUT' : e.detail === 'hurt' && off.hurt ? 'HURT' : '';
+  if (why) return { text: `#${off.num} ${why} · #${on.num} ON`, anchor: off.id, player: on.id, big: false };
+  return { text: `ON: #${on.num}${on.name.length <= 18 ? ' ' + on.name : ''}`, anchor: on.man, player: on.id, big: false };
 }
 
 /** `dunk`: the shot going up, or the basket, is one. What there is to say goes up in bigger letters (view/show/fx.ts), `AND ONE!` with it (`dunkLine`). */

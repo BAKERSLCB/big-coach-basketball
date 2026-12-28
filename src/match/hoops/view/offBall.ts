@@ -3,11 +3,12 @@
 import { TICK_S } from '../../core/engine';
 import { clamp, dist, dot, lerp, sub } from '../../core/vec';
 import { HOOPS } from '../knobs';
-import type { HoopsPlayerView as Player, HoopsSnapshot as Snap } from '../snapshot';
+import type { HoopsEvent, HoopsPlayerView as Player, HoopsSnapshot as Snap } from '../snapshot';
 import { hoopOf } from '../court';
 import { ANIM, type Moments } from './anim';
 import type { Signal } from './art/hooper/picture';
 import { headingToScreen } from './layout';
+import { TableWalk } from './tableWalk';
 import type { StageBall, StageBody } from './stage';
 
 interface Cue {
@@ -222,11 +223,13 @@ function select(prev: Snap, s: Snap, last?: Read): Read {
 /** Keep just the two ticks the scene can interpolate. Seek and Highlights step through the
  * same reader as live play. The future half of a pair never supplies an earlier gesture. */
 export class OffBall {
+  readonly table = new TableWalk();
   private prev: Read | undefined;
   private cur?: Read;
 
-  read(prev: Snap, cur: Snap): void {
+  read(prev: Snap, cur: Snap, history: readonly HoopsEvent[] = []): void {
     if (this.cur?.snap === cur) return;
+    this.table.read(prev, cur, history);
     this.prev = this.cur?.snap === prev ? this.cur : undefined;
     this.cur = select(prev, cur, this.prev);
   }
