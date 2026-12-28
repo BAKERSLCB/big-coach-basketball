@@ -150,6 +150,7 @@ export class ClubMatchScene extends HoopsScene {
       mute: () => this.mute(),
     }, {
       runner: this.runner, side: live.planSide, plan: () => this.tactics(), team: () => this.sides[live.planSide], plays: () => this.sides[live.planSide].plays ?? [],
+      huddle: () => ({ men: this.stage.men, venue: this.venue, play: (this.runner.current as ClubSim).sim.state.asked[live.planSide] }),
       made: () => this.calls.filter((c) => c.tick === this.runner.tick),
       make: (call) => {
         this.calls.push({ ...call, tick: this.runner.tick, side: live.planSide });
@@ -217,7 +218,7 @@ export class ClubMatchScene extends HoopsScene {
     this.panel?.sync({
       playing: r.playing, go: this.watching.go, speed: r.speed, muted: getState().settings.muted, tactics: this.tactics(),
       men: r.cur.men.filter((m) => m.side === this.match.live.planSide),
-    });
+    }, through);
     this.watch.frame();
     // Kept with the match at once: the career is not saved until it ends.
     if (this.hint.sync(this.reported ? null : this.watching.waiting)) this.saveProgress();

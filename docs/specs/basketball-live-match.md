@@ -654,6 +654,10 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
 - One button is always beside the court, and says how many calls are left, or which is on. It opens a card with
   the timeout and the eight calls, what each does and, when it cannot be made, why. The match waits while the card is open.
 - *Double him* and *Clear out* then ask which man. *Timeout* shows the plan and a list for each position, with every man's legs and fouls.
+- At the timeout whistle [your five gather round the board](basketball-art.md#timeout-huddle).
+  They show the changes the match accepted. Backing out of the card costs nothing.
+  On the other side’s timeout you still see your own bench. Calls, assignments and
+  Play remain available immediately. There is nothing extra to dismiss.
 - The scoreboard has a mark by a side's name for each timeout it has left.
 - **Highlights** stop at each quarter break, and once a half when the other side has scored 8 without reply. The button is there between stops
   too. After a call the rest of the match is a new one, so the reel is cut again from there, the call's own trips first.

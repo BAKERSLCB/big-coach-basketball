@@ -163,7 +163,7 @@ function upload(scene: Phaser.Scene, key: string, buf: PixelBuffer, frames: numb
 export class HoopsScene extends Phaser.Scene {
   private ctrl!: HoopsSceneData['controller'];
   private lookFor: LookFor | undefined;
-  private venue: Venue = HOUSE;
+  protected venue: Venue = HOUSE;
   private hallLights: HallLights | null = null;
   private onLayout!: (l: HoopsLayout) => void;
   private layout!: HoopsLayout;

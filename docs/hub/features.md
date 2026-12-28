@@ -72,6 +72,10 @@ A career from the rugby league game does not open here.
   a decisive steal or a lob for the lead gets its own moment. Ordinary baskets
   keep moving ([#232](https://github.com/ch-leon/big-coach-basketball/issues/232)).
 
+- **See who’s coming back on.** At a timeout your five gather round the coach’s
+  board. A tired guard catches his breath and a reserve you’ve sent for gets up.
+  Make a call or play on straight away ([#227](https://github.com/ch-leon/big-coach-basketball/issues/227)).
+
 - **See the play before the call.** The block, its sound and its caption follow the
   reaching hand. Routine scores keep the name and points on one line. A rebound
   takes over when it happens, even at high speed. Highlights stay for the payoff of

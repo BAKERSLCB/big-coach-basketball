@@ -11,6 +11,7 @@ import { chosen, guarding, matchUpsText, OWN_MEN, putOn, type MatchUps } from '.
 import { POSITIONS, type HoopsTeamSheet, type PlanChange } from '../sheets';
 import type { HoopsSnapshot, ManView } from '../snapshot';
 import { DEFENCES, DEFENCE_NAMES, OFFENCES, OFFENCE_NAMES, type Defence, type Offence } from '../tactics';
+import { TimeoutHuddle, type HuddleSource } from './huddle';
 import type { HoopsLayout } from './layout';
 
 type Call = LiveCall | 'timeout';
@@ -91,6 +92,8 @@ export interface CallHost {
   team(): Pick<HoopsTeamSheet, 'players' | 'bench'>;
   /** The set plays he can call for. */
   plays(): readonly PlayId[];
+  /** Our own set play and kit, once the timeout actually starts. */
+  huddle(): HuddleSource;
   /** Calls made on this tick. */
   made(): readonly CallInput[];
   /** Make it, on this tick. */
@@ -113,6 +116,7 @@ export class CallSheet {
   /** For the panel. */
   readonly button: HTMLButtonElement;
   private readonly card: HTMLElement;
+  private readonly huddle: TimeoutHuddle;
   private open = false;
   private wasPlaying = false;
   private last = '';
@@ -120,6 +124,7 @@ export class CallSheet {
   /** `short`: the button has little room. */
   constructor(private readonly host: CallHost, cls: string, private readonly short = false) {
     ensureStyles();
+    this.huddle = new TimeoutHuddle(host.side, host.huddle);
     this.button = button('', () => this.show(), { class: cls });
     this.button.setAttribute('data-calls', '');
     this.card = el('div', { class: 'cs-card', attrs: { role: 'dialog', 'aria-label': 'Make a call' } });
@@ -136,6 +141,7 @@ export class CallSheet {
   }
 
   place(l: HoopsLayout): void {
+    this.huddle.place(l);
     const s = this.card.style;
     s.left = `${l.panel.x}px`;
     s.top = `${l.panel.y}px`;
@@ -144,7 +150,11 @@ export class CallSheet {
   }
 
   /** Once a frame. */
-  sync(): void {
+  sync(through?: number): void {
+    // Buttons reflect the simulation immediately. Wait for the same whistle
+    // as the scoreboard before painting anything over the court.
+    const { cur, prev, history } = this.host.runner;
+    if (through !== undefined) this.huddle.sync(cur.phase === 'timeout' && cur.tick > through ? prev : cur, history);
     const m = this.menu();
     const { finished } = this.host.runner;
     const key = `${m?.label}|${finished}`;
@@ -299,6 +309,7 @@ export class CallSheet {
   }
 
   destroy(): void {
+    this.huddle.destroy();
     this.card.remove();
     this.button.remove();
   }
@@ -311,6 +322,13 @@ function ensureStyles(): void {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
+/* A close-up inside the court only. No input or extra space in the call sheet. */
+.cs-huddle {
+  position: fixed; pointer-events: none; z-index: 28; transform: translateY(-100%); text-align: center;
+  background: linear-gradient(transparent, #0e1738ba 36%, #0d1222ed 85%, #0d1222); color: #fff6df;
+  font: 700 14px/24px sans-serif;
+}
+.cs-huddle canvas { display: block; margin: auto; image-rendering: pixelated; }
 .cs-card {
   position: fixed; box-sizing: border-box; z-index: 32; pointer-events: auto; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 8px;
