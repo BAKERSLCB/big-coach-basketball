@@ -8,6 +8,7 @@ import { hoopOf } from '../court';
 import { ANIM, type Moments } from './anim';
 import type { Signal } from './art/hooper/picture';
 import { headingToScreen } from './layout';
+import { TableWalk } from './tableWalk';
 import type { StageBall, StageBody } from './stage';
 
 interface Cue {
@@ -255,13 +256,15 @@ function select(prev: Snap, s: Snap, last?: Read, first?: FirstBasket): Read {
 /** Keep just the two ticks the scene can interpolate. Seek and Highlights step through the
  * same reader as live play. The future half of a pair never supplies an earlier gesture. */
 export class OffBall {
+  readonly table = new TableWalk();
   private prev: Read | undefined;
   private cur?: Read;
   private lastSeen: Snap | undefined;
   constructor(private readonly first?: FirstBasket) {}
 
-  read(prev: Snap, cur: Snap, seen = true): void {
+  read(prev: Snap, cur: Snap, history: readonly HoopsEvent[] = [], seen = true): void {
     if (this.cur?.snap === cur) return;
+    this.table.read(prev, cur, history);
     this.prev = this.cur?.snap === prev ? this.cur : undefined;
     // The inbound reads the previous tick's make. A cut can land on
     // that very tick, leaving only the inbound in view.

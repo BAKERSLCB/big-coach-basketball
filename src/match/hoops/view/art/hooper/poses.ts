@@ -1001,6 +1001,24 @@ function respond(a: ChibiLook, p: HooperPicture, base: Pose): Pose {
   };
 }
 
+// Lift the chin through the first push, hold the rim in sight as the ball
+// hits the floor and settle as it comes back. Apply this after the player's
+// own handle so the two wrists and the ball stay exactly on that bounce.
+function findRing(q: Pose, form: ChibiLook['shotForm'], beat: number): Pose {
+  const rise = [0, 0.12, 0.38, 0.7, 0.92, 1, 1, 1, 0.92, 0.7, 0.38, 0.12][beat]!;
+  if (!rise) return q;
+  // A compact shooter leans into the look. A tall release starts by opening the chest.
+  const dx = (form === 'snap' ? 5 : form === 'high' ? -4 : 0) * rise;
+  const dy = (form === 'snap' ? 1 : form === 'high' ? -6 : -3) * rise;
+  const shoulder = (a: Arm): Arm => ({
+    ...a, shoulder: sum(a.shoulder, dx, dy), elbow: sum(a.elbow, dx / 2, dy / 2),
+  });
+  return {
+    ...q, neck: sum(q.neck, dx, dy), nearArm: shoulder(q.nearArm), farArm: shoulder(q.farArm),
+    headAngle: mixNum(q.headAngle, form === 'snap' ? -18 : -13, rise), headLift: q.headLift - 2 * rise,
+  };
+}
+
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const finish = p.anim === 'celebrate' && p.response ? solve(a, p.view, { nearArm: HANG_NEAR, farArm: HANG_FAR }) : action(a, p);
@@ -1038,7 +1056,7 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   if (p.response && !p.ball && !p.signal && !p.grip && p.recovery === undefined &&
       (p.anim === 'celebrate' || p.anim === 'idle' || p.anim === 'spent' || p.anim === 'run' || p.anim === 'trudge'
         || p.anim === 'layup' || p.anim === 'jumpShot')) return respond(a, p, base);
-  return base;
+  return p.atLine && p.anim === 'dribble' ? findRing(base, a.shotForm, reel(p.anim, p.frame)) : base;
 }
 
 function action(a: ChibiLook, p: HooperPicture): Pose {
@@ -1086,6 +1104,23 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     // Keep the full running stride under the shoulder turn, including both foot plants.
     const chase = blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.19);
     return { ...chase, hip: stride.hip, near: stride.near, far: stride.far };
+  }
+  if (p.exit) {
+    // Turn the head first. The palms open in disbelief, then the arms
+    // fall with the shoulders. Retain the moving player's own footfalls.
+    const appeal = p.exit === 'appeal';
+    const drop = p.exit === 'drop';
+    const breath = p.exit === 'breath';
+    const upper = solve(a, p.view, {
+      lean: drop ? 10 : breath ? 6 : 1,
+      stretch: drop ? -9 : breath ? -3 : 2,
+      head: drop ? 17 : breath ? 5 : -12, nod: drop ? 5 : 0,
+      tilt: appeal ? -7 : drop ? 5 : 0,
+      mouth: drop ? 'closed' : 'parted',
+      nearArm: appeal ? { to: [-33, -4], bend: [-1, 1], hand: 'open', aim: -130 } : HANG_NEAR,
+      farArm: appeal ? { to: [33, 3], bend: [1, 1], hand: 'open', aim: -36 } : HANG_FAR,
+    });
+    return { ...upper, hip: stride.hip, near: stride.near, far: stride.far };
   }
   if (p.signal) return signalPose(stride, p.signal, p.view);
   if (!a.motion || p.anim === 'run') return stride;

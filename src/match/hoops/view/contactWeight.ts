@@ -1,7 +1,7 @@
 // The positions at a whistle, the switched assignments and the real loose-ball
 // approach are all in the snapshot. None of these poses owns a clock or a result.
 import { TICK_S } from '../../core/engine';
-import { dist, type Vec } from '../../core/vec';
+import { dist, lerp, type Vec } from '../../core/vec';
 import { HOOPS } from '../knobs';
 import type { HoopsSnapshot } from '../snapshot';
 import type { AnimContext, AnimPick } from './anim';
@@ -161,16 +161,36 @@ export function contactLine(i: number, s: HoopsSnapshot, weight: Weight, out: Ve
   return true;
 }
 
+function chargePlant(s: HoopsSnapshot, time: number): Vec | undefined {
+  const hit = s.impact!;
+  if (!hit.plant) return;
+  const skid = 0.3 * (1 - (1 - clamp((time - hit.tick) / 5)) ** 2) / Math.max(0.2, Math.hypot(hit.dx, hit.dy));
+  return { x: hit.plant.x + hit.dx * skid, y: hit.plant.y + hit.dy * skid };
+}
+
+/** The reserve can get up while the defender is still on the floor.
+ * His court spot is already running away, so ease into that stride as
+ * he pushes off. The table walk limits each step towards this target. */
+export function departingCharge(s: HoopsSnapshot, man: number): Vec | undefined {
+  const hit = s.impact;
+  if (hit?.kind !== 'charge' || hit.onMan !== man || s.tick - hit.tick > CHARGE_TICKS ||
+      s.exhibition || (s.phase !== 'inbound' && s.phase !== 'free-throw') ||
+      s.ball.kind !== 'loose' || s.ball.chaser === hit.on || s.ball.t0 !== hit.tick ||
+      s.players[hit.by]!.man !== hit.byMan || s.players[hit.on]!.man !== man || Math.hypot(hit.dx, hit.dy) > BODY_M) return;
+  const spot = chargePlant(s, s.tick);
+  if (!spot) return;
+  const lock = clamp((CHARGE_TICKS - (s.tick - hit.tick)) / 6) ** 3;
+  return lerp(s.players[hit.on]!.at, spot, lock);
+}
+
 /** The whistle can send him towards the inbound straight away. Keep his
  * catching hand planted until the push off, even on a seek into the fall. */
 export function chargeSlide(s: HoopsSnapshot, time: number, body: { x: number; ground: number }): void {
-  const hit = s.impact!;
-  if (!hit.plant) return;
-  const f = time - hit.tick;
-  const skid = 0.3 * (1 - (1 - clamp(f / 5)) ** 2) / Math.max(0.2, Math.hypot(hit.dx, hit.dy));
-  const spot = courtToWorld(hit.plant.x + hit.dx * skid, hit.plant.y + hit.dy * skid);
+  const plant = chargePlant(s, time);
+  if (!plant) return;
+  const spot = courtToWorld(plant.x, plant.y);
   const dx = spot.x - body.x, dy = spot.y - body.ground;
-  const lock = clamp((CHARGE_TICKS - f) / 5);
+  const lock = clamp((CHARGE_TICKS - (time - s.impact!.tick)) / 5);
   body.x += dx * lock;
   body.ground += dy * lock;
 }

@@ -113,6 +113,11 @@ A career from the rugby league game does not open here.
   a step-back, and a runner can float the ball over help or scoop it up from the hip
   ([#256](https://github.com/ch-leon/big-coach-basketball/issues/256)).
 
+- **Follow a change at the table.** Even when the whole five come off, each player
+  has room to walk back to the seat their replacement left. Watch someone foul out
+  and glance back in disbelief as the new player runs on
+  ([#158](https://github.com/ch-leon/big-coach-basketball/issues/158)).
+
 - **Watch the bench after a block.** One reserve gets up for a look. If the defence
   keeps the ball, the rest follow, the coach points up court and the fans get to
   their feet. Look for the home koala and the travelling fans’ hand-drawn team bus
@@ -164,6 +169,9 @@ A career from the rugby league game does not open here.
   ([#107](https://github.com/ch-leon/big-coach-basketball/issues/107)).
 - **Two hands to the pass.** Watch the receiver stretch for it, bring it into his chest and set his feet for
   a quick shot, a dribble or the next pass ([#218](https://github.com/ch-leon/big-coach-basketball/issues/218)).
+- **Eyes on the ring.** Watch the first bounce before each free throw. A compact shooter
+  leans in for a look. A player with a high release straightens up
+  ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **Recognise a player in motion.** Look for the runner who glides up court, the guard who hangs
   on the high bounce and the teammate who celebrates a win with two fist pumps. The stride
   follows the player into training ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).

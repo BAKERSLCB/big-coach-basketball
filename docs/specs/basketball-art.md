@@ -209,8 +209,15 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
 - **Tired.** Under 60 legs (`ANIM.tired`) a man with nothing to do stands with his hands on his
   knees, and runs head down with short arms. In a lab match that is about 4.5% of all the time
   men spend on the floor, nearly all of it late.
-- **Free throws.** The men along the key have a stance of their own: they wait, get down as the
-  shooter gathers and go up on their toes while the ball is in the air. Nobody guards anybody.
+- **Free throws (#223).** On the first bounce of each attempt the shooter looks up at the
+  ring. He leans in for a compact shot or opens his chest for a high release. The standard
+  shooter lifts his chin with a smaller rise. His usual dribble still places both hands and
+  the ball. The men along the key wait, get down as he gathers and go up on their toes
+  during the flight. Nobody guards anybody. Reduced motion keeps the ordinary bounce.
+  Open `/src/match/hoops/view/review.html?player=3&frame=6` on the dev server to compare
+  the stationary dribble with the next three rows. In Red v Blue play from seed 5 tick
+  1102 for the compact pair, seed 6 tick 158 for the high pair and seed 7 tick 1920
+  for the standard single.
 - **Gathering.** Layup or jump shot is settled as he gathers, from where his run will have
   taken him by the release (`gathersAtRim`), so he rarely changes his mind on the way up.
 - **Rebound.** A man under the miss goes up, takes it out of the air and brings it down while
@@ -360,8 +367,29 @@ down. Only the block is called, not the shot.
 - **Benches.** The scorer’s table sits at halfway. Each coach stands between the
   inside pair and the outer three on their own bench. The match’s five real reserves
   have their own faces and numbers. A player sent for gets up and waits at the table.
-  The player replaced walks back to that seat. `bench.ts` reads the substitutions
-  to find the same people there after a seek.
+  The player replaced walks back to that seat.
+
+### At the scorer’s table
+
+Implemented for [#158](https://github.com/ch-leon/big-coach-basketball/issues/158)
+on 28 December 2026. Try Red v Blue, seed 29 at tick 4390 and again at 11250.
+Five Red players and four Blue players change at the later whistle.
+
+- `tableWalk.ts` follows each player at the match’s fixed step. Reserves line up
+  in seat order. Those coming off aim for separate spots from the whistle, take
+  a step around one another and file back along the inside lane. If a timeout
+  calls more players over before the first group sits down, the two groups can
+  pass in front of the seats. They leave a gap for the next reserve to run on.
+  No step exceeds the match’s sprint speed. The substitution still happens on
+  its recorded tick, even if someone has farther to walk. A seek retraces those
+  same steps.
+- In `bench.ts` a routine change earns a breath. An injured player trudges back.
+  Only a confirmed foul-out substitution draws a look back, open hands and
+  dropped shoulders over the first 1.25 seconds of the walk. The replacement
+  runs on independently. Watch Blue #24 and #36 in seed 18 at 11337.
+- Reduced motion keeps the shirt numbers and the reason above the pair, skips
+  the gesture and holds the seated pose. Injured and disqualified players stay
+  seated through a later celebration.
 
 ### Timeout huddle
 

@@ -5,6 +5,7 @@ import type { Arm, Pose } from './poses';
 /** The legs still face their direction of travel. Glance over a shoulder instead of
  * turning the head all the way round when the handler is behind the runner. */
 export function headView(p: HooperPicture): View {
+  if (p.exit === 'glance' || p.exit === 'appeal') return p.view === 'side' ? 'front' : 'side';
   const s = p.signal;
   if (!s) return p.response?.hand === 'near' && p.view === 'side' ? 'front' : p.view;
   if (p.view === 'side' && s.gaze === 'side' && s.near) return 'front';

@@ -67,6 +67,8 @@ export interface HooperPicture {
   weight?: Weight | undefined;
   signal?: Signal | undefined;
   response?: PlayerResponse | undefined;
+  /** The shooter sights the rim on the first bounce at the free-throw line. */
+  atLine?: boolean;
   /** Plant, turn and first strides of a recovery following a real blow-by. */
   recovery?: number | undefined;
   anim: HoopsAnim;
@@ -86,6 +88,8 @@ export interface HooperPicture {
   challenge?: Challenge | undefined;
   /** Turn and bend of the blocking arm. Only a real block has one. */
   swat?: Swat | undefined;
+  /** A single brief reaction on the way back to the bench. */
+  exit?: 'breath' | 'glance' | 'appeal' | 'drop' | undefined;
   /** Eyes shut for a moment. */
   blink?: boolean;
   /** Side of the previous grip on screen. A quick shot draws it halfway in before rising. */

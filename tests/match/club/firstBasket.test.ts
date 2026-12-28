@@ -148,7 +148,7 @@ describe('when Highlights cuts exactly to a first basket', () => {
     r.onStep = () => {
       const seen = !seeking && !reel.skipping;
       if (r.tick === tick || r.tick === tick + 1) seenAtBasketAndInbound.push(seen);
-      stage.offBall.read(r.prev, r.cur, seen);
+      stage.offBall.read(r.prev, r.cur, r.history, seen);
       words.hear(r.cur, seen);
       if (seen) reel.stepped(r);
     };
