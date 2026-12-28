@@ -1123,7 +1123,11 @@ On a late pickup the chaser bends down with both hands open. The ball stays loos
 until the award. The winner closes both hands low and rises into the tuck. Check
 seed 1172 at 11756–11785 for Red #31 collecting at 11781. In seed 6 a teammate
 gets there first at 10988. Seed 1 shows a quick outlet at 4310 and a whistle
-interrupting a catch at 9515. These changes concern the picture only (28 December 2026).
+interrupting a catch at 9515. At 7948 the same seed has a low recovery off a block.
+A late award can also follow an airborne catch. In seed 11 at 3602, the ball stays
+tucked from the jump through the award, including on a seek. Keep the original
+chaser, approach, landing spot and clock in the drawing snapshot while the player
+holds that rebound. Nothing feeds back into possession or scoring (28 December 2026).
 
 In Red v Blue, compare the two power recoveries after blocks in seed 3 (Red #13 at ticks
 1399–1411 and Blue #52 at 1530–1542). Red #19 takes an offensive board at 3920 and passes

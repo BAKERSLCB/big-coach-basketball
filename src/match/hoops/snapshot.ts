@@ -281,6 +281,9 @@ export interface HoopsSnapshot {
   reboundLine?: Vec;
   /** Chaser's feet in metres, starting at the loose ball's t0. For the reach and its direction on a seek. */
   reboundApproach?: readonly Vec[];
+  /** A delayed award can follow either an airborne catch or a floor pickup.
+   * Keep the original chase with the winner until he releases the ball. */
+  delayedRebound?: { t0: number; chaser: number; to: Vec; ticks: number; spare: number };
   /** Where the ball is on the floor plan, and how high, metres. */
   ballAt: Vec;
   ballLift: number;

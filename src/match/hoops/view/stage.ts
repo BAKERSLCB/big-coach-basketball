@@ -12,7 +12,7 @@ import { OffBall } from './offBall';
 import { Dribble } from './dribble';
 import { driveMove, plantFrom, shotMove, type DriveMove } from './offensiveFlair';
 import { TICK_S } from '../../core/engine';
-import { dist } from '../../core/vec';
+import { dist, type Vec } from '../../core/vec';
 import { ballPlace } from '../ball';
 import { attackDir, hoopAt, hoopOf } from '../court';
 import { HOOPS } from '../knobs';
@@ -154,10 +154,29 @@ function rimLift(u: number, from = OVER_RIM, peak = RIM_RX): number {
 function reach(t: number): number {
   return mix(smooth(t), clamp01(t), 0.45);
 }
+// Use the same takeoff window before and after the award. A chaser can
+// get close enough to leap yet take another tick to reach the landing spot.
+function canJump(now: HoopsSnapshot, f: { t0: number; ticks: number; to: Vec; chaser: number }, m: Moments): boolean {
+  if (m.blockTick === f.t0 && (f.chaser === m.blockOn || f.chaser === m.blockPlayer)) return false;
+  const cutoff = ANIM.reboundBy * f.ticks;
+  return !!now.reboundApproach?.some((at, tick) => tick < cutoff && dist(at, f.to) < ANIM.reboundM);
+}
+
+function tooCloseToHorn(now: HoopsSnapshot, to: Vec, spare: number): boolean {
+  const start = now.reboundApproach?.[0];
+  return spare * TICK_S <= HOOPS.rebound.gatherBy && !!start && dist(start, to) > HOOPS.rebound.reach;
+}
+
 /** The horn wins a tie with the rebound. When a chase could run
  * into the break, keep the hands open until the player actually has it. */
 function lateRebound(now: HoopsSnapshot, m: Moments): AnimContext['lateRebound'] {
   const f = now.ball;
+  const held = now.delayedRebound;
+  if (held && f.kind === 'held') {
+    if (held.chaser !== f.by || !canJump(now, held, m)) return 'floor';
+    if (held.t0 === m.rimMiss?.tick && tooCloseToHorn(now, held.to, held.spare)) return 'floor';
+    return;
+  }
   if (f.kind !== 'loose' || !rimCarom(now, m)) return;
   // At full time the approach history is gone. Keep a late reach
   // on the last picture when the loose ball has already come down.
@@ -165,8 +184,7 @@ function lateRebound(now: HoopsSnapshot, m: Moments): AnimContext['lateRebound']
   if (now.phase !== 'rebound' || !now.clock.running) return;
   const spare = Math.round(now.clock.game / TICK_S) - (f.t0 + f.ticks - now.tick);
   if (spare <= 0) return 'horn';
-  const start = now.reboundApproach?.[0];
-  if (spare * TICK_S <= HOOPS.rebound.gatherBy && start && dist(start, f.to) > HOOPS.rebound.reach) return 'floor';
+  if (tooCloseToHorn(now, f.to, spare)) return 'floor';
   return undefined;
 }
 /** A way of facing as a number, 0 to 5. */
@@ -256,7 +274,9 @@ export class Stage {
     // open hands on the floor, even when there is time on the clock.
     const chase = this.ctx.snap.ball;
     if (!this.ctx.lateRebound && this.ctx.boarder === undefined && this.ctx.snap.phase === 'rebound'
-        && chase.kind === 'loose' && chase.t0 !== this.moments.blockTick) this.ctx.lateRebound = 'floor';
+        && chase.kind === 'loose') {
+      this.ctx.lateRebound = 'floor';
+    }
     // Play picks up from the snapshot before the one a seek or a step stopped on: a tick back is a jump to the bench.
     const again = jumped || this.ctx.snap.tick < this.lastTick;
     // The lab's single-tick button has zero elapsed play time. Keep the dribble
@@ -610,13 +630,8 @@ export class Stage {
   private boarder(now: HoopsSnapshot): number | undefined {
     const f = now.ball;
     if (f.kind !== 'loose' || now.phase !== 'rebound') return;
-    const m = this.moments;
-    if (m.blockTick === f.t0 && (f.chaser === m.blockOn || f.chaser === m.blockPlayer)) return;
     if (this.ctx.lateRebound) return;
-    // Both bodies use the same early ticks in play and on a seek.
-    const cutoff = ANIM.reboundBy * f.ticks;
-    const there = now.reboundApproach?.some((at, tick) => tick < cutoff && dist(at, f.to) < ANIM.reboundM);
-    return there ? f.chaser : undefined;
+    return canJump(now, f, this.moments) ? f.chaser : undefined;
   }
 
   /** The man a dunk is thrown down on: knocked back off his feet as it goes in, then up and after the play. */
@@ -1150,7 +1165,7 @@ export class Stage {
         }
         // The path already joins the release. A distant chaser turning
         // before he influences it cannot cut it short.
-        joined = made || !!offRing || prev.phase === 'interval' || (blocked && (!near || Number.isNaN(this.path)));
+        joined = made || !!offRing || low || prev.phase === 'interval' || (blocked && (!near || Number.isNaN(this.path)));
         if (low) this.floorCatch(flight, cur, alpha, near);
         else {
           const h = up

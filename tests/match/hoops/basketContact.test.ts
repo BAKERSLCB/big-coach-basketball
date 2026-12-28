@@ -179,6 +179,42 @@ describe('the contact and next touch', () => {
     expect({ inside, out, caught }).toEqual({ inside: true, out: true, caught: true });
   });
 
+  it.each([[11, 3602], [10, 10689], [15, 3674], [24, 9607]])(
+    'keeps a rebound tucked through a delayed award and a cold seek at %i/%i', (seed, take) => {
+      let held = -1;
+      passage(seed, take - 8, take + 3, (v, r, step) => {
+        const { time } = v.ctx;
+        if (time === take - 1) held = v.ball.by;
+        if (time < take) return;
+        const cold = draw(r, time - r.tick + 1);
+        expect(held).toBeGreaterThanOrEqual(0);
+        expect(v.ball.by).toBe(held);
+        expect(v.bodies[held]!.picture.weight?.move).not.toBe('collect');
+        expect(cold.bodies[held]!.picture.weight?.move).not.toBe('collect');
+        expect(cold.ball.height).toBeCloseTo(v.ball.height);
+        if (time === take) {
+          expect(r.cur.events.find(e => e.kind === 'rebound')?.player).toBe(held);
+          expect(step).toBeLessThan(3);
+        }
+      });
+    });
+
+  it.each([[1, 7948, 4], [4, 8705, 1], [9, 7825, 8]])(
+    'meets a deflected ball on the floor after the block at %i/%i', (seed, take, who) => {
+      passage(seed, take - 20, take, (v, r, step) => {
+        if (v.ctx.time < take - 1) return;
+        expect(step).toBeLessThan(6);
+        if (v.ctx.time < take) {
+          expect(v.ball.by).toBe(-1);
+          return;
+        }
+        expect(v.ball.by).toBe(who);
+        expect(v.bodies[who]!.picture.weight?.move).toBe('collect');
+        expect(draw(r).ball.height).toBeCloseTo(v.ball.height);
+        expect(v.ball.height).toBeLessThan(6);
+      });
+    });
+
   it.each([[1172, 11756, 11781, 3], [7, 564, 584, 2], [344, 3044, 3058, 0], [1, 4260, 4303, 8], [1, 9496, 9515, 8], [3, 804, 848, 5], [16, 11140, 11184, 1]])(
     'meets the ball low, on the actual award, after %i/%i', (seed, miss, take, who) => {
       passage(seed, miss - 5, take + 7, (v, r, step) => {

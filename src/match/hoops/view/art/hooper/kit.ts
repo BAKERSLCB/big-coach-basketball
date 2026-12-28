@@ -265,7 +265,9 @@ export function basketball(b: PixelBuffer, at: P, spin: number): void {
       const x2 = x1 * cs + z1 * ss;
       const z2 = -x1 * ss + z1 * cs;
       const seam = Math.abs(y1) < 0.09 || Math.abs(x2) < 0.09 || Math.abs(Math.abs(z2) - 0.62 - 0.3 * y1 * y1) < 0.072;
-      b.set(cx + x, cy + y, seam ? SEAM : leather);
+      // Keep a hairline of reflected leather at the silhouette. A tilted
+      // seam running along the edge would otherwise merge with the outline.
+      b.set(cx + x, cy + y, seam && d < BALL_R - 1.1 ? SEAM : leather);
     }
   }
 }

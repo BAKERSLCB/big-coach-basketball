@@ -112,14 +112,10 @@ export function contactWeight(i: number, ctx: AnimContext, pick: AnimPick): Weig
     const reach = pickup(i, s, time);
     if (reach) return reach;
   }
-  if (pick.anim === 'rebound') {
-    // Only a chase lasting beyond the fall needs a pickup. An airborne
-    // rebound is already tucked when the simulation awards it.
-    const m = ctx.moments;
-    if (ctx.lateRebound === 'floor' && s.ball.kind === 'loose') return { move: 'collect', beat: 0 };
-    if (s.ball.kind === 'held' && m.missTick > m.blockTick &&
-        m.reboundTick - m.missTick > Math.round(HOOPS.rebound.caromTime / TICK_S)) {
-      return { move: 'collect', beat: Math.min(4, Math.round(time - m.reboundTick)) };
+  if (pick.anim === 'rebound' && ctx.lateRebound === 'floor') {
+    if (s.ball.kind === 'loose') return { move: 'collect', beat: 0 };
+    if (s.ball.kind === 'held') {
+      return { move: 'collect', beat: Math.min(4, Math.round(time - ctx.moments.reboundTick)) };
     }
   }
   const mark = s.pressureMark;

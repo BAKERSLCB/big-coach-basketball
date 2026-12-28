@@ -628,6 +628,8 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
 
   // Stay open until the award, even if this is the final picture.
   if (ctx.lateRebound === 'floor' && b.kind === 'loose' && b.chaser === i && t >= b.t0 + b.ticks / 2
+    // Let the blocked shooter and defender finish landing first.
+    && (b.t0 !== m.blockTick || t >= b.t0 + b.ticks - 1)
     && Math.hypot(p.at.x - b.to.x, p.at.y - b.to.y) <= ANIM.reboundM) {
     return set(out, 'rebound', FRAMES.rebound - 1, 0, false);
   }
