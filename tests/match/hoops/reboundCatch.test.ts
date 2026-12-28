@@ -134,7 +134,12 @@ describe('two-handed rebound', () => {
       replay.update(s, s, 1, 0, true);
       if (s.tick < 584) {
         expect(replay.ball.by).toBe(-1);
-        expect(replay.bodies.some(q => q.picture.anim === 'rebound')).toBe(false);
+        // A late pickup can show the low, open stance but never an airborne grip.
+        for (const b of replay.bodies.filter(q => q.picture.anim === 'rebound')) {
+          expect(b.up).toBe(0);
+          expect(b.picture).toMatchObject({ frame: 6, ball: false });
+          expect(holding(b.picture)).toBe(false);
+        }
       } else {
         const winner = s.events.find(e => e.kind === 'rebound')!.player!;
         expect(replay.ball.by).toBe(winner);

@@ -413,7 +413,11 @@ describe('watching the highlights', () => {
       expect(room.crowd.filter((c) => c.frame === f)).toEqual([]);
     }
     const makes = record.events.filter((e) => e.kind === 'make' && clips.some((c) => e.tick > c.from && e.tick <= c.to));
-    expect(room.heard.filter((h) => h.what === 'net')).toHaveLength(makes.length);
+    // A dunk includes the swish. Each shown make has just one sound,
+    // when its tick comes into view between the runner's two snapshots.
+    const hits = room.heard.filter(h => h.what === 'net' || h.what === 'dunk');
+    expect(hits).toHaveLength(makes.length);
+    hits.forEach((h, i) => expect([0, 1]).toContain(h.tick - makes[i]!.tick));
     // The horn at full time is heard, as in the full match.
     expect(room.heard.slice(-1)[0]!.tick).toBe(record.ticks);
   });

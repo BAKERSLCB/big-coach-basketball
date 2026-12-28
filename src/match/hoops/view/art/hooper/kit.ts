@@ -233,7 +233,11 @@ const SEAM = 0x4a1f16;
 export function basketball(b: PixelBuffer, at: P, spin: number): void {
   const [cx, cy] = [Math.round(at[0]), Math.round(at[1])];
   const edge = BALL_R + 1.6;
+  // Tip the axle towards the camera. Both cross seams roll over the
+  // leather while the specular highlight stays put.
   const lean = -0.42;
+  const tilt = 0.56;
+  const ct = Math.cos(tilt), st = Math.sin(tilt);
   const [cl, sl, cs, ss] = [Math.cos(lean), Math.sin(lean), Math.cos(spin), Math.sin(spin)];
   for (let y = -BALL_R - 2; y <= BALL_R + 1; y++) {
     for (let x = -BALL_R - 2; x <= BALL_R + 1; x++) {
@@ -255,10 +259,12 @@ export function basketball(b: PixelBuffer, at: P, spin: number): void {
       const leather = d > BALL_R - 1.8 ? LEATHER[lit > 0.6 ? 4 : 3] : LEATHER[tone];
       // Into the ball's own frame: the axle's lean, then the turn about it.
       const x1 = u * cl - v * sl;
-      const y1 = u * sl + v * cl;
-      const x2 = x1 * cs + w * ss;
-      const z2 = -x1 * ss + w * cs;
-      const seam = Math.abs(y1) < 0.075 || Math.abs(x2) < 0.075 || Math.abs(Math.abs(z2) - 0.62 - 0.3 * y1 * y1) < 0.062;
+      const along = u * sl + v * cl;
+      const y1 = along * ct - w * st;
+      const z1 = along * st + w * ct;
+      const x2 = x1 * cs + z1 * ss;
+      const z2 = -x1 * ss + z1 * cs;
+      const seam = Math.abs(y1) < 0.09 || Math.abs(x2) < 0.09 || Math.abs(Math.abs(z2) - 0.62 - 0.3 * y1 * y1) < 0.072;
       b.set(cx + x, cy + y, seam ? SEAM : leather);
     }
   }

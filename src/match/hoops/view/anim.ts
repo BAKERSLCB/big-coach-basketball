@@ -15,7 +15,7 @@ import { FRAMES, GATHERED, PICKUP, RELEASED, screenAction, type HooperPicture, t
 import type { Mood } from './art/crowd';
 import { NET, type NetFrame } from './art/hoop';
 import { afterwards, dunkGrip, flopped, inFlight, ringBend, FINISH, SHOW, yawAt, type Show } from './show/choreo';
-import { STYLES, styleOf, type DunkCast, type DunkStyle } from './show/styles';
+import { rimFinish, STYLES, styleOf, type DunkCast, type DunkStyle } from './show/styles';
 
 /** The view's timings and heights (seconds, m/s, metres). They move the picture only, never the match. */
 export const ANIM = {
@@ -128,6 +128,7 @@ export interface Moments {
   lobTo: number;
   missTick: number;
   missSide: Side;
+  missHard?: boolean;
   /** Keep the recorded shooter and release spot for a seek into the landing. */
   rimMiss?: HoopsEvent | undefined;
   /** A break can redirect the ball while the shooter is still coming down. */
@@ -168,6 +169,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
   out.makeFouled = false;
   out.makeDunk = undefined;
   out.makeAt = undefined;
+  out.missHard = false;
   out.rimMiss = undefined;
   out.rimMissBreak = undefined;
   out.lobTick = -Infinity;
@@ -198,7 +200,7 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
       out.makePoints = e.points ?? 2;
       out.makeRim = e.zone === 'rim';
       out.makeFast = e.fast === true;
-      out.makeDunk = e.dunk;
+      out.makeDunk = men && e.man !== undefined ? rimFinish(e, men) : e.dunk;
       out.makeFouled = e.fouled === true;
       out.makeOop = e.oop === true;
       out.makeHorn = e.tick === horn;
@@ -206,7 +208,8 @@ export function readMoments(history: readonly HoopsEvent[], upTo: number, out: M
     } else if (e.kind === 'miss' && out.missTick === -Infinity) {
       out.missTick = e.tick;
       out.missSide = e.side;
-      if (e.zone === 'rim' && !e.flop) {
+      out.missHard = hardMiss(e, men);
+      if (!e.flop) {
         out.rimMiss = e;
         if (horn >= e.tick && (horn - e.tick) * TICK_S < ANIM.rimReady && out.reboundTick < e.tick) out.rimMissBreak = horn;
       }
@@ -414,15 +417,21 @@ export function reelDunk(s: HoopsSnapshot): boolean {
   return !s.exhibition && s.challenge === undefined && b.kind === 'shot' && b.dunk === true && b.style !== undefined;
 }
 
-/** A ball off the rim keeps its path even if the shooter has since come off. */
-export function dunkCarom(s: HoopsSnapshot, m: Moments): HoopsEvent | undefined {
+/** Every miss that leaves the ring has a carom, including a free throw. */
+export function rimCarom(s: HoopsSnapshot, m: Moments): HoopsEvent | undefined {
   const miss = m.rimMiss;
   const b = s.ball;
   if (miss?.player === undefined || b.kind !== 'loose') return;
   if (s.phase === 'interval' || (s.phase === 'over' && s.tick === miss.tick)) {
     if (miss.man === undefined || b.t0 !== m.rimMissBreak) return;
   } else if (b.t0 !== miss.tick || (s.phase !== 'rebound' && s.phase !== 'free-throw' && s.phase !== 'over')) return;
-  return dunkAttempt(s, miss.player, miss) ? miss : undefined;
+  return miss;
+}
+
+/** A ball off the rim keeps its path even if the shooter has since come off. */
+export function dunkCarom(s: HoopsSnapshot, m: Moments): HoopsEvent | undefined {
+  const miss = rimCarom(s, m);
+  return miss?.zone === 'rim' && miss.player !== undefined && dunkAttempt(s, miss.player, miss) ? miss : undefined;
 }
 
 /** Only the original shooter gets the landing. */
@@ -620,7 +629,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   // Stay open until the award, even if this is the final picture.
   if (ctx.lateRebound === 'floor' && b.kind === 'loose' && b.chaser === i && t >= b.t0 + b.ticks / 2
     && Math.hypot(p.at.x - b.to.x, p.at.y - b.to.y) <= ANIM.reboundM) {
-    return set(out, 'rebound', 0, 0, false);
+    return set(out, 'rebound', FRAMES.rebound - 1, 0, false);
   }
 
   const spent = s.men[p.man]!.legs < ANIM.tired;
@@ -655,9 +664,12 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     afterwards(m.style, m.makeOop, sm, m.makeTick, motion.cycle, out, quick ? (nod ? 'nod' : 'run') : undefined);
     // The hand that finished it takes the ring. Keep the reverse on
     // its original side until the arms are overhead.
-    if (quick && sm < FINISH.hang * 0.5) {
+    // On a shooting foul he stays up longer, but takes the very
+    // same grip before going to the line.
+    const swing = (quick ? FINISH.hang : SHOW.hang) * 0.5;
+    if (!scripted && sm < swing) {
       const from = STYLES[m.style].anim;
-      const step = Math.round(6 * sm / (FINISH.hang * 0.5));
+      const step = Math.round(6 * sm / swing);
       if (step < 6) out.grip = { from, frame: FRAMES[from] - 1, step };
       out.frame = step ? 1 : 0;
       out.yaw = yawAt(m.style, 1, m.makeOop) % 6;
@@ -1080,6 +1092,12 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
     return true;
   }
+  if (pick.anim === 'pass' && s.phase === 'free-throw' && s.ball.kind === 'pass') {
+    // Tap it back to the shooter even if the last step was away from him.
+    out.x = s.ball.to.x - s.ball.from.x;
+    out.y = s.ball.to.y - s.ball.from.y;
+    return true;
+  }
   if (pick.anim === 'rebound' && s.ball.kind === 'loose') {
     // Face the incoming miss throughout the jump. Its simulated path continues
     // underneath him after the catch and can otherwise turn him in mid-air.
@@ -1113,26 +1131,36 @@ export function crowdMood(s: HoopsSnapshot, m: Moments, time: number): { mood: M
   return { mood: 'calm', beat: Math.floor(time * TICK_S * 0.8) % 2 };
 }
 
-/** The net at the `dir` end: the swish after a make there, a sway after a miss, else at rest. */
-export function netFrame(m: Moments, time: number, dir: Dir): NetFrame {
-  const sm = (time - m.makeTick) * TICK_S;
-  if (sm >= 0 && sm < ANIM.swish && attackDir(m.makeSide) === dir) {
-    const k = Math.floor((sm / ANIM.swish) * 5);
-    return ([NET.swish, NET.swish, NET.whip, NET.swayA, NET.swayB] as const)[k] ?? NET.rest;
-  }
-  const ms = (time - m.missTick) * TICK_S;
-  if (ms >= 0 && ms < ANIM.rattle && attackDir(m.missSide) === dir) return Math.floor(ms / 0.08) % 2 === 0 ? NET.swayA : NET.swayB;
-  return NET.rest;
+/** Weight the one hit by range or a forceful finish. Never imply a second contact. */
+export function hardMiss(e: HoopsEvent, men: HoopsSnapshot['men'] = []): boolean {
+  return rimFinish(e, men) || e.zone === 'three' || e.zone === 'corner' || e.zone === 'heave' || e.zone === 'mid';
 }
 
-/** The rim's rattle after a miss at the `dir` end: an art px either way, then still. */
-export function rimShake(m: Moments, time: number, dir: Dir): number {
+/** The loose ball spreads the upper cords, loads the hem then clears it. */
+export function netFrame(m: Moments, time: number, dir: Dir, calm = false): NetFrame {
+  const sm = (time - m.makeTick) * TICK_S;
+  if (sm >= 0 && sm < ANIM.swish && attackDir(m.makeSide) === dir) {
+    if (calm) return sm < 0.3 ? NET.swish : NET.rest;
+    const clears = m.makeDunk ? 0.2 : 0.25;
+    if (sm < 0.08) return NET.swish;
+    if (sm < clears) return NET.stretch;
+    if (sm < clears + 0.1) return NET.whip;
+    return sm < 0.45 ? NET.swayA : NET.swayB;
+  }
+  const shake = rimShake(m, time, dir, calm);
+  return shake === 0 ? NET.rest : shake > 0 ? NET.swayA : NET.swayB;
+}
+
+/** The rim and its cords settle quickly after a soft miss. */
+export function rimShake(m: Moments, time: number, dir: Dir, calm = false): number {
   const ms = (time - m.missTick) * TICK_S;
-  if (ms < 0 || ms >= ANIM.rattle || attackDir(m.missSide) !== dir) return 0;
-  return Math.floor(ms / 0.05) % 2 === 0 ? 1 : -1;
+  if (calm || ms < 0 || ms >= ANIM.rattle || attackDir(m.missSide) !== dir) return 0;
+  const duration = m.missHard ? ANIM.rattle : 0.16;
+  if (ms >= duration) return 0;
+  return Math.floor(ms / 0.08) % 2 === 0 ? 1 : -1;
 }
 
 /** How far down the ring at the `dir` end is pulled, metres: a dunker's weight, then the spring of it. */
-export function rimBend(s: HoopsSnapshot, m: Moments, time: number, dir: Dir): number {
-  return ringBend(sinceDunk(s, m, time, dir), s.reel || s.exhibition || m.makeFouled ? SHOW.hang : FINISH.hang);
+export function rimBend(s: HoopsSnapshot, m: Moments, time: number, dir: Dir, calm = false): number {
+  return ringBend(sinceDunk(s, m, time, dir), s.reel || s.exhibition || m.makeFouled ? SHOW.hang : FINISH.hang, calm);
 }

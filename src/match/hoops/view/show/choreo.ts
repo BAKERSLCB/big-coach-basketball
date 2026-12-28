@@ -240,8 +240,9 @@ export function focusOf(w: Show): number {
 }
 
 /** How far the ring is bent down, metres, `s` seconds after: under his weight, then springing. */
-export function ringBend(s: number, hang: number = SHOW.hang): number {
+export function ringBend(s: number, hang: number = SHOW.hang, calm = false): number {
   if (s < 0 || s > 1.4) return 0;
+  if (calm) return s < hang ? 0.2 : 0;
   if (s < hang) return 0.2 + 0.1 * Math.exp(-s * 14) * Math.cos(s * 60);
   const t = s - hang;
   return 0.2 * Math.exp(-t * 6) * Math.cos(t * 38);

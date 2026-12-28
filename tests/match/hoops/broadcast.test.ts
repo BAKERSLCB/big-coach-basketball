@@ -61,7 +61,7 @@ describe('announce the touch on the picture clock', () => {
     }
     const release = snaps[1]!;
     const hit = tick + after;
-    const frame = (time: number): Heard => ({ snap: snaps[Math.floor(time) - tick + 1]!, time, by: -1, feet: [] });
+    const frame = (time: number): Heard => ({ snap: snaps[Math.floor(time) - tick + 1]!, time, by: -1, grounded: false, feet: [] });
     const slaps = (a: number, b: number) => cuesBetween(frame(a), frame(b), release.events).filter(c => c.name === 'slap');
     expect(slaps(tick - 1, hit - 0.01)).toHaveLength(0);
     expect(slaps(hit - 0.01, hit)).toHaveLength(1);

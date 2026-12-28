@@ -82,10 +82,11 @@ function finish(e: HoopsEvent, favourite: DunkStyle, recent: readonly DunkStyle[
 
 type Men = HoopsSnapshot['men'];
 
-function rimFinish(e: HoopsEvent, men: Men, players: HoopsSnapshot['players']): boolean {
+/** A make, a miss and the attempt share the same dunk classification. */
+export function rimFinish(e: HoopsEvent, men: Men, players?: HoopsSnapshot['players']): boolean {
   if (e.zone !== 'rim' || e.player === undefined) return false;
   if (e.dunk !== undefined) return e.dunk;
-  const pos = (e.man !== undefined ? men[e.man]?.pos : undefined) ?? players[e.player]?.pos;
+  const pos = (e.man !== undefined ? men[e.man]?.pos : undefined) ?? players?.[e.player]?.pos;
   return e.oop === true || e.fast === true || pos === 'C' || pos === 'PF';
 }
 
@@ -96,7 +97,7 @@ function previous(history: readonly HoopsEvent[], k: number, upTo: number, men: 
     const e = history[j]!;
     if (e.kind === 'shot' || e.kind === 'block') return null;
     if (e.kind !== 'miss' && e.kind !== 'make') continue;
-    return (men ? rimFinish(e, men, []) : e.zone === 'rim') ? e.kind : null;
+    return (men ? rimFinish(e, men) : e.zone === 'rim') ? e.kind : null;
   }
   return null;
 }

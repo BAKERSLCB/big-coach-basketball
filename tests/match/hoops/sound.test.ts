@@ -26,6 +26,7 @@ interface Sounded extends Cue {
   was: number;
   frames: { anim: HoopsAnim; frame: number }[];
   ball: HoopsSnapshot['ball']['kind'];
+  height: number;
 }
 
 /** The lab without its browser: the controller, the stage and the booth, run as boot.ts and the scene run them. */
@@ -49,7 +50,7 @@ class Lab {
     const heard: Speaker = {
       play: (cue) => {
         this.on = true;
-        this.sounds.push({ ...cue, time: this.now(), was: this.time, frames: this.stage.bodies.map((b) => ({ anim: b.picture.anim, frame: b.picture.frame })), ball: this.stage.ctx.snap.ball.kind });
+        this.sounds.push({ ...cue, time: this.now(), was: this.time, frames: this.stage.bodies.map((b) => ({ anim: b.picture.anim, frame: b.picture.frame })), ball: this.stage.ctx.snap.ball.kind, height: this.stage.ball.height });
       },
       crowd: (level) => {
         this.on = true;
@@ -121,18 +122,17 @@ describe('a whole match', () => {
 
   it('swishes for every make and clangs for every miss, as the picture reaches it', () => {
     for (const lab of labs) {
-      onTheTick(lab.named('net'), lab.events('make').map((e) => e.tick));
+      onTheTick(lab.named('net', 'dunk'), lab.events('make').map((e) => e.tick));
       onTheTick(lab.named('rim'), lab.events('miss').map((e) => e.tick));
       expect(lab.named('net').length).toBeGreaterThan(10);
       expect(lab.named('rim').length).toBeGreaterThan(10);
     }
   });
 
-  it('slams only for a man seen dunking, and knocks on the glass only close in or from a heave', () => {
+  it('gives a dunk one combined hit and swish, with no invented bank', () => {
     let slams = 0;
     for (const lab of labs) {
-      const close = [...lab.events('make'), ...lab.events('miss')].filter((e) => e.zone === 'rim' || (e.kind === 'miss' && e.zone === 'heave'));
-      expect(lab.named('dunk', 'board')).toHaveLength(close.length);
+      expect(PRESETS).not.toHaveProperty('board');
       for (const s of lab.named('dunk')) expect(s.frames.some((f) => dunking(f.anim))).toBe(true);
       slams += lab.named('dunk').length;
     }
@@ -202,7 +202,10 @@ describe('a whole match', () => {
     for (const lab of labs) {
       const drops = lab.named('land');
       expect(drops.length).toBeGreaterThan(5);
-      for (const s of drops) expect(s.ball).toBe('loose');
+      for (const s of drops) {
+        expect(s.ball).toBe('loose');
+        expect(s.height).toBeLessThan(3);
+      }
     }
   });
 
@@ -237,7 +240,7 @@ describe('a whole match', () => {
   });
 
   it('makes the same calls at x4 as at x1, less the small ones, and the same at x¼', () => {
-    const big: SoundName[] = ['net', 'rim', 'board', 'dunk', 'slap', 'whistle', 'shotBuzzer', 'buzzer'];
+    const big: SoundName[] = ['net', 'rim', 'dunk', 'slap', 'whistle', 'shotBuzzer', 'buzzer'];
     const count = (lab: Lab): number[] => big.map((n) => lab.named(n).length);
     const fast = new Lab('#hooplab?seed=1').playOut(4);
     expect(count(fast)).toEqual(count(labs[0]!));
@@ -290,6 +293,24 @@ describe('silence', () => {
     expect(lab.ctrl.runner.finished).toBe(true);
     expect(lab.on).toBe(false);
     expect(lab.sounds).toHaveLength(made);
+  });
+
+  it('does not replay contact when a short seek resumes just beyond the make', () => {
+    const lab = new Lab('#hooplab?seed=1&home=red&away=blue&tick=103').frames(2);
+    lab.ctrl.play();
+    lab.frames(3);
+    lab.ctrl.seek(108);
+    lab.ctrl.play();
+    lab.frames(4);
+    expect(lab.named('net', 'dunk')).toEqual([]);
+  });
+
+  it.each([2146, 5736, 10290])('sounds one slap and no rim or net through 11/%i', tick => {
+    const lab = new Lab(`#hooplab?seed=11&home=red&away=blue&tick=${tick - 5}`).frames(2);
+    lab.ctrl.play();
+    lab.frames(60);
+    expect(lab.named('slap')).toHaveLength(1);
+    expect(lab.named('rim', 'net', 'dunk')).toEqual([]);
   });
 
   it('holds when a seek is followed at once by play: nothing skipped over is heard', () => {
@@ -351,8 +372,17 @@ describe('the decision, by itself', () => {
   });
 
   it('slams for a dunk that ends the match, when the last frame has everyone standing', () => {
-    expect(due({ kind: 'make', zone: 'rim', player: 4 }, [], 'dunk')).toEqual(['dunk', 'net']);
-    expect(due({ kind: 'make', zone: 'rim', player: 4 })).toEqual(['board', 'net']);
+    expect(due({ kind: 'make', zone: 'rim', player: 4 }, [], 'dunk')).toEqual(['dunk']);
+    expect(due({ kind: 'make', zone: 'rim', player: 4 })).toEqual(['net']);
+  });
+
+  it('matches the ring to the strength of the miss with no backboard or second bounce', () => {
+    const soft = cues({ kind: 'miss', zone: 'short', at: { x: 24, y: 7.5 } });
+    const hard = cues({ kind: 'miss', zone: 'heave', at: { x: 4, y: 7 } });
+    expect(soft.map(c => c.name)).toEqual(['rim']);
+    expect(hard.map(c => c.name)).toEqual(['rim']);
+    expect(soft[0]!.gain).toBeLessThan(hard[0]!.gain);
+    expect(PRESETS.land.tones.every(t => !t.start)).toBe(true);
   });
 
   it('swishes for a make with no zone or shooter', () => {

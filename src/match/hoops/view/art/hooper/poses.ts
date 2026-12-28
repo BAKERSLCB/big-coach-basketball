@@ -1023,6 +1023,13 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     return p.rising ? liftArc(blend(pose(f), pose(f + 1), 0.5), p, f) : pose(f);
   }
   const base = basePose(a, p, f);
+  if (p.anim === 'rebound' && f === FRAMES.rebound - 1 && !p.ball) {
+    // Meet a floor pickup at the same low tuck as the first held
+    // frame. Keep the fingers apart until the award.
+    moveWrist(base.nearArm, -8, -2);
+    moveWrist(base.farArm, 8, -2);
+    base.nearArm.hand = base.farArm.hand = 'open';
+  }
   if (dunking(p.anim) && p.anim !== 'dunkHang' && !holding(p)) {
     // A miss leaves the exact grip open. Follow the ball down without
     // the smile or clenched fists of a scoring reaction.

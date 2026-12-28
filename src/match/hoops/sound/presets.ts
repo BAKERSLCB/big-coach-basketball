@@ -51,13 +51,11 @@ export const PRESETS: Readonly<Record<SoundName, Preset>> = {
     vary: 0.05,
     small: true,
   },
-  // Dropped or knocked down to the floor: the same, with a second, smaller bounce.
+  // One impact when the loose ball reaches the floor.
   land: {
     tones: [
       { type: 'sine', freq: 140, to: 78, duration: 0.14, gain: 0.45 },
       { type: 'triangle', freq: 390, to: 280, duration: 0.06, gain: 0.18 },
-      { type: 'sine', freq: 150, to: 85, start: 0.3, duration: 0.1, gain: 0.2 },
-      { type: 'triangle', freq: 410, to: 300, start: 0.3, duration: 0.05, gain: 0.08 },
     ],
     bursts: [{ filter: 'lowpass', freq: 1400, duration: 0.025, gain: 0.22 }],
     gap: 0.3,
@@ -109,26 +107,18 @@ export const PRESETS: Readonly<Record<SoundName, Preset>> = {
     gap: 0.2,
     vary: 0.06,
   },
-  // Glass: a flat knock.
-  board: {
-    tones: [
-      { type: 'triangle', freq: 235, to: 180, duration: 0.13, gain: 0.32 },
-      { type: 'sine', freq: 620, to: 560, duration: 0.07, gain: 0.12 },
-    ],
-    bursts: [{ filter: 'lowpass', freq: 1100, duration: 0.04, gain: 0.35 }],
-    gap: 0.2,
-    vary: 0.05,
-  },
-  // Slammed through: the ring takes his weight and rattles as he lets go.
+  // One slam. The ring takes his weight as the cords snap up.
   dunk: {
     tones: [
       { type: 'sine', freq: 120, to: 60, duration: 0.24, gain: 0.5 },
       { type: 'triangle', freq: 330, to: 310, duration: 0.42, gain: 0.32 },
       { type: 'sine', freq: 890, duration: 0.3, gain: 0.15 },
       { type: 'sine', freq: 1480, duration: 0.2, gain: 0.1 },
-      { type: 'triangle', freq: 360, start: 0.2, duration: 0.2, gain: 0.12 },
     ],
-    bursts: [{ filter: 'lowpass', freq: 1500, duration: 0.07, gain: 0.55 }],
+    bursts: [
+      { filter: 'lowpass', freq: 1500, duration: 0.07, gain: 0.55 },
+      { filter: 'bandpass', freq: 2200, to: 5300, q: 0.8, duration: 0.2, gain: 0.55, attack: 0.03 },
+    ],
     gap: 0.3,
     vary: 0.03,
   },

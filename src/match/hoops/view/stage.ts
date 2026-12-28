@@ -18,11 +18,11 @@ import { attackDir, hoopAt, hoopOf } from '../court';
 import { HOOPS } from '../knobs';
 import { hooperMen, type LookFor } from './art/hooper/cast';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, beaten, blockContact, canPickOff, contester, cycleRate, dunkCarom, easeLift, isDunk, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, reelDunk, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
-import { hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
+import { ANIM, beaten, blockContact, canPickOff, contester, cycleRate, dunkCarom, easeLift, isDunk, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, reelDunk, rimCarom, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
+import { BALL_TURNS, hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
 import { CENTRE, FLOOR, hooperPose, WIDTH } from './art/hooper/poses';
 import { swatTarget } from './art/hooper/swat';
-import { FRAMES, GATHERED, holding, PICKUP, RELEASED, type HoopsAnim, type HooperPicture, type View } from './art/hooper/picture';
+import { FRAMES, GATHERED, holding, PICKUP, RELEASED, type HoopsAnim, type HooperPicture, type View, type Weight } from './art/hooper/picture';
 import { RIM_RX } from './art/hoop';
 import { BENCH, BenchView, changeNo, offAt } from './bench';
 import { courtToWorld, headingToScreen, keepInWindow, LIFT_PX, worldToCourt } from './layout';
@@ -41,6 +41,7 @@ export function tipped(roll: number, out: { x: number; y: number }): void {
 export const HOOPER_SCALE = 0.5;
 /** The slamming hand carries the ball this far over the ring, world px. */
 const OVER_RIM = 4;
+const COLLECT: Weight = { move: 'collect', beat: 0 };
 /** Maximum adjustment to the blocker's jump on either axis, in projected court px.
  * A far-side release on a tall lob can be just over 23 px beyond a straight arm. */
 const BLOCK_REACH = 24;
@@ -117,6 +118,8 @@ export interface StageBall {
   depth: number;
 }
 
+type Loose = Extract<HoopsSnapshot['ball'], { kind: 'loose' }>;
+
 interface Spot {
   x: number;
   ground: number;
@@ -129,10 +132,16 @@ const smooth = (v: number): number => {
   return u * u * (3 - 2 * u);
 };
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+function easeTo(ball: Spot, at: Spot, amount: number): void {
+  ball.x = mix(ball.x, at.x, amount);
+  ball.ground = mix(ball.ground, at.ground, amount);
+  ball.height = mix(ball.height, at.height, amount);
+}
+
 /** A short carom can project through the net. Curl round the lip on the side of the bounce. */
-function rimCurl(dx: number, u: number): number {
+function rimCurl(dx: number, u: number, end = 0.6): number {
   const clear = Math.max(0, AT_RIM.px - Math.abs(dx) * ANIM.reboundBy);
-  const t = clamp01(u / 0.6);
+  const t = clamp01(u / end);
   // A straight drop in this projection needs a side too.
   return (dx < 0 ? -1 : 1) * clear * 4 * t * (1 - t);
 }
@@ -149,7 +158,7 @@ function reach(t: number): number {
  * into the break, keep the hands open until the player actually has it. */
 function lateRebound(now: HoopsSnapshot, m: Moments): AnimContext['lateRebound'] {
   const f = now.ball;
-  if (f.kind !== 'loose' || !dunkCarom(now, m)) return;
+  if (f.kind !== 'loose' || !rimCarom(now, m)) return;
   // At full time the approach history is gone. Keep a late reach
   // on the last picture when the loose ball has already come down.
   if (now.phase === 'over') return now.tick > f.t0 + f.ticks ? 'floor' : 'horn';
@@ -243,6 +252,11 @@ export class Stage {
     this.settle(jumped);
     this.ctx.lateRebound = lateRebound(this.ctx.snap, this.moments);
     this.ctx.boarder = this.boarder(this.ctx.snap);
+    // A chaser still outside the jump window meets the miss with
+    // open hands on the floor, even when there is time on the clock.
+    const chase = this.ctx.snap.ball;
+    if (!this.ctx.lateRebound && this.ctx.boarder === undefined && this.ctx.snap.phase === 'rebound'
+        && chase.kind === 'loose' && chase.t0 !== this.moments.blockTick) this.ctx.lateRebound = 'floor';
     // Play picks up from the snapshot before the one a seek or a step stopped on: a tick back is a jump to the bench.
     const again = jumped || this.ctx.snap.tick < this.lastTick;
     // The lab's single-tick button has zero elapsed play time. Keep the dribble
@@ -388,7 +402,7 @@ export class Stage {
     const m = ctx.moments;
     const blocked = m.blockOn === i && now.ball.kind === 'loose' && now.ball.t0 === m.blockTick;
     const landing = !!pick.landing || pick.weight?.move === 'finish';
-    const reaching = pick.anim === 'rebound' && b.motion.boarding && dunkCarom(now, m);
+    const reaching = pick.anim === 'rebound' && b.motion.boarding && rimCarom(now, m);
     const lift = landing || reaching || jumped || now.phase === 'over' || pick.show || pick.challenge || blocked ? pick.lift : easeLift(b.motion.lift, pick.lift, dt);
     // Keep his takeoff shoulder as the base for the turn to the ring.
     const timing = pick.show?.quick ? FINISH : SHOW;
@@ -685,7 +699,8 @@ export class Stage {
     }
     // During a live finish his actual hands move from the release
     // pose onto the bent rim. A cold seek has the same pose as playback.
-    const hanging = show?.quick && show.s < FINISH.hang;
+    const hang = show?.quick ? FINISH.hang : SHOW.hang;
+    const hanging = show?.part === 'after' && !now.reel && !now.exhibition && show.s < hang;
     const points: Anchors = hooperAnchors(b.hooper.look, hanging ? b.picture : a);
     const at = after ? points.nearHand : points.ball;
     let reach = at.x * HOOPER_SCALE;
@@ -693,7 +708,7 @@ export class Stage {
     if (hanging && show.style === 'legs') {
       // He finishes in the far hand. Share the weight as the other
       // hand comes overhead so his feet stay under him on release.
-      const weight = smooth((show.s / FINISH.hang - 0.5) / 0.3);
+      const weight = smooth((show.s / hang - 0.5) / 0.3);
       reach = mix(points.farHand.x * HOOPER_SCALE, reach, weight);
       wrist = mix(points.farHand.y, wrist, weight);
     }
@@ -708,7 +723,7 @@ export class Stage {
     }
     // He comes at it from his own end: up the screen of the near hoop, down the screen of the far one.
     const ground = this.pt.y - attackDir(side) * Math.abs(reach) * 0.5;
-    const above = hanging ? 2 - ringBend(show.s, FINISH.hang) * LIFT_PX : after ? 0 : OVER_RIM;
+    const above = hanging ? 2 - ringBend(show.s, hang, this.calm) * LIFT_PX : after ? 0 : OVER_RIM;
     const up = Math.max(0, ground - this.pt.y + HOOPS.court.rimHeight * LIFT_PX + above + wrist * HOOPER_SCALE);
     b.up = after ? up * pick.slam : mix(b.up, up, pick.slam);
     b.x = mix(b.x, this.pt.x - reach, pick.toRim);
@@ -718,7 +733,7 @@ export class Stage {
       b.fell.ground = b.ground;
       b.fell.up = b.up;
       b.fell.tick = now.ball.t0 + now.ball.ticks;
-    } else if (show && !show.quick && b.fell.tick === (flop ? this.moments.flopTick : this.moments.makeTick)) {
+    } else if (show && (now.reel || now.exhibition || flop) && b.fell.tick === (flop ? this.moments.flopTick : this.moments.makeTick)) {
       // From the hand that put it in to the hand that hangs on: he swings across.
       const w = 1 - smooth(show.s / SWING_S);
       b.x = mix(b.x, b.fell.x, w);
@@ -727,8 +742,8 @@ export class Stage {
     }
   }
 
-  /** Where the points of a picture of player `i` are, turned the way he is now unless told. */
-  private anchors(i: number, anim: HoopsAnim, frame: number, facing: Facing = this.bodies[i]!.facing): ReturnType<typeof hooperAnchors> {
+  /** The ball in player `i`'s hands in a picture of him, `up` off the floor. */
+  private inHands(i: number, anim: HoopsAnim, frame: number, up: number, facing: Facing = this.bodies[i]!.facing, weight?: Weight): Spot {
     const b = this.bodies[i]!;
     const a = this.asked;
     a.anim = anim;
@@ -736,14 +751,9 @@ export class Stage {
     a.swipe = anim === 'steal' ? 'pick' : undefined;
     a.view = facing.view;
     a.left = facing.left;
-    return hooperAnchors(b.hooper.look, a);
-  }
-
-  /** The ball in player `i`'s hands in a picture of him, `up` off the floor. */
-  private inHands(i: number, anim: HoopsAnim, frame: number, up: number, facing?: Facing): Spot {
-    const b = this.bodies[i]!;
-    const a = this.anchors(i, anim, frame, facing);
-    const at = a.ball;
+    a.weight = weight;
+    const at = hooperAnchors(b.hooper.look, a).ball;
+    a.weight = undefined;
     this.hand.x = b.x + at.x * HOOPER_SCALE;
     this.hand.ground = b.ground;
     this.hand.height = up - at.y * HOOPER_SCALE;
@@ -751,9 +761,9 @@ export class Stage {
   }
 
   /** How a man will be turned once he has the ball: to the hoop he attacks. */
-  private onceHeld(i: number, now: HoopsSnapshot): Facing {
+  private onceHeld(i: number, now: HoopsSnapshot, to?: { x: number; y: number }): Facing {
     const p = now.players[i]!;
-    const hoop = hoopOf(p.side);
+    const hoop = to ?? hoopOf(p.side);
     const f = this.turned;
     f.view = this.bodies[i]!.facing.view;
     f.left = this.bodies[i]!.facing.left;
@@ -768,6 +778,19 @@ export class Stage {
     const b = this.ctx.snap.ball;
     if (!this.ball.loose || (b.kind === 'loose' && b.t0 === this.moments.blockTick)) return this.ball.height;
     return keepInWindow(this.ball.height, room);
+  }
+
+  /** A strip covers half a turn. Tie it to play time so a seek, pause
+   * or change of speed always shows the same seams. */
+  ballFrame(): number {
+    const { time, snap } = this.ctx;
+    const f = snap.ball;
+    if (this.calm || f.kind === 'held') return 0;
+    const age = Math.max(0, Math.min(f.ticks, time - f.t0)) * TICK_S;
+    const rate = f.kind === 'shot' ? 3.4 : f.kind === 'pass' ? 2.6 : f.kind === 'loose' ? 4 : 1;
+    const frame = Math.floor(age * rate * BALL_TURNS) % BALL_TURNS;
+    // Backspin on the projected shot, including across the court.
+    return f.kind === 'shot' && f.to.x - f.from.x < f.to.y - f.from.y ? (BALL_TURNS - frame) % BALL_TURNS : frame;
   }
 
   /** One release point for the deflection and the hand which deflected it. */
@@ -809,9 +832,34 @@ export class Stage {
     if (p.frame === 3) p.swat = target.swat;
   }
 
-  /** Bend a missed dunk around the ring. Apply the lift after any pull towards the catch. */
-  private carom(flight: Extract<HoopsSnapshot['ball'], { kind: 'loose' }>, miss: HoopsEvent, u: number): number {
+  /** A make leaves through the bottom of the mesh. A whistle or the
+   * first of two free throws can already be taking it to another player.
+   * Start that trip below the net, keeping the same destination and tick. */
+  private drop(f: Loose): void {
+    const age = Math.max(0, this.ctx.time - f.t0);
+    const straight = f.from.x === f.to.x && f.from.y === f.to.y;
+    // Match the actual tick count, including a shortened drop in the lab.
+    const fall = straight ? f.ticks : Math.min(f.ticks, Math.max(1, HOOPS.inbound.netDrop / TICK_S));
+    const through = Math.min(age, fall / 2);
+    const travel = clamp01((age - through) / (f.ticks - through));
+    const t = straight ? Math.min(age, f.ticks) : through;
+    const speed = this.moments.makeDunk ? 2.7 : 1.9;
+    const floor = HOOPS.ball.floor * LIFT_PX;
+    const height = HOOPS.court.rimHeight * LIFT_PX;
+    const down = t * mix(speed, (height - floor) / fall, t / fall);
+    const u = reach(travel);
+    courtToWorld(mix(f.from.x, f.to.x, u), mix(f.from.y, f.to.y, u), 0, this.pt);
+    this.ball.x = this.pt.x;
+    this.ball.ground = this.pt.y;
+    this.ball.height = straight ? height - down : mix(height - down, floor, travel);
+  }
+
+  /** Bend a miss around the ring. Apply the lift after any pull towards the catch. */
+  private carom(flight: Loose, miss: HoopsEvent, u: number): number {
     const { snap, time } = this.ctx;
+    const dunk = dunkCarom(snap, this.moments);
+    const start = dunk ? OVER_RIM : 0.5;
+    const kick = dunk || this.moments.missHard ? RIM_RX : RIM_RX * 0.65;
     if (snap.phase === 'over' && snap.tick === miss.tick && miss.at) {
       // No next tick to show the bounce. Freeze on the lip he came from.
       const dx = headingToScreen(miss.at.x - flight.from.x, miss.at.y - flight.from.y, this.vec).x;
@@ -831,12 +879,22 @@ export class Stage {
         const rim = courtToWorld(h.x, h.y, 0, this.pt);
         const x = rim.x + dx * (elapsed + u) + rimCurl(dx, elapsed + u);
         this.ball.x = mix(x, this.ball.x, smooth(u / ANIM.reboundBy));
-        return rimLift(u, rimLift(elapsed), AT_RIM.px);
+        return rimLift(u, rimLift(elapsed, start, kick), AT_RIM.px);
       }
     }
-    const dx = headingToScreen(flight.to.x - flight.from.x, flight.to.y - flight.from.y, this.vec).x;
-    this.ball.x += rimCurl(dx, u);
-    return rimLift(u);
+    const { x: dx, y: dy } = headingToScreen(flight.to.x - flight.from.x, flight.to.y - flight.from.y, this.vec);
+    // A first free throw returns quickly to the lane. A long rebound
+    // crossing behind the net takes more time to clear the cords.
+    this.ball.x += rimCurl(dx, u, dunk ? 0.6 : snap.phase === 'free-throw' && dy >= 0 ? 0.44 : 0.69);
+    const lift = rimLift(u, start, kick);
+    if (dunk || u >= ANIM.reboundBy) return lift;
+    // A steep projection can already be below the ring as it leaves.
+    // Keep the centre over the iron until it has passed the outside edge.
+    const hoop = hoopOf(miss.side);
+    const ring = courtToWorld(hoop.x, hoop.y, HOOPS.court.rimHeight, this.pt);
+    const inside = smooth((RIM_RX + 2 - Math.abs(this.ball.x - ring.x)) / 2);
+    const drop = this.ball.ground - this.ball.height - lift - ring.y;
+    return lift + inside * Math.max(0, drop + 0.5);
   }
 
   /** A reaching hand can pull the bounce back across the net in this projection. */
@@ -875,6 +933,43 @@ export class Stage {
     const over = drop - across * Math.max(0, drop + 0.5);
     const path = round ? mix(over, Math.max(RIM_RX + 1, drop), smooth(3 * travel)) : over;
     ball.height += drop - path;
+  }
+
+  /** A late board stays separate until the award. Use the same
+   * open and closed grip, including the last stride on a seek. */
+  private floorCatch(f: Loose, cur: HoopsSnapshot, alpha: number, near: number): void {
+    const { time, snap } = this.ctx;
+    const down = time - f.t0 - f.ticks;
+    const o = this.ball;
+    if (down >= 0) {
+      // The next snapshot could already have it at chest height.
+      const spot = courtToWorld(f.to.x, f.to.y, 0, this.pt);
+      o.x = spot.x;
+      o.ground = spot.y;
+      o.height = HOOPS.ball.floor * LIFT_PX;
+    }
+    // A teammate already at the spot can take a long chase. Leave
+    // the ball on the floor until someone actually has it.
+    const wait = down * TICK_S - HOOPS.rebound.gatherBy;
+    if (wait > -0.3 && near && snap.players.some((mate, i) => i !== f.chaser
+        && mate.side === snap.players[f.chaser]!.side && dist(mate.at, f.to) <= HOOPS.rebound.reach)) {
+      near *= 1 - smooth((wait + 0.3) / 0.25);
+    }
+    const d = headingToScreen(f.from.x - f.to.x, f.from.y - f.to.y, this.vec);
+    this.turned.view = 'front';
+    this.turned.left = d.x < 0;
+    const facing = faceToward(d.x, d.y, this.turned);
+    const frame = FRAMES.rebound - 1;
+    if (near) easeTo(o, this.inHands(f.chaser, 'rebound', frame, 0, facing, COLLECT), near);
+    if (cur.tick !== this.moments.reboundTick) return;
+    if (cur.ball.kind === 'loose') {
+      // An over-the-back whistle sends it to the official on this tick.
+      const from = courtToWorld(cur.ball.from.x, cur.ball.from.y, 0, this.pt);
+      easeTo(o, { x: from.x, ground: from.y, height: cur.ball.fromLift * LIFT_PX }, alpha);
+    } else if (cur.ball.kind === 'held') {
+      const grip = cur.tick > f.t0 + f.ticks ? COLLECT : undefined;
+      easeTo(o, this.inHands(cur.ball.by, 'rebound', frame, 0, facing, grip), alpha);
+    }
   }
 
   private placeBall(prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean): void {
@@ -956,7 +1051,12 @@ export class Stage {
       const m = this.moments;
       if (flight.kind === 'loose') {
         const blocked = m.blockTick === flight.t0 && m.blockOn >= 0;
-        const offRing = dunkCarom(now, m);
+        const made = m.makeTick === flight.t0 && time >= flight.t0 && flight.fromLift === HOOPS.court.rimHeight;
+        if (made) this.drop(flight);
+        const offRing = rimCarom(now, m);
+        const guided = made || (!!offRing && now.phase === 'free-throw');
+        const tap = now.phase === 'free-throw' && (made ? m.makePlayer : offRing?.player);
+        const back = typeof tap === 'number' && tap !== flight.chaser ? now.players[tap]?.at : undefined;
         const u = (time - flight.t0) / flight.ticks;
         const lift = offRing ? this.carom(flight, offRing, u) : 0;
         let catchUp = smooth(u / ANIM.reboundTake);
@@ -1026,44 +1126,60 @@ export class Stage {
           // The same approach is available on a seek and in live play.
           const close = now.reboundApproach!.findIndex(at => dist(at, flight.to) < ANIM.reboundM);
           // A player going back up for his own miss needs his feet first.
-          const plant = offRing.player === flight.chaser ? ANIM.rimLand / TICK_S : 0;
+          const plant = offRing.player === flight.chaser && dunkCarom(now, m) ? ANIM.rimLand / TICK_S : 0;
           const arrival = Math.max(close, plant) / flight.ticks;
           catchUp = reach((u - arrival) / (ANIM.reboundTake - arrival));
         }
         // Approach the final two-handed grip from the incoming side.
         // The ball is still separate while his hands are open.
         const late = this.ctx.lateRebound;
-        const low = late === 'floor' && c.picture.anim === 'rebound';
+        const low = late === 'floor' && u >= 0.5;
         let near = 0;
-        if (up) near = catchUp;
-        else if (low) {
+        // A break sends it to the sideline for another loose-ball
+        // flight. No one has caught it yet.
+        if (now.phase === 'interval') near = 0;
+        else if (up) near = catchUp;
+        else if (low || guided) {
           const a = prev.players[flight.chaser]!.at, b = cur.players[flight.chaser]!.at;
           const gap = Math.hypot(mix(a.x, b.x, alpha) - flight.to.x, mix(a.y, b.y, alpha) - flight.to.y);
-          near = smooth((u - 0.5) * 2) * smooth((ANIM.reboundM - gap) / (ANIM.reboundM - HOOPS.rebound.reach));
+          const reachM = low ? ANIM.reboundM : REACH_M;
+          const collect = low ? HOOPS.rebound.reach : HOOPS.inbound.reach;
+          near = smooth((u - 0.5) * 2) * smooth((reachM - gap) / (reachM - collect));
         } else if (!late && u >= 0.5) {
           near = smooth((1 - Math.hypot(now.ballAt.x - p.x, now.ballAt.y - p.y) / REACH_M) * 1.6) * smooth((u - 0.5) * 2);
         }
         // The path already joins the release. A distant chaser turning
         // before he influences it cannot cut it short.
-        joined = low || ((blocked || !!offRing) && (!near || Number.isNaN(this.path) || (!!offRing && up)));
-        const h = up || low
-          ? this.inHands(flight.chaser, 'rebound', low ? FRAMES.rebound - 1 : GATHERED.rebound! - 1, c.up)
-          : this.inHands(flight.chaser, 'hold', 0, c.up);
-        o.ground = mix(o.ground, h.ground, near);
-        o.height = mix(o.height, h.height, near) + lift;
-        if (offRing && up) this.catchCarom(offRing, h, c, cur, flight.ticks, u, near);
-        else o.x = mix(o.x, h.x, near);
+        joined = made || !!offRing || prev.phase === 'interval' || (blocked && (!near || Number.isNaN(this.path)));
+        if (low) this.floorCatch(flight, cur, alpha, near);
+        else {
+          const h = up
+            ? this.inHands(flight.chaser, 'rebound', GATHERED.rebound! - 1, c.up)
+            : back ? this.inHands(flight.chaser, 'pass', 1, 0, this.onceHeld(flight.chaser, now, back))
+            : this.inHands(flight.chaser, 'hold', 0, c.up, guided ? this.onceHeld(flight.chaser, now) : undefined);
+          // Discard any residual slide off the ring when aiming the return.
+          if (guided && c.slipping) {
+            h.x -= c.slip.x;
+            h.ground -= c.slip.ground;
+          }
+          o.ground = mix(o.ground, h.ground, near);
+          o.height = mix(o.height, h.height, near) + lift;
+          if (offRing && up) this.catchCarom(offRing, h, c, cur, flight.ticks, u, near);
+          else o.x = mix(o.x, h.x, near);
+        }
+        if (flight.t0 === m.reboundTick && prev.phase === 'rebound' && prev.ball.kind === 'loose'
+            && time > prev.ball.t0 + prev.ball.ticks) joined = true;
       }
     }
     const path = flight.kind === 'held' ? NaN : (flight.t0 * 4 + (flight.kind === 'pass' ? 0 : flight.kind === 'shot' ? 1 : flight.kind === 'loose' ? 2 : 3)) * 36 + ends;
     this.close(was, path, dt, jumped || joined);
     o.depth = o.ground + 0.5;
     // At a ring, between its back and its front (through the net on a make).
-    if (o.height > AT_RIM.lift * LIFT_PX)
+    if (o.height > AT_RIM.lift * LIFT_PX || (flight.kind === 'loose' && this.moments.makeTick === flight.t0 && time - flight.t0 <= 5))
       for (const dir of [1, -1] as const) {
         const h = hoopAt(dir);
         courtToWorld(h.x, h.y, 0, this.pt);
-        if (Math.hypot(o.x - this.pt.x, o.ground - this.pt.y) < AT_RIM.px) o.depth = this.pt.y;
+        if (Math.hypot(o.x - this.pt.x, o.ground - this.pt.y) < AT_RIM.px) o.depth = Math.round(this.pt.y);
       }
   }
 

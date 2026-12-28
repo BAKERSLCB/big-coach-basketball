@@ -93,7 +93,7 @@ export class HooperFrames {
       // Keep the same priority whether the shot will be blocked or go through.
       // After release the body still hangs from the wrist in this pose.
       const shooting = dunking(p.anim) || (ball && (p.anim === 'lob' || p.anim === 'layup' || p.anim === 'jumpShot'));
-      const contact = shooting || p.weight?.move === 'dive' || p.weight?.move === 'scoop' || p.swipe !== undefined || p.swat !== undefined;
+      const contact = shooting || p.anim === 'rebound' || p.weight?.move === 'dive' || p.weight?.move === 'scoop' || p.swipe !== undefined || p.swat !== undefined;
       // A catch, slide or whistle must retire the old signal even on a busy frame.
       const retired = on.signal && !p.signal;
       if (this.left <= 0 && !retired && !contact && on.waited < PAINT.wait && on.man === h && on.ball === ball) {

@@ -709,8 +709,9 @@ would keep him resting, orange once it wants him off.
   and a teammate can acknowledge a recorded assist. [The gestures](basketball-art.md#off-ball-signals)
   follow the existing assignments and leave every decision and clock alone.
 - **Ball-handler ring**, as now. It turns in the last three seconds of the shot clock.
-- **The shot** draws its arc. The result is called at the rim: through the net, off the
-  rim, off the backboard.
+- **The shot** draws its arc. At the ring a make goes through the net and a miss
+  bounces clear. A shooting foul can accompany either. A bank would need its
+  own backboard contact in the flight.
 - **Pop-ups** for the notable outcomes: THREE!, AND ONE!, BLOCK!, STEAL!, DUNK!, with
   the trait's name under it when a trait fired.
 - **Big moments** use the three impact tiers the match already has. Slow motion and
@@ -1117,6 +1118,12 @@ The winner pulls it past the cheek and plants both feet wide on frame 5 before t
 on frame 6. The power variation lowers the hips while keeping both wrists and feet in place.
 The opening toss uses only the open-handed frames. A long chase stays on the floor.
 The recorded rebound tick still determines possession. A pass or whistle ends the brace.
+
+On a late pickup the chaser bends down with both hands open. The ball stays loose
+until the award. The winner closes both hands low and rises into the tuck. Check
+seed 1172 at 11756–11785 for Red #31 collecting at 11781. In seed 6 a teammate
+gets there first at 10988. Seed 1 shows a quick outlet at 4310 and a whistle
+interrupting a catch at 9515. These changes concern the picture only (28 December 2026).
 
 In Red v Blue, compare the two power recoveries after blocks in seed 3 (Red #13 at ticks
 1399–1411 and Blue #52 at 1530–1542). Red #19 takes an offensive board at 3920 and passes
