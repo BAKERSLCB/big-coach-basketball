@@ -285,6 +285,9 @@ export interface HoopsSnapshot {
   ballAt: Vec;
   ballLift: number;
   score: Record<Side, number>;
+  /** Drawing reference at full time only. The last go-ahead make and the
+   * seconds left on the game clock when it counted, before any stoppages. */
+  goAhead?: { tick: number; game: number };
   /** Points by quarter, first to last; the last entry is the quarter being played. */
   periods: Record<Side, number[]>;
   clock: ClockView;

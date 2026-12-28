@@ -1,6 +1,5 @@
 // After the last tick the match clock is stopped. The picture gets the existing
 // full-time beat, in real seconds. Never put the reserves in the simulation.
-import { TICK_S } from '../../core/engine';
 import { REEL } from '../highlights/moments';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
@@ -38,17 +37,20 @@ export function benchRush(s: HoopsSnapshot, history: readonly HoopsEvent[], seat
   if (!s.finished || s.phase !== 'over' || s.exhibition || s.reel || s.clock.quarter < s.clock.quarters) return null;
   const end = history[history.length - 1];
   if (end?.kind !== 'end' || end.tick !== s.tick || end.quarter !== s.clock.quarter) return null;
+  // Runner ticks also count timeouts, foul shots and inbounds. Only the
+  // scoreboard can place the confirmed winner inside the final 15 seconds.
+  if (!s.goAhead || s.goAhead.game > REEL.lastShots) return null;
   const side = end.side;
   let gap = s.score[side] - s.score[side === 'home' ? 'away' : 'home'];
   if (gap <= 0) return null;
   for (let i = history.length - 2; i >= 0; i--) {
     const e = history[i]!;
-    if (e.kind === 'quarter-start' || (end.tick - e.tick) * TICK_S > REEL.lastShots) break;
+    if (e.kind === 'quarter-start') break;
     if (e.kind !== 'make' || !e.points) continue;
     gap += e.side === side ? -e.points : e.points;
     if (gap > 0) continue;
     const scorer = e.man;
-    if (scorer === undefined || s.men[scorer]?.side !== side || !eligible(scorer)) return null;
+    if (e.tick !== s.goAhead.tick || scorer === undefined || s.men[scorer]?.side !== side || !eligible(scorer)) return null;
     // A free throw has no shot location, and its shooter may have been
     // replaced before the horn. Find his current seat, not his former role.
     const spots = landingSpots(s, side === 'home' ? 1 : -1);

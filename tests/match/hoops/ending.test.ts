@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { TICK_S } from '../../../src/match/core/engine';
+import { Runner, TICK_S } from '../../../src/match/core/engine';
 import { labSides } from '../../../src/match/hoops/sheets';
-import { HoopsSim } from '../../../src/match/hoops/sim';
+import { COACH, type CallInput } from '../../../src/match/hoops/calls';
+import { Stage } from '../../../src/match/hoops/view/stage';
+import { HoopsSim, hoopsFactory } from '../../../src/match/hoops/sim';
 import { HOOPS } from '../../../src/match/hoops/knobs';
 import type { HoopsEvent } from '../../../src/match/hoops/snapshot';
 import { BenchView } from '../../../src/match/hoops/view/bench';
@@ -19,6 +21,7 @@ function ending(side: 'home' | 'away' = 'home') {
   s.clock = { ...s.clock, quarter: 4, game: 0, running: false };
   const id = side === 'home' ? 0 : 10;
   const make: HoopsEvent = { kind: 'make', tick: horn - 1, side, man: id, points: 2, text: '' };
+  s.goAhead = { tick: make.tick, game: TICK_S };
   const end: HoopsEvent = { kind: 'end', tick: horn, side, quarter: 4, text: '' };
   const bench = new BenchView(s);
   for (const [i, t] of bench.seats.entries()) {
@@ -34,7 +37,10 @@ describe('the last lead at the final horn (#235)', () => {
     const { s, make, end, seats } = ending();
     const rush = (...log: HoopsEvent[]) => benchRush(s, log, seats);
     expect(rush(make)).toBeNull();
-    expect(rush({ ...make, tick: horn - 16 / TICK_S }, end)).toBeNull();
+    expect(rush({ ...make, tick: horn - 2 }, end)).toBeNull();
+    s.goAhead!.game = 15 + TICK_S;
+    expect(rush(make, end)).toBeNull();
+    s.goAhead!.game = 15;
     expect(rush(make, end)?.scorer).toBe(0);
     s.finished = false;
     expect(rush(make, end)).toBeNull();
@@ -43,6 +49,47 @@ describe('the last lead at the final horn (#235)', () => {
     expect(rush(make, end)).toBeNull();
     s.score.home = 69;
     expect(rush(make, end)).toBeNull();
+  });
+
+  it.each([
+    { seed: 84, tick: 11784, seconds: 14.55, final: [29, 30], automatic: true },
+    { seed: 178, tick: 12953, seconds: .6, final: [38, 39], automatic: false },
+    { seed: 18, tick: 13299, seconds: 3.6, final: [34, 35], automatic: false },
+  ])('uses the game clock through stoppages and a seek, seed $seed', ({ seed, tick, seconds, final, automatic }) => {
+    const { home, away } = labSides('red', 'blue');
+    home.calls = away.calls = automatic ? { ...COACH, auto: true } : COACH;
+    const calls: CallInput[] = automatic ? [] : [{ tick, side: 'home', call: 'timeout' }, { tick, side: 'away', call: 'timeout' }];
+    const sim = new HoopsSim(home, away, seed, calls);
+    const events: HoopsEvent[] = [];
+    while (!sim.finished) {
+      sim.step();
+      events.push(...sim.state.events);
+      if (sim.tick === tick) {
+        const atMake = sim.snapshot();
+        expect(atMake.clock.game).toBeCloseTo(seconds);
+        expect(atMake.goAhead).toBeUndefined();
+      }
+    }
+    const end = sim.snapshot();
+    const made = events.find(e => e.tick === tick && e.kind === 'make')!;
+    expect(made.side).toBe('away');
+    expect(sim.state).not.toHaveProperty('goAhead');
+    expect(events.some(e => 'goAhead' in e)).toBe(false);
+    expect((end.tick - tick) * TICK_S).toBeGreaterThan(15);
+    expect(events.filter(e => e.tick > tick && e.kind === 'timeout')).toHaveLength(automatic ? 1 : 2);
+    if (automatic) expect(events.filter(e => e.tick > tick && e.kind === 'foul')).toHaveLength(2);
+    expect([end.score.home, end.score.away]).toEqual(final);
+    const stage = new Stage(end);
+    stage.update(end, end, 1, 0, true, events);
+    const rush = benchRush(end, events, stage.bench.seats);
+    expect(rush?.scorer).toBe(made.man);
+    expect(end.goAhead?.tick).toBe(tick);
+    expect(end.goAhead?.game).toBeCloseTo(seconds);
+    const runner = new Runner(hoopsFactory(home, away, calls), seed);
+    runner.seek(end.tick);
+    expect(runner.cur).toEqual(end);
+    expect(runner.history).toEqual(events);
+    expect(benchRush(runner.cur, runner.history, stage.bench.seats)).toEqual(rush);
   });
 
   it('never celebrates a tying buzzer in the interval or attributes the eventual win to it', () => {

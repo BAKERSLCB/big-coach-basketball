@@ -4,8 +4,8 @@
 import { TICK_S, type MatchSim } from '../core/engine';
 import { dist, len, type Vec } from '../core/vec';
 import { makeRng } from '../../utils/rng';
-import { attackDir, type Side } from './court';
-import { makeClocks, runClocks } from './clock';
+import { attackDir, otherSide, type Side } from './court';
+import { lastPeriod, makeClocks, runClocks } from './clock';
 import { ballPlace } from './ball';
 import { moveBodies } from './positions';
 import { makeMen, makePlayers, markOf, type HoopsState, type Man } from './state';
@@ -44,6 +44,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   private driveApproach: DriveApproach | undefined;
   private impact: HoopsSnapshot['impact'];
   private looseReach: HoopsSnapshot['looseReach'];
+  private goAhead: HoopsSnapshot['goAhead'];
 
   /** `calls` are the coach's, in the order he made them. It is read live, so one can be added as the match is played. */
   constructor(home: HoopsTeamSheet, away: HoopsTeamSheet, seed: number, private readonly calls: readonly CallInput[] = []) {
@@ -118,7 +119,16 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     else if (!stopsForHurt(st) && !takesTimeout(st)) this.stepPhase(this.ballAt());
     judgePlay(st);
     // Keep the pair before a substitution or their first step towards the sideline.
-    if (st.events.length) this.trackWhistle(st);
+    if (st.events.length) {
+      this.trackWhistle(st);
+      // Rebuilt by a seek even when no snapshots are drawn. Only a make
+      // that took its side from level or behind to ahead replaces the mark.
+      const made = lastPeriod(st.clock) && st.events.find(e => e.kind === 'make');
+      if (made && made.points) {
+        const margin = st.score[made.side] - st.score[otherSide(made.side)];
+        if (margin > 0 && margin <= made.points) this.goAhead = { tick: made.tick, game: st.clock.game * TICK_S };
+      }
+    }
     stepSubs(st);
     moveBodies(st);
     stepFatigue(st);
@@ -308,6 +318,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       ballAt: place.at,
       ballLift: place.lift,
       score: { ...st.score },
+      ...(st.finished && this.goAhead && { goAhead: { ...this.goAhead } }),
       periods: { home: [...st.periods.home], away: [...st.periods.away] },
       clock: this.clockView(),
       offence: st.offence,

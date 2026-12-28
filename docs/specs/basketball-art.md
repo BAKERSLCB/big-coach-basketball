@@ -551,7 +551,11 @@ minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.tes
 
 - After the official end event, read the scoring backwards from the winning margin.
   Only a go-ahead score that held up in the last 15 seconds of the deciding period
-  brings the bench on. An equaliser, a lead since lost and a score before overtime
+  brings the bench on. When a confirmed basket or free throw takes its side from level
+  or behind to ahead, remember the tick and seconds left on the game clock. A seek
+  rebuilds this drawing reference from the same makes. Only the final picture exposes
+  it. Match its tick to the winning score, so timeouts, fouls and inbounds use none
+  of those 15 seconds. An equaliser, a lead since lost and a score before overtime
   cannot trigger it. Use the actual occupants of the winning bench after substitutions,
   leave injured and fouled-out players in place and omit unregistered stand-ins.
 - The run fits the existing 1.6 seconds before the full-time card. The camera includes
