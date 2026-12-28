@@ -1,4 +1,4 @@
-name: Basketball pictures for 277-endings
+name: Basketball pictures for 273-rim
 on:
   push:
     branches: [codex/hoops-matchday-proof]
@@ -14,12 +14,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: e29ae8ce0d4c4d3673f48999e11d10521495b6e9
+          ref: 0898c69c1cde7eb238e261ca38d07875a0742fe2
           path: before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 0fbe879e49c437baa2ad4aca0f58a31a88db36ed
+          ref: 82762013e7015e0ba083a4641aa3f98df7824ce2
           path: after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -28,22 +28,28 @@ jobs:
           cache: npm
       - name: Check both commits and install the same browsers
         run: |
-          (cd before && test "$(git rev-parse HEAD)" = "e29ae8ce0d4c4d3673f48999e11d10521495b6e9" && npm ci --no-audit --no-fund)
-          (cd after && test "$(git rev-parse HEAD)" = "0fbe879e49c437baa2ad4aca0f58a31a88db36ed" && npm ci --no-audit --no-fund)
+          (cd before && test "$(git rev-parse HEAD)" = "0898c69c1cde7eb238e261ca38d07875a0742fe2" && npm ci --no-audit --no-fund)
+          (cd after && test "$(git rev-parse HEAD)" = "82762013e7015e0ba083a4641aa3f98df7824ce2" && npm ci --no-audit --no-fund)
           (cd after && npx playwright-core install --with-deps chromium webkit)
       - name: Compare the same inputs
         run: |
           mkdir -p results
           (cd before && git rev-parse HEAD) > results/before.txt
           (cd after && git rev-parse HEAD) > results/after.txt
-          BASELINE=1 GAME_ROOT="$GITHUB_WORKSPACE/before" PROOF_OUT="$GITHUB_WORKSPACE/results/before" SHORT=1 node scripts/matchday/finals-ending.mjs
-          BASELINE=1 GAME_ROOT="$GITHUB_WORKSPACE/before" PROOF_OUT="$GITHUB_WORKSPACE/results/extra-before" node scripts/matchday/finals-extra.mjs
-          BASELINE= GAME_ROOT="$GITHUB_WORKSPACE/after" PROOF_OUT="$GITHUB_WORKSPACE/results/after" SHORT=1 node scripts/matchday/finals-ending.mjs
-          BASELINE= GAME_ROOT="$GITHUB_WORKSPACE/after" PROOF_OUT="$GITHUB_WORKSPACE/results/extra-after" node scripts/matchday/finals-extra.mjs
-          node scripts/matchday/finals-compare.mjs results >results/matched.json
+          (cd before && node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 52740) > before-vite.log 2>&1 &
+          curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:52740/ >/dev/null
+          (cd after && node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 52741) > after-vite.log 2>&1 &
+          curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:52741/ >/dev/null
+          cd results
+          mkdir -p proof
+          DW=667 MODE=extra node ../scripts/matchday/rim.mjs before 52740 1 1172 11 6
+          DW=844 MODE=extra node ../scripts/matchday/rim.mjs before 52740 1 1172 11 7 6
+          DW=667 MODE=extra node ../scripts/matchday/rim.mjs after 52741 1 1172 11 6
+          DW=844 MODE=extra node ../scripts/matchday/rim.mjs after 52741 1 1172 11 7 6
+          node ../scripts/matchday/panels.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-277-endings
+          name: basketball-273-rim
           path: results
           retention-days: 90
           if-no-files-found: error
