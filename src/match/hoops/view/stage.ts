@@ -416,6 +416,10 @@ export class Stage {
       pick.frame = 0;
     }
     b.motion.moving = pick.moving || pick.anim === 'run' || pick.anim === 'trudge';
+    // Use the first actual bounce of each attempt. The dribble already
+    // restarts in the hand on a seek and after the tap back from the lane.
+    b.picture.atLine = !this.calm && now.phase === 'free-throw' && pick.anim === 'dribble'
+      && pick.ball && !pick.moving && b.motion.cycle < 1 && pick.frame > 0;
     b.motion.cycle += dt * cycleRate(pick.anim, b.motion.speed);
     // (Time stops at full time, so nobody is left on his way down.)
     // Blocks, misses and fouls have a timed descent. A second speed
