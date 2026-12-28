@@ -1,4 +1,4 @@
-name: Basketball pictures for 274-crest
+name: Basketball pictures for 275-five
 on:
   push:
     branches: [codex/hoops-matchday-proof]
@@ -14,12 +14,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 2baf842b34b801a181c25fb9b73e722952926c05
+          ref: e29ae8ce0d4c4d3673f48999e11d10521495b6e9
           path: before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: dc0c7eedd627fb81aa739d72cf6a0b4f01b745d9
+          ref: f2b1972d96aaa98539ff7ccb1c22be3631bcb7d9
           path: after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -28,32 +28,20 @@ jobs:
           cache: npm
       - name: Check both commits and install the same browsers
         run: |
-          (cd before && test "$(git rev-parse HEAD)" = "2baf842b34b801a181c25fb9b73e722952926c05" && npm ci --no-audit --no-fund)
-          (cd after && test "$(git rev-parse HEAD)" = "dc0c7eedd627fb81aa739d72cf6a0b4f01b745d9" && npm ci --no-audit --no-fund)
+          (cd before && test "$(git rev-parse HEAD)" = "e29ae8ce0d4c4d3673f48999e11d10521495b6e9" && npm ci --no-audit --no-fund)
+          (cd after && test "$(git rev-parse HEAD)" = "f2b1972d96aaa98539ff7ccb1c22be3631bcb7d9" && npm ci --no-audit --no-fund)
           (cd after && npx playwright-core install --with-deps chromium webkit)
       - name: Compare the same inputs
         run: |
           mkdir -p results
           (cd before && git rev-parse HEAD) > results/before.txt
           (cd after && git rev-parse HEAD) > results/after.txt
-          mkdir -p fixtures
-          cp scripts/matchday/crest-wins.ts after/scripts/crest-wins.ts
-          (cd after && npx vite-node scripts/crest-wins.ts)
-          cp fixtures/titles-*.json results/
-          (cd before && node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 52740) > before-vite.log 2>&1 &
-          curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:52740/ >/dev/null
-          (cd after && node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 52741) > after-vite.log 2>&1 &
-          curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:52741/ >/dev/null
-          cd results
-          export SIZES='[667,844]'
-          for engine in chromium webkit; do
-            if [ "$engine" = webkit ]; then export WK=1; else unset WK; fi
-            node ../scripts/matchday/crest-lab.mjs
-            node ../scripts/matchday/crest-arena.mjs
-          done
+          (cd before && npm run build)
+          (cd after && npm run build)
+          (cd after && BEFORE=../before/dist AFTER=dist PROOF_OUT=../results PROOF_PORT=52816 node ../scripts/matchday/five.mjs)
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-274-crest
+          name: basketball-275-five
           path: results
           retention-days: 90
           if-no-files-found: error
