@@ -21,7 +21,9 @@ import { cornerDepth, hoopAt, type Dir } from '../../court';
 import { courtToWorld, TILES_PER_M, worldToCourt } from '../layout';
 import { at, bareFloor, CANTEEN, farWalls, HALLS, homeEnd, HOUSE, nearFloor, SEAT_Z, shedSign, sidings, visitorsFrom, type Venue } from './hall';
 import { apron, finishFloor } from './floorMarks';
-import { CHALK, INK, KIT_BASE, ramp, type Ramp } from './look';
+import { centreMark, clubWall } from './clubCourt';
+import { clubCrest, paintCrest } from './crest';
+import { CHALK, INK, KIT_BASE, ramp } from './look';
 
 const L = (): number => HOOPS.court.length;
 const W = (): number => HOOPS.court.width;
@@ -202,43 +204,15 @@ function wood(x: number, y: number, i: number, j: number): number {
   return noise2(i, j, 77) > 0.975 ? mix(c, 0xffe7c2, 0.25) : c;
 }
 
-/** What the floor takes from the home side's colours, worked out once a painting (`paintFloor`). */
-let EMBLEM = floorInk();
-function floorInk(): { home: Ramp; gold: Ramp; ball: Ramp; key: number } {
-  const home = ramp(KIT_BASE.home.jersey);
-  return { home, gold: ramp(KIT_BASE.home.trim), ball: ramp(0xf07a1e), key: mix(home[1], WOOD[0], 0.12) };
-}
-
-/** Which home court's floor is being painted (`paintFloor`). */
+// The key paint and building are picked once, before sampling the floor.
+let KEY = 0;
 let LEVEL: Venue['level'] = 3;
-
-/** The centre-court emblem: a ball in a gold ring on the home side's colour. Null outside it. */
-function emblem(x: number, y: number, m: number): number | null {
-  const c = HOOPS.court;
-  const dx = x - c.length / 2;
-  const dy = y - c.width / 2;
-  const r = Math.hypot(dx, dy);
-  if (r > c.centreCircle) return null;
-  const { home, gold, ball } = EMBLEM;
-  if (r > 1.45) return home[1];
-  if (r > 1.45 - 1.2 * m) return CHALK;
-  if (r > 1.15) return r > 1.3 ? gold[2] : gold[1];
-  if (r > 1.15 - m) return INK;
-  if (r > 0.95) return home[2];
-  if (r > 0.95 - m) return INK;
-  // The ball: lit from the top left, with its seams.
-  const u = dx / 0.95;
-  const v = dy / 0.95;
-  const seam = Math.abs(u) < 0.07 + m || Math.abs(v) < 0.07 + m || Math.abs(Math.hypot(u - 1.05, v) - 0.62) < 0.08 + m || Math.abs(Math.hypot(u + 1.05, v) - 0.62) < 0.08 + m;
-  if (seam) return 0x3a1a10;
-  return u + v < -0.7 ? ball[3] : u + v > 0.8 ? ball[1] : ball[2];
-}
 
 /** The floor's colour at a court point, lines aside; null past the stands' feet and the terraces. */
 function floorAt(x: number, y: number, i: number, j: number): number | null {
   const c = HOOPS.court;
   if (x < -ROW_FROM || y < -ROW_FROM || x > nearEnd() || y > nearSide()) return null;
-  if (LEVEL === 0 || LEVEL === 1) return bareFloor(LEVEL, x, y, i, j, wood(x, y, i, j), EMBLEM.key);
+  if (LEVEL === 0 || LEVEL === 1) return bareFloor(LEVEL, x, y, i, j, wood(x, y, i, j), KEY);
   if (x < -HOARD_OUT || y < -HOARD_OUT) {
     // The walkway between the hoardings and the first row.
     const s = 1.2;
@@ -253,15 +227,13 @@ function floorAt(x: number, y: number, i: number, j: number): number | null {
   if ((inY && (Math.abs(x) < BOLD || Math.abs(x - c.length) < BOLD)) || (inX && (Math.abs(y) < BOLD || Math.abs(y - c.width) < BOLD))) return CHALK;
   if (x < 0 || x > c.length || y < 0 || y > c.width) return apron(LEVEL, x, y, base);
   const midX = c.length / 2;
-  const mark = emblem(x, y, 1 / 14);
-  if (mark !== null) return mark;
   if (Math.abs(x - midX) < LINE) return CHALK;
   const dir: Dir = x > midX ? 1 : -1;
   const hoop = hoopAt(dir);
   const depth = dir > 0 ? c.length - x : x;
   const across = Math.abs(y - c.width / 2);
   // The key in the home colour. Inside the three-point line a touch paler.
-  if (depth < c.freeThrowLine && across < c.keyWidth / 2) return finishFloor(LEVEL, x, y, i, j, mix(EMBLEM.key, base, LEVEL === 2 ? 0.12 : 0.04));
+  if (depth < c.freeThrowLine && across < c.keyWidth / 2) return finishFloor(LEVEL, x, y, i, j, mix(KEY, base, LEVEL === 2 ? 0.12 : 0.04));
   const inArc = depth <= cornerDepth() ? across < c.threeCorner : Math.hypot(x - hoop.x, y - hoop.y) < c.threeArc;
   const maple = inArc ? mix(base, 0xfff1da, 0.13) : base;
   return finishFloor(LEVEL, x, y, i, j, maple);
@@ -275,9 +247,9 @@ function put(b: PixelBuffer, i: number, j: number, c: number): void {
   b.data[o + 3] = 255;
 }
 
-function paintFloor(a: ArenaMap, buf: PixelBuffer, level: Venue['level']): void {
+function paintFloor(a: ArenaMap, buf: PixelBuffer, level: Venue['level'], jersey: number): void {
   LEVEL = level;
-  EMBLEM = floorInk();
+  KEY = mix(ramp(jersey)[1], WOOD[0], 0.12);
   const p = { x: 0, y: 0 };
   for (let j = 0; j < a.h; j++) {
     for (let i = 0; i < a.w; i++) {
@@ -370,7 +342,7 @@ function farStands(cv: Canvas3D, a: ArenaMap, rows: number, x1: number): void {
   const top = ROW_BASE + (rows - 1) * ROW_RISE + WALL_H + 23;
   if (rows === ROWS) {
     // Fixed banks of lamps, with a dark mounting rail above the audience.
-    // Leave the panels under it blank for real banners and retired shirts.
+    // The panels under it carry the club banner and any earned titles.
     const wall = (width: number, dark: number) => (u: number, v: number): number => {
       const along = u * width;
       const pod = Math.abs(along % 76 - 38);
@@ -515,20 +487,26 @@ function trophyStand(cv: Canvas3D, cups: number): void {
 
 /** The whole arena, one art px per world px: the lab's, or a club's home court at its level. */
 export function paintArena(venue: Venue = HOUSE): { map: ArenaMap; buf: PixelBuffer } {
-  const { level, signs = [], cups = 0 } = venue;
+  if (venue.identity?.neutral && !venue.neutral) venue = { ...venue, neutral: true };
+  const { level, signs = [], cups = 0, neutral } = venue;
   const map = arenaMap();
   const cv = new Canvas3D(map.x, map.y, map.w, map.h, 0);
   const hall = HALLS[level];
   const place = { x1: nearEnd(), y1: nearSide(), wall: -(ROW_FROM + hall.rows * ROW_D) };
-  if (level !== 3) farWalls(cv, level, place);
+  const identity = neutral ? undefined : venue.identity;
+  const crest = neutral ? clubCrest(undefined, '') : identity?.home ?? { ...KIT_BASE.home, motif: 'plain', name: '' };
+  if (level !== 3) farWalls(cv, level, place, crest.motif !== 'plain');
   if (hall.rows > 0 && level > 1) farStands(cv, map, hall.rows, hall.standTo * place.x1);
   if (level !== 3) nearFloor(cv, level, place);
-  paintFloor(map, cv.buf, level);
+  const mark = paintCrest(crest);
+  paintFloor(map, cv.buf, level, crest.jersey);
+  centreMark(cv, level, crest, mark);
   if (hall.nearRows > 0) {
     nearTerraces(cv, hall.nearRows);
     mouldedSeats(cv, venue);
   }
-  if (level !== 3) sidings(cv, level, place, !!venue.neutral);
+  if (level !== 3) sidings(cv, level, place, !!neutral);
+  if (identity && crest.motif !== 'plain') clubWall(cv, level, place.wall, identity, mark);
   shedSign(cv, level, place.wall);
   // The signs that are paid for go up first, along the far sideline and then the far baseline. The
   // bigger halls fill the rest with the house's own; the smaller ones have no hoardings but these.
@@ -541,7 +519,7 @@ export function paintArena(venue: Venue = HOUSE): { map: ArenaMap; buf: PixelBuf
   const px = paid.length ? SIGN_PX : PANEL_PX;
   if (own || first.length) hoarding(cv, -HOARD_OUT, -HOARD_OUT, own ? side : Math.min(side, first.length * px), 1, 0, own ? [...first, ...panels()] : first, px);
   if (own || rest.length) hoarding(cv, -HOARD_OUT, nearSide(), own ? base : Math.min(base, rest.length * px), -1, rest.length ? 0 : 3, own ? [...rest, ...panels()] : rest, px);
-  if (cups > 0) trophyStand(cv, cups);
+  if (!neutral && cups > 0) trophyStand(cv, cups);
   scorersTable(cv);
   return { map, buf: cv.buf };
 }

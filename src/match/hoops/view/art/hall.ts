@@ -7,6 +7,7 @@ import { drawText, GLYPH_W } from '../../../../art/match/font';
 import type { Canvas3D } from '../../../../art/match/iso3d';
 import { luminance } from '../../../../art/match/kit';
 import { mix, noise2, shade } from '../../../../art/pixel';
+import type { CourtIdentity } from './crest';
 import type { Side } from '../../court';
 import { HOOPS } from '../../knobs';
 import { TILES_PER_M } from '../layout';
@@ -20,6 +21,7 @@ export interface Venue {
   fill: number;
   /** Omitted on older fixtures. Neither a tight score nor a kit makes a rivalry. */
   neutral?: true;
+  identity?: CourtIdentity;
   rivalry?: true;
   coaches?: Record<Side, { key: string; press: boolean }>;
   /** Signs put up by whoever pays for them, in capitals. They go up before the house's own. */
@@ -124,7 +126,7 @@ function pennant(cv: Canvas3D, x: number, wall: number, end = false): void {
 }
 
 /** The far sideline's wall and the far baseline's, up to the roof and its beams. */
-export function farWalls(cv: Canvas3D, level: 0 | 1 | 2, { x1, y1, wall }: Place): void {
+export function farWalls(cv: Canvas3D, level: 0 | 1 | 2, { x1, y1, wall }: Place, clubPennant = false): void {
   const eave = EAVE[level];
   const skin = (len: number, dark: number) => (u: number, v: number): number => {
     const a = u * len * PX_M;
@@ -184,7 +186,8 @@ export function farWalls(cv: Canvas3D, level: 0 | 1 | 2, { x1, y1, wall }: Place
           Math.floor(u * 28) % 9 === 0 || Math.floor(v) === 51 ? CHALK : (u * 28 + v) % 12 < 3 ? 0xd7eef0 : 0x8fc0d0);
       }
     }
-    for (const x of [7.3, 25.6]) pennant(cv, x, wall);
+    pennant(cv, 7.3, wall);
+    if (!clubPennant) pennant(cv, 25.6, wall);
     for (const y of [3.3, 9.2, 14.7]) pennant(cv, y, wall, true);
     // Protective pads below the windows, clear of the wall bars.
     for (let y = y1; y > -4; y -= 1.25) {
@@ -318,7 +321,7 @@ export function nearFloor(cv: Canvas3D, level: 0 | 1 | 2, { x1, y1, wall }: Plac
 }
 
 const LINE = 0.1;
-/** The Tin Shed's and the School Gym's floor, `wood` being the arena's at the same spot: worn boards with no emblem; the gym's has the key painted and somebody else's sport marked on it. */
+/** The Tin Shed's and the School Gym's floor, `wood` being the arena's at the same spot: worn boards before the crest goes down. The gym has its key painted and somebody else's sport marked on it. */
 export function bareFloor(level: 0 | 1, x: number, y: number, i: number, j: number, wood: number, key: number): number {
   const { length, width, freeThrowLine, keyWidth, centreCircle } = HOOPS.court;
   const inX = x >= -LINE && x <= length + LINE;

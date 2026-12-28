@@ -27,7 +27,8 @@ import { BannerStrip } from '../view/banners';
 import { ScoutCard } from '../view/scoutCard';
 import { scoutReport } from '../insight/scout';
 import { parseTeamId } from '../sheets';
-import { clubSides } from '../words/clubs';
+import { clubById, clubName, clubSides } from '../words/clubs';
+import { clubCrest, type CourtIdentity } from '../view/art/crest';
 import { HoopLabPanel } from './panel';
 import { SoundBooth } from '../sound/booth';
 import { readMuted, writeMuted } from '../sound/mute';
@@ -94,7 +95,8 @@ export function bootHoopLab(): void {
         notify(`Knobs: ${knobsText(knobs)}`);
       }
     }
-    const kits = labKits(parseTeamId(params.home).id, parseTeamId(params.away).id);
+    const homeId = parseTeamId(params.home).id, awayId = parseTeamId(params.away).id;
+    const kits = labKits(homeId, awayId);
     dressSides(kits);
     colourBoards(boardColours(kits));
     // Before the controller, which plays its way to a tick in the address.
@@ -114,10 +116,15 @@ export function bootHoopLab(): void {
     const p = new HoopLabPanel(ctrl, { restart: start, notify, sound: mute, watch });
     panel = p;
     board?.destroy();
-    const b = (board = new Scoreboard());
-    card?.destroy();
     const { home, away } = clubSides(params.home, params.away);
-    const c = (card = new FullTimeCard(() => start({ ...params, seed: ctrl.seed + 1, tick: 0, note: '' }), { issue: ctrl.seed, ratings: { home: home.rating, away: away.rating } }));
+    const crest = (id: string, name: string, kit: typeof kits.home) => {
+      const club = clubById(id);
+      return club ? clubCrest(id, clubName(club), [club.home.jersey, club.home.trim]) : { ...kit, motif: 'plain', name };
+    };
+    const identity: CourtIdentity = { home: crest(homeId, home.name, kits.home), away: crest(awayId, away.name, kits.away), titles: [] };
+    const b = (board = new Scoreboard(identity));
+    card?.destroy();
+    const c = (card = new FullTimeCard(() => start({ ...params, seed: ctrl.seed + 1, tick: 0, note: '' }), { issue: ctrl.seed, identity, ratings: { home: home.rating, away: away.rating } }));
     ticker?.destroy();
     const t = (ticker = new Ticker());
     scout?.destroy();
@@ -125,7 +132,7 @@ export function bootHoopLab(): void {
     booth.reset();
     watch.open(params.reel ? null : ctrl);
     history.replaceState(null, '', ctrl.address());
-    const data: HoopsSceneData = { controller: ctrl, offBall, onLayout: (l) => {
+    const data: HoopsSceneData = { controller: ctrl, offBall, labIdentity: identity, onLayout: (l) => {
       for (const x of [p, b, t, q]) x.place(l);
       // The card and the banners stop short of the ticker.
       for (const x of [c, n]) x.place(aboveTicker(l));

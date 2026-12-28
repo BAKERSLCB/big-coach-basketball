@@ -23,6 +23,8 @@ import { CURRENCY_LABEL } from '../../data/facility';
 import type { MatchResult, TeamBox, TeamSheet } from '../../sim/events';
 import { SEASON_ROUNDS } from '../../config';
 import { FINALS_ROUNDS, PLAYER_ID, isFinalsRound, knockoutWinner } from '../../systems/fixtures';
+import { matchIdentity } from '../../systems/homeCourt';
+import type { CourtIdentity } from '../../match/hoops/view/art/crest';
 import { gateReceipts } from '../../systems/economy';
 import { roundLabel } from '../../systems/matchday';
 import { recordMatchAward, playerOfTheMatch, type PlayerOfMatch } from '../../systems/stats';
@@ -102,6 +104,7 @@ export interface MatchReport {
   summary: string[];
   /** The Monday back page. Absent when the club's record is not the match as it was played. */
   page?: Printed;
+  identity?: CourtIdentity;
   rows: ReportRow[];
   /** The match itself, for the score by quarter and the box score. */
   result: MatchResult;
@@ -689,7 +692,7 @@ export function openMatchReport(r: MatchReport, opts: ReportOpts = {},
     ...(r.walls ?? []).map(text => el('p', { class:'nrl-report-lesson', text, attrs:{'data-curfew-credit':''} })),
     ...(mission ? [mission.row] : []),
     // First, so its headline shows however short the screen: the score is beside it and in it.
-    ...(r.page ? [backPageEl(r.page)] : []),
+    ...(r.page ? [backPageEl(r.page, r.identity)] : []),
     sideBlock(r.home, colours.home, r.home.score >= r.away.score, r.home.id === PLAYER_ID),
     sideBlock(r.away, colours.away, r.away.score >= r.home.score, r.away.id === PLAYER_ID),
     ...(r.finals ? [finalsReceipt(r.finals, r.premiership)] : []),
@@ -771,12 +774,12 @@ export function clubNames(): Record<string, string> {
  */
 export function initMatchReport(opts: ReportOpts = {}): () => void {
   // The sheets from kick-off feed "Why did I lose?" (#368).
-  let kickOff: { fixture: Fixture; home: TeamSheet; away: TeamSheet; ladder: ReturnType<typeof readFullTimeLadder> } | null = null;
+  let kickOff: { fixture: Fixture; home: TeamSheet; away: TeamSheet; identity: CourtIdentity; ladder: ReturnType<typeof readFullTimeLadder> } | null = null;
   const offStarted = bus.on('match:started', ({ fixture, home, away, weekStartLadder }) => {
     // Rival results can land before kick-off. Use the last settled standings
     // for both calendar careers and the round-based match path.
     const ladder = readFullTimeLadder(leagueIntervalStart() ?? getState(), weekStartLadder);
-    kickOff = { fixture, home, away, ladder };
+    kickOff = { fixture, home, away, ladder, identity: matchIdentity(getState(), fixture) };
   });
   const reportFinished = ({ fixture, result }: { fixture: Fixture; result: MatchResult }, structural: boolean): void => {
     const sheets = kickOff && sameFixtureIdentity(kickOff.fixture, fixture) ? kickOff : null;
@@ -793,6 +796,7 @@ export function initMatchReport(opts: ReportOpts = {}): () => void {
     const readIncome = accepted ? () => readMatchReportIncome(getState(), accepted) : undefined;
     const report = buildMatchReport(result, fixture, clubNames(), p, reasons, accepted,
       readIncome?.());
+    report.identity = sheets?.identity ?? matchIdentity(state, fixture);
     const killing = accepted && giantKilling(accepted.instance, accepted.fixture);
     if (killing) {
       const leagueOf = (id: string): string => leagueNameAt(state, accepted.instance.leagueRanks![id]!) ?? 'league';

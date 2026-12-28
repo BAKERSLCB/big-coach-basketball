@@ -325,8 +325,8 @@ down. Only the block is called, not the shot.
 - **Floor.** Maple planks along the length in four tones, staggered joints, seams and
   grain; the keys painted in the home colour; inside the three-point line a touch paler;
   every line (boundary, half-way, centre circles, keys with lane marks, free-throw circles
-  dashed in the key, three-point lines, restricted areas); the centre emblem (a ball in a
-  gold ring on the home colour). The run-off round it is dark.
+  dashed in the key, three-point lines, restricted areas). The [home club’s crest](basketball-grounds.md#whose-floor-and-which-titles)
+  sits inside the chalk circle. A neutral venue has a plain shield. The run-off round it is dark.
 - **Hoops.** A padded stanchion behind each baseline with its pole and boom, a glass
   board with its frame, an orange rim and a net. The far hoop is seen from the front, with
   its shooter's square; the near one from behind, so its glass is clearer and the ring,

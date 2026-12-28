@@ -12,7 +12,7 @@ export const reportTab: CardTab = {
   label: 'Paper',
   draw: (ft) => {
     const r = reportOf(ft);
-    return backPageEl({ headline: r.headline.text, story: r.story.map((x) => x.text) });
+    return backPageEl({ headline: r.headline.text, story: r.story.map((x) => x.text) }, ft.about.identity);
   },
   css: BACK_PAGE_CSS,
 };

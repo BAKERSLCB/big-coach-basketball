@@ -176,6 +176,10 @@ A career from the rugby league game does not open here.
   the School Gym’s green and gold stripes, the Leisure Centre’s canteen queue and the Arena’s
   parquet under lights. The old HOME OF HARD KNOCKS sign survives every upgrade
   ([#228](https://github.com/ch-leon/big-coach-basketball/issues/228)).
+  Look for your winged bolt at centre court, on the score strip and on the Monday Back Page.
+  Rivals have their own marks. The hosts hang their latest four titles, and you can unfold
+  their full list of recorded wins in the paper
+  ([#229](https://github.com/ch-leon/big-coach-basketball/issues/229)).
 - **A home crowd that helps.** Your side shoots a touch better at home, and visitors miss a few more free throws. The bigger and fuller the
   court, the more it helps: a full Arena is worth about 2 more wins in every 100 matches. The same goes for rivals at their place
   ([#87](https://github.com/ch-leon/big-coach-basketball/issues/87)).
