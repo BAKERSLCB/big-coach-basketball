@@ -2,7 +2,7 @@
 // module-singleton store. See ARCHITECTURE §4 and BAK-172. No Phaser, no class
 // instances in state (must JSON round-trip).
 
-import { numberSquad } from '../data/shirts';
+import { numberSquad, withClubShirts } from '../data/shirts';
 import { awaitingCampReplay } from '../systems/parkedLeagueFixture';
 import type { PlayerCareerHistory, PlayerPopulation } from '../data/playerCareer';
 import { initialPlayerPopulation, installPlayerHistory } from '../systems/playerCareer';
@@ -585,7 +585,10 @@ export function setState(patch: Partial<GameState>): void {
 }
 
 /** Replace the whole state (used by save.ts / tests). Emits 'state:changed'. */
-export function loadState(next: GameState): void {
+export function loadState(saved: GameState): void {
+  // Only install missing numbers on the live roster. Looking at a slot,
+  // validating or importing an older career leaves its saved bytes alone.
+  const next = withClubShirts(saved);
   const state = peekState();
   const startingSeason = state?.competitions?.leagueCareer?.phase === 'next-season-choice'
     && next.season === state.season + 1 && next.competitions?.leagueCareer?.phase === 'active'

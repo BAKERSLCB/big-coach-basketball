@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { migrateState } from '../../../src/core/save';
-import type { Player } from '../../../src/core/state';
+import { getState, loadState, type Player } from '../../../src/core/state';
 import { drillPlayerAppearance } from '../../../src/art/drillPlayer';
 import { Runner } from '../../../src/match/core/engine';
 import { hoopsFactory } from '../../../src/match/hoops/sim';
@@ -53,17 +53,22 @@ describe('a player keeps his club shirt (#199)', () => {
   it('fills missing shirts on older careers once without changing the input or reassigning after a release', async () => {
     const old = await leagueSlotState();
     for (const p of [...old.squad, ...old.league.clubs.flatMap(c => c.squad ?? [])]) delete p.shirt;
-    const first = migrateState(old);
-    if (!first.ok) throw Error(first.message);
+    const read = migrateState(old);
+    if (!read.ok) throw Error(read.message);
+    expect(read.state).toEqual(old);
+    loadState(read.state);
+    const installed = getState();
     expect(old.squad.every(p => p.shirt === undefined)).toBe(true);
-    for (const squad of [first.state.squad, ...first.state.league.clubs.map(c => c.squad ?? [])]) {
+    for (const squad of [installed.squad, ...installed.league.clubs.map(c => c.squad ?? [])]) {
       expect(squad.every(p => p.shirt && p.shirt >= 1 && p.shirt <= 55)).toBe(true);
       expect(new Set(squad.map(p => p.shirt)).size).toBe(squad.length);
     }
-    const again = migrateState(JSON.parse(JSON.stringify(first.state)));
+    const again = migrateState(JSON.parse(JSON.stringify(installed)));
     if (!again.ok) throw Error(again.message);
-    expect(again.state).toEqual(first.state);
-    const active = first.state.squad.slice(1);
+    loadState(again.state);
+    expect(getState()).toBe(again.state);
+    expect(getState()).toEqual(installed);
+    const active = installed.squad.slice(1);
     const team = sheet(active);
     for (const m of hoopsSides(team, team).men) {
       if (m.entry) expect(m.sheet.num).toBe(active.find(p => p.id === m.entry!.id)!.shirt);
@@ -110,6 +115,19 @@ describe('a player keeps his club shirt (#199)', () => {
         const kept = before.find(k => k.id === p.id);
         if (kept) expect(p.shirt).toBe(kept.shirt);
       }
+    }
+  });
+  it('leaves an injured player’s shirt on the rack when a volunteer fills in', async () => {
+    const state = await leagueSlotState();
+    const squad = state.squad.map((p, i) => i >= 8 ? { ...p, injuredWeeks: 1 } : p);
+    const ours = sheet(squad), theirs = rivalSheet({ ...state.league.clubs[0]!, squad });
+    for (const team of [ours, theirs]) {
+      const { men } = hoopsSides(team, team);
+      const reserved = new Set(squad.map(p => p.shirt));
+      const vols = men.filter(m => !m.entry && m.side === 'home');
+      expect(vols.length).toBeGreaterThan(0);
+      for (const m of vols) expect(reserved.has(m.sheet.num)).toBe(false);
+      expect(new Set(men.slice(0, 10).map(m => m.sheet.num)).size).toBe(10);
     }
   });
   it('preserves the legacy draw on a saved sheet and the height of every volunteer', async () => {

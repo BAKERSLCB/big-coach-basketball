@@ -43,7 +43,7 @@ export interface RivalJob {
 export function rivalSheet(club: RivalClub): TeamSheet {
   const fit = (club.squad ?? []).filter(isFieldable);
   return fit.length >= ON_FIELD
-    ? withRivalStyle(teamSheetFromSquad(fit, club.id, club.name, club.colors, resolveLineup(autoPick(fit), fit)), club)
+    ? withRivalStyle(teamSheetFromSquad(club.squad!, club.id, club.name, club.colors, resolveLineup(autoPick(fit), fit)), club)
     : teamSheetFromRival(club);
 }
 

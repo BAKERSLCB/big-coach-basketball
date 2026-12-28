@@ -69,11 +69,19 @@ describe('player continuity through registered runtime hooks', () => {
     quotePlayerSale(getState(), prospect.id);
     expect(JSON.stringify(getState())).toBe(cancelled);
     const beforeCash = getState().money;
+    const shirts = getState().league.clubs.find(c => c.id === buyerId)!.squad!.map(p => p.shirt);
     const buyerCash = getState().league.clubs.find(c => c.id === buyerId)!.cash!;
     expect(confirmPlayerSale(preview.offer).ok).toBe(true);
     const moved = live(getState()).find(p => p.id === prospect.id)!;
-    const { clubHistory: _oldHistory, ...oldAttributes } = signed;
-    const { clubHistory: _newHistory, ...newAttributes } = moved;
+    const { clubHistory: _oldHistory, shirt: oldShirt, ...oldAttributes } = signed;
+    const { clubHistory: _newHistory, shirt, ...newAttributes } = moved;
+    // The destination already has a 19. The new signing takes the next free
+    // shirt, with all personal attributes and both clubs’ incumbents intact.
+    expect(oldShirt).toBe(19);
+    expect(shirts).toContain(oldShirt);
+    expect(shirts).not.toContain(20);
+    expect(shirt).toBe(20);
+    expect(getState().league.clubs.find(c => c.id === buyerId)!.squad!.filter(p => p.id !== prospect.id).map(p => p.shirt)).toEqual(shirts);
     expect(newAttributes).toEqual(oldAttributes);
     expect(allIds(getState())).toEqual(ids);
     expect(getState().money).toBe(beforeCash + preview.offer.fee);
@@ -82,7 +90,7 @@ describe('player continuity through registered runtime hooks', () => {
     expect(ownerOf(loaded, prospect.id)).toBe(buyerId);
     expect(applyPlayerSale(loaded, preview.offer).ok).toBe(false);
     const buyer = loaded.league.clubs.find(c => c.id === buyerId)!;
-    expect(rivalSheet(buyer).roster!.some(p => p.id === prospect.id)).toBe(true);
+    expect(rivalSheet(buyer).roster!.find(p => p.id === prospect.id)?.shirt).toBe(shirt);
     let appeared = false;
     let finishMatch = (): void => { throw Error('The match did not start'); };
     const stop = bus.on('match:started', ({ fixture, home, away, live: options }) => {

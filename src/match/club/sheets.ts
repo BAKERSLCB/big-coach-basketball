@@ -57,7 +57,8 @@ export function teamSheetFromSquad(
   players: readonly Player[], clubId: string, name: string, colors: [string, string],
   selection?: Selection, away?: LineupAvailability, adjustStats?: (player: Player) => PlayerStats, traineeId?: string,
 ): TeamSheet {
-  const fit = numberSquad([...players]).filter((p) => isSelectable(p, away));
+  const squad = numberSquad([...players]);
+  const fit = squad.filter((p) => isSelectable(p, away));
   if (fit.length === 0) throw new Error('no fit players');
   const ranked = [...fit].sort((a, b) => overallRating(b) - overallRating(a));
   const remaining = new Map(fit.map((p) => [p.id, p] as const));
@@ -81,6 +82,8 @@ export function teamSheetFromSquad(
   return {
     clubId, name, ...ratings(best), colors,
     roster: best.map(toRosterEntry),
+    ...(best.length + bench.length < ON_FIELD + BENCH.size
+      ? { reservedShirts: squad.map(p => p.shirt!) } : {}),
     ...(best.length < ON_FIELD ? { shortHanded: ON_FIELD - best.length } : {}),
     ...(bench.length > 0 ? { bench: bench.map(toRosterEntry) } : {}),
     ...(selection && picked.length > 0 ? { rotation: selection.rotation } : {}),
@@ -220,6 +223,7 @@ function sideMen(sheet: TeamSheet, edge: number, legacy: Set<number>): SideMan[]
   let extra = 0;
   const entries = [...starters, ...seats];
   const taken = new Set(entries.flatMap(p => validShirt(p?.shirt) ? [p.shirt] : []));
+  for (const n of sheet.reservedShirts ?? []) taken.add(n);
   const recorded = taken.size > 0;
   return entries.map((entry, place): SideMan => {
     const pos = LINEUP_SLOTS[place % ON_FIELD]!;
