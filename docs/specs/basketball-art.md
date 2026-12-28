@@ -370,9 +370,12 @@ Five Red players and four Blue players change at the later whistle.
 
 - `tableWalk.ts` follows each player at the match’s fixed step. Reserves line up
   in seat order. Those coming off aim for separate spots from the whistle, take
-  a step around one another and file back along the inside lane. No step exceeds
-  the match’s sprint speed. The substitution still happens on its recorded tick,
-  even if someone has farther to walk. A seek retraces those same steps.
+  a step around one another and file back along the inside lane. If a timeout
+  calls more players over before the first group sits down, the two groups can
+  pass in front of the seats. They leave a gap for the next reserve to run on.
+  No step exceeds the match’s sprint speed. The substitution still happens on
+  its recorded tick, even if someone has farther to walk. A seek retraces those
+  same steps.
 - In `bench.ts` a routine change earns a breath. An injured player trudges back.
   Only a confirmed foul-out substitution draws a look back, open hands and
   dropped shoulders over the first 1.25 seconds of the walk. The replacement

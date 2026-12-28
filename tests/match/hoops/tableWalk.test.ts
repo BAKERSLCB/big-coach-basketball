@@ -52,8 +52,8 @@ function positions(stage: Stage) {
   ];
 }
 
-function walk(seed: number, start: number, end: number, injury = false) {
-  const { stage, r, draw, jump } = match(seed, injury);
+function walk(seed: number, start: number, end: number, injury = false, calls: readonly CallInput[] = []) {
+  const { stage, r, draw, jump } = match(seed, injury, calls);
   jump(start);
   const last = new Map<number, Vec>();
   const dt = TICK_S / 3;
@@ -88,7 +88,7 @@ function walk(seed: number, start: number, end: number, injury = false) {
       }
     }
   }
-  return { exits, called, peak, gap, waiting, wrong, r, stage };
+  return { exits, called, peak, gap, waiting, wrong, r, stage, jump };
 }
 
 describe('the whole walk to and from the table', () => {
@@ -164,6 +164,46 @@ describe('the whole walk to and from the table', () => {
     expect(peak).toBeLessThanOrEqual(HOOPS.move.fastest + 1e-7);
   });
 
+  it.each([
+    { seed: 29, tick: 3410, side: 'away', five: [15, 16, 17, 18, 19] },
+    { seed: 29, tick: 3412, side: 'away', five: [19, 18, 17, 16, 15] },
+    { seed: 29, tick: 3415, side: 'away', five: [19, 18, 17, 11, 10] },
+    { seed: 18, tick: 11951, side: 'home', five: [5, 6, 7, 8, 9] },
+  ] as const)('seats everyone when the $side timeout at $tick overlaps the last change', ({ seed, tick, side, five }) => {
+    const { r, stage, gap, waiting, peak, jump } = walk(seed, tick - 1, tick + 245, false, [
+      { tick, side, call: 'timeout', five },
+    ]);
+    expect(r.history).toContainEqual(expect.objectContaining({ kind: 'timeout', side, tick: tick + 1 }));
+    const walking = () => stage.bench.seats.filter(t => t.doing !== 'sat').map(t => t.man);
+    expect(walking()).toEqual([]);
+    expect(stage.bodies.some(b => b.atTable)).toBe(false);
+    expect(peak).toBeLessThanOrEqual(HOOPS.move.fastest + 1e-7);
+    expect(Math.min(gap, waiting)).toBeGreaterThan(0.8);
+    jump(tick + 65);
+    expect(walking().length).toBeGreaterThan(0);
+    jump(tick + 245);
+    expect(walking()).toEqual([]);
+  });
+
+  it('lets the last two returners pass each other when their seats are in the opposite order', () => {
+    const { stage, gap, peak } = walk(322, 4453, 4650, false, [
+      { tick: 3307, side: 'home', call: 'timeout', five: [0, 1, 2, 3, 4] },
+      { tick: 4454, side: 'away', call: 'timeout', five: [10, 11, 12, 13, 14] },
+    ]);
+    expect(stage.bench.seats.slice(8).map(t => [t.man, t.doing])).toEqual([[18, 'sat'], [19, 'sat']]);
+    expect(gap).toBeGreaterThan(0.8);
+    expect(peak).toBeLessThanOrEqual(HOOPS.move.fastest + 1e-7);
+  });
+
+  it('keeps an arriving reserve clear of the next player on his last step', () => {
+    const { stage, jump } = match(29, false, [
+      { tick: 3415, side: 'away', call: 'timeout', five: [10, 11, 17, 18, 19] },
+    ]);
+    jump(3474);
+    const shown = positions(stage);
+    expect(dist(shown.find(p => p.man === 10)!.at, shown.find(p => p.man === 19)!.at)).toBeGreaterThan(0.8);
+  });
+
   it.each([3410, 3412])('turns a replacement back from his visible spot when a timeout interrupts his run at %i', tick => {
     const { stage, r, draw, jump } = match(29, false, [
       { tick, side: 'away', call: 'timeout', five: [15, 11, 12, 13, 14] },
@@ -234,6 +274,18 @@ describe('the whole walk to and from the table', () => {
       expect(r.cur.ball).toMatchObject({ kind: 'pass', passer: id });
       expect(sideline).toBeLessThan(10);
     } else expect(r.cur.clock.running).toBe(true);
+  });
+
+  it('gets the incoming passer out between both waves of returns before the inbound', () => {
+    const { stage, r, jump } = match(115, false, [
+      { tick: 2850, side: 'away', call: 'timeout', five: [19, 18, 17, 15, 11] },
+    ]);
+    jump(3081);
+    const id = r.cur.men[18]!.place!;
+    expect(r.cur.ball).toMatchObject({ kind: 'pass', passer: id });
+    const b = stage.bodies[id]!;
+    expect(dist(worldToCourt(b.x, b.ground), r.cur.players[id]!.at)).toBeLessThan(0.01);
+    expect(stage.bench.seats.every(t => t.doing === 'sat')).toBe(true);
   });
 
   it('keeps a sideline inbound clear when the handover lands in the return lane', () => {

@@ -126,10 +126,37 @@ function inboundSpot(s: Snap): Vec | undefined {
   return undefined;
 }
 
-// Take a short step around another departing player. The other two
-// lanes are single file, so leave room there by waiting a beat.
+const finalSeat = (w: Walk): Vec | undefined => w.kind === 'back' && w.via.length === 1 ? w.via[0] : undefined;
+const linedUp = (at: Vec, seat: Vec): boolean => Math.abs(at.x - seat.x) <= BENCH.apart - BENCH.clearance;
+
+// A second whistle can put two returners in the opposite order to their
+// chairs. Keep the one nearer the court on the inside as they pass. Stay
+// in front of the seated row until there is room to turn into this chair.
+function seatApproach(at: Vec, seat: Vec, walks: Map<number, Walk>): Vec {
+  for (const other of walks.values()) {
+    const next = finalSeat(other);
+    if (next && at.y < other.at.y && (at.x - other.at.x) * (seat.x - next.x) < 0) {
+      return { x: seat.x, y: HOOPS.court.width + BENCH.returnOut };
+    }
+  }
+  return linedUp(at, seat) ? seat : { x: seat.x, y: HOOPS.court.width + BENCH.waitOut };
+}
+
+// Leave a reserve room for the first step through the gap, then only
+// hold it while he is moving through. He can be boxed in himself.
+function crossingNow(w: Walk, walks: Map<number, Walk>, tick: number): boolean {
+  for (const other of walks.values()) {
+    if (other.kind !== 'on' || other.at.y <= HOOPS.court.width + BENCH.offOut) continue;
+    if (Math.abs(other.at.x - w.at.x) >= BENCH.clearance + w.pace * TICK_S) continue;
+    if (tick <= other.since + 1 || other.heading.y < 0) return true;
+  }
+  return false;
+}
+
 function clearStep(w: Walk, to: Vec, walks: Map<number, Walk>, inbound?: Vec): Vec {
+  const seat = finalSeat(w);
   const free = (at: Vec): boolean => {
+    if (seat && at.y > seat.y - BENCH.clearance && !linedUp(at, seat) && at.y >= w.at.y) return false;
     if (inbound && dist(at, inbound) < BENCH.clearance && dist(at, inbound) < dist(w.at, inbound)) return false;
     for (const other of walks.values()) {
       if (other === w) continue;
@@ -143,7 +170,7 @@ function clearStep(w: Walk, to: Vec, walks: Map<number, Walk>, inbound?: Vec): V
     return true;
   };
   if (free(to)) return to;
-  if (w.kind === 'on' || approaching(w)) {
+  if (w.kind === 'on' || approaching(w) || seat) {
     const dx = to.x - w.at.x;
     const dy = to.y - w.at.y;
     // Someone already on the sideline can step inward a little at a
@@ -152,15 +179,20 @@ function clearStep(w: Walk, to: Vec, walks: Map<number, Walk>, inbound?: Vec): V
     for (const angle of [0.65, -0.65, 1.25, -1.25, 1.7, -1.7]) {
       const x = w.at.x + dx * Math.cos(angle) - dy * Math.sin(angle);
       const y = w.at.y + dy * Math.cos(angle) + dx * Math.sin(angle);
-      if ((w.kind === 'on' || y <= line) && free({ x, y })) return { x, y };
+      if ((w.kind === 'on' || seat || y <= line) && free({ x, y })) return { x, y };
     }
   }
   return w.at;
 }
 
-function step(w: Walk, walks: Map<number, Walk>, goal: Vec, inbound?: Vec): void {
+function step(w: Walk, walks: Map<number, Walk>, goal: Vec, tick: number, inbound?: Vec): void {
+  const seat = finalSeat(w);
+  if (seat) goal = seatApproach(w.at, seat, walks);
   const far = dist(w.at, goal);
   const to = clearStep(w, far <= w.pace * TICK_S ? goal : lerp(w.at, goal, w.pace * TICK_S / far), walks, inbound);
+  // The lane is single file. When it jams, keep the chair and approach
+  // it through the space in front of the bench, still one stride at a time.
+  if (to === w.at && w.kind === 'back' && w.via.length > 1 && !crossingNow(w, walks, tick)) w.via = w.via.slice(-1);
   w.gone += dist(w.at, to);
   w.heading = { x: to.x - w.at.x, y: to.y - w.at.y };
   w.at = to;
@@ -194,6 +226,7 @@ function advance(last: Frame, s: Snap): Frame {
   }
   if (s.changes.length) call(s, seats, walks);
   const spot = inboundSpot(s);
+  const arrived: number[] = [];
   for (const [id, w] of walks) {
     if (w.since === s.tick) continue;
     const push = w.kind === 'off' && departingCharge(s, id);
@@ -214,13 +247,15 @@ function advance(last: Frame, s: Snap): Frame {
         if (w.at.y > cross) target = { x: w.at.x, y: cross };
         else if (player.at.y > inside) target = { x: player.at.x, y: inside };
       }
-      step(w, walks, target);
-      if (w.at === player.at) walks.delete(id);
+      step(w, walks, target, s.tick);
+      if (w.at === player.at) arrived.push(id);
     } else if (w.via.length) {
-      step(w, walks, w.via[0]!, w.kind === 'back' ? spot : undefined);
+      step(w, walks, w.via[0]!, s.tick, w.kind === 'back' ? spot : undefined);
       if (!w.via.length && w.kind === 'back') walks.delete(id);
     }
   }
+  // Keep the spot occupied for everyone else taking this same step.
+  for (const id of arrived) walks.delete(id);
   return { snap: s, seats, walks };
 }
 
