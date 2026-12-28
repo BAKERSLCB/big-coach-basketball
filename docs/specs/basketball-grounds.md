@@ -34,20 +34,26 @@ grounds, and the club's home matches are played in it.
 
 ### How the coach recognises the hall during play
 
-26 December 2026 · Implemented in the venue art pass for [#228](https://github.com/ch-leon/big-coach-basketball/issues/228).
-The far wall can be outside the camera on a phone. The court edge identifies the level even then.
+28 December 2026 · Implemented for [#228](https://github.com/ch-leon/big-coach-basketball/issues/228),
+building on [the first sideline pass](https://github.com/ch-leon/big-coach-basketball/pull/236).
+The far wall can be outside the camera on a phone. Look at either key and the strip outside the lines.
 
 | Hall | At playing zoom | Further back |
 |---|---|---|
-| Tin Shed | Scuffed keys on bare timber | Old extractor fans behind wire guards |
-| School Gym | Green border and window light on the boards | School pennants and folding supports under the bleachers |
-| Leisure Centre | Teal chevrons and lighter maple | Home and visitor bays. The canteen queue has up to five places and disappears at a closed gate |
-| The Arena | Navy surround with gold inlay and dotted LED edges on the boards | The original timber sign above the back row. Space for future championship banners stays clear |
+| Tin Shed | Heel marks on worn timber, scraps of safety tape on lino | Rusted iron, guarded extractors, a WIPE FEET notice and mismatched folding chairs |
+| School Gym | Window panes reflected in varnish, green and gold stripes | Padded walls, open-book pennants and retractable timber bleachers |
+| Leisure Centre | Pale maple, paired teal chevrons and a tiled edge | A glazed gallery, home and visitor sections and a striped canteen awning |
+| The Arena | Alternating parquet panels, brass inlay and LED sponsor boards | Five tiers, moulded seats and fixed banks of lights above a clear rail for future honours |
 
-The hand-painted HOME OF HARD KNOCKS sign moves with the club through all four halls.
-All these details are painted into the cached arena texture. Queue size is part of the texture key.
-The queue is decoration based on the gate fraction. It adds no paid attendance, seat capacity or home advantage.
-Lighting and reduced motion still use the existing hall lights.
+The committee’s HOME OF HARD KNOCKS sign stays above even a cheering back row. In the Arena
+it moves to the wall behind the far basket, leaving the long wall free for verified titles and retired shirts.
+The school pennants show books. They record no achievements.
+
+The Leisure Centre’s last five back-row tickets place those same supporters at the canteen rail.
+Each appears only when their own ticket is taken. A closed gate leaves the counter and every seat
+empty. Neutral games use mixed sections. The floor, empty furniture, signs and light reflections are
+painted once on entry and reused during play. The [supporters](basketball-art.md#arena-reactions)
+stay separate. All marks are fixed, with no added wear cost, attendance, home advantage or motion.
 
 ## 2. The other eleven
 

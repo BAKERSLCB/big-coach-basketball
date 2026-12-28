@@ -172,8 +172,9 @@ A career from the rugby league game does not open here.
 - **The Cup has some bite.** The club from the lower league hosts, a win over a club from a higher league makes the front
   page and brings 60 more supporters, and the cups you win stand in your home court
   ([#108](https://github.com/ch-leon/big-coach-basketball/issues/108)).
-- **Four courts you can recognise from the sideline.** Look for scuffed timber, gym window light,
-  teal chevrons or the Arena’s gold inlay. The old Shed sign follows the club all the way up
+- **Four courts you can recognise from the sideline.** Look for the Shed’s worn safety tape,
+  the School Gym’s green and gold stripes, the Leisure Centre’s canteen queue and the Arena’s
+  parquet under lights. The old HOME OF HARD KNOCKS sign survives every upgrade
   ([#228](https://github.com/ch-leon/big-coach-basketball/issues/228)).
 - **A home crowd that helps.** Your side shoots a touch better at home, and visitors miss a few more free throws. The bigger and fuller the
   court, the more it helps: a full Arena is worth about 2 more wins in every 100 matches. The same goes for rivals at their place
