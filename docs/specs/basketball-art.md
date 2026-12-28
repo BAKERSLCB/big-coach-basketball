@@ -588,6 +588,36 @@ minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.tes
   the club match record distinguishes a tap before the next tick from an unanswered
   question. It clears as soon as the clock moves. Older records still open.
 
+## The final horn and the team photo (#235)
+
+- After the official end event, read the scoring backwards from the winning margin.
+  Only a go-ahead score that held up in the last 15 seconds of the deciding period
+  brings the bench on. When a confirmed basket or free throw takes its side from level
+  or behind to ahead, remember the tick and seconds left on the game clock. A seek
+  rebuilds this drawing reference from the same makes. Only the final picture exposes
+  it. Match its tick to the winning score, so timeouts, fouls and inbounds use none
+  of those 15 seconds. An equaliser, a lead since lost and a score before overtime
+  cannot trigger it. Use the actual occupants of the winning bench after substitutions,
+  leave injured and fouled-out players in place and omit unregistered stand-ins.
+- The run fits the existing 1.6 seconds before the full-time card. The camera includes
+  the ball, scorer and arriving reserves. Nobody is added to the simulation. An ordinary
+  win keeps its usual finish. Result only can go straight to the card. A save made at
+  the final horn opens there immediately.
+- A played Grand Final, Open Cup final or Champions Series clincher gets one short scene.
+  Use the official winner and the game that completed the competition. A losing finalist
+  sits down, teammates come over and an opponent nods. The winners gather as the captain
+  lifts the earned cup, Big Tin Lid or series banner. The first series lift is on the
+  existing career completion card. Awards night still precedes the season review.
+- Matchday saves an optional `finalPhotos` entry alongside the accepted result, including
+  quick results. The match sheet and box must agree on team, player ID and starter status.
+  Keep the shirt from the box, original appearance and height, and actual match colours.
+  A substituted captain can lift it. With no verified captain, the trophy stands alone
+  among the team. Never fill a gap with today's squad. Old saves keep their recorded honours.
+- The report and season review show the settled pose. Under reduced motion both the bench
+  and the podium use stills. No scene requires an extra tap, changes a receipt or locks the
+  Report button. Season review matches each picture to its final, Cup receipt or series result.
+  A picture can illustrate an earned outcome in #231, but cannot award anything.
+
 ## The full-time card (`summary.ts`, `cardTab.ts`, `boxScore.ts`, `flowChart.ts`, `reasonsTab.ts`)
 
 At the end of a match a card lies over the court window: who won, the player of the match,

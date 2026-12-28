@@ -191,6 +191,11 @@ A career from the rugby league game does not open here.
   beside the cheek and land wide with the ball tucked in. Power rebounders sit deeper
   to protect it ([#220](https://github.com/ch-leon/big-coach-basketball/issues/220),
   [#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
+- **See who earned the finish.** Beat the buzzer for the win and the bench runs on.
+  Lose a final and the tired players gather round a teammate on the bench. Win it
+  and the match captain lifts the trophy in the kit he wore that day. The team stays
+  together in the season review, even after a transfer
+  ([#235](https://github.com/ch-leon/big-coach-basketball/issues/235)).
 - **The Cup has some bite.** The club from the lower league hosts, a win over a club from a higher league makes the front
   page and brings 60 more supporters, and the cups you win stand in your home court
   ([#108](https://github.com/ch-leon/big-coach-basketball/issues/108)).

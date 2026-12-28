@@ -120,7 +120,7 @@ const STAND_NEAR: Foot = [-16, 0, 0];
 const STAND_FAR: Foot = [16, 0, 0];
 
 /** Solve a key pose into joints for this body and this way of turning. */
-function solve(a: ChibiLook, view: View, k: Key): Pose {
+export function solve(a: ChibiLook, view: View, k: Key): Pose {
   const w = girth(a);
   const back = view === 'back';
   const side = view === 'side';

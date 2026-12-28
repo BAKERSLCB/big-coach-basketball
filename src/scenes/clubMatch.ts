@@ -124,6 +124,7 @@ export class ClubMatchScene extends HoopsScene {
     super.init({
       controller: { runner: this.runner },
       venue: matchVenue(getState(), match.fixture),
+      canJoinBench: (man) => !!this.sides.men[man]?.entry?.id,
       // Draw from that day's sheet, even if a junior has grown since.
       lookFor: (man) => sheetFigure(this.sides.men[man.id]?.entry, man.rosterKey),
       onLayout: (l) => this.place(l),
@@ -166,6 +167,7 @@ export class ClubMatchScene extends HoopsScene {
     if (live.resumeAt) {
       this.skipping = true;
       this.runner.seek(live.resumeAt);
+      if (this.runner.finished) this.finishedMs = FULL_TIME_BEAT_MS;
       this.skipping = false;
       const { cur } = this.runner;
       bus.emit('match:resumed', { fixture, events: clubEvents(home, away, this.sides, this.runner.history), t: matchClock(cur), quarter: cur.clock.quarter });

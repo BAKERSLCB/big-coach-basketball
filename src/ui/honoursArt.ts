@@ -5,9 +5,11 @@ import { playerFigure } from '../art/playerFigure';
 import { DEFAULT_PLAYER_COLORS } from '../config';
 import type { GameState, Player } from '../core/state';
 import type { RosterEntry } from '../sim/events';
-import { clubLoopOn } from '../systems/clubLoop';
+import type { FinalPhoto } from '../systems/finalPhoto';
 import { sideRoles } from './screens/player';
 import { el } from './dom';
+
+export { premiershipArtwork } from '../systems/finalPhoto';
 
 export interface HonourCaptain {
   player: Pick<Player, 'position' | 'name'> & Pick<RosterEntry, 'appearanceKey' | 'id' | 'heightCm' | 'shirt'>;
@@ -21,11 +23,6 @@ export function clubHonourCaptain(state: GameState): HonourCaptain | undefined {
   const colors = state.league.clubs.find(club => club.id === state.clubId)?.colors ?? DEFAULT_PLAYER_COLORS;
   const kit = state.kit ? kitFromDesign(colors[0], state.kit) : kitFromColors(colors, state.clubId);
   return { player, kit };
-}
-
-export function premiershipArtwork(state: GameState, leagueId: string | undefined): HonourArt {
-  const rank = state.competitions?.world?.divisions.find(division => division.id === leagueId)?.rank;
-  return rank === 2 && clubLoopOn(state) ? 'lid' : 'cup';
 }
 
 const honourImages = new Map<HonourArt, string>();
@@ -86,6 +83,10 @@ export function honourStage(kind: HonourArt, captain?: HonourCaptain): HTMLEleme
     el('div', { class: 'nrl-honour-objects' },
       ...figures, el('div', { class: 'nrl-honour-display' }, honourIcon(kind)),
       el('div', { class: 'nrl-honour-glint' })));
+  return addConfetti(stage);
+}
+
+function addConfetti(stage: HTMLElement): HTMLElement {
   for (const mirror of [false, true]) {
     for (const [index, { x, y, dx, dy, turn, tone }] of confetti.entries()) {
       stage.append(el('i', { class: 'nrl-honour-confetti', attrs: {
@@ -95,4 +96,66 @@ export function honourStage(kind: HonourArt, captain?: HonourCaptain): HTMLEleme
     }
   }
   return stage;
+}
+
+type FinalRenderer = typeof import('../art/finalPhoto').drawFinalFrame;
+let renderer: { draw: FinalRenderer; last: number } | undefined;
+export function setFinalRenderer(draw: FinalRenderer, last: number): void {
+  renderer = { draw, last };
+}
+
+/** Paint once for History and the report. On a live card, spread the poses
+ * over the reveal. Closing it or going to the report ends the flourish. */
+function paintFinal(canvas: HTMLCanvasElement, photo: FinalPhoto, live: boolean): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !renderer) return;
+  const { draw, last } = renderer;
+  const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moving = live && !reduced() && typeof requestAnimationFrame === 'function';
+  let frame = moving ? 0 : last;
+  const first = draw(photo, frame);
+  canvas.width = first.w;
+  canvas.height = first.h;
+  const image = ctx.createImageData(first.w, first.h);
+  const show = (pixels: typeof first) => {
+    image.data.set(pixels.data);
+    ctx.putImageData(image, 0, 0);
+  };
+  show(first);
+  if (!moving) return;
+  const start = performance.now();
+  const tick = (now: number) => {
+    if (!canvas.isConnected) return;
+    const next = !canvas.closest('.nrl-season-reveal') || reduced() ? last
+      : Math.min(last, Math.max(0, Math.floor((now - start) / 140)));
+    if (next !== frame) show(draw(photo, frame = next));
+    if (frame < last) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+export function finalStage(photo: FinalPhoto, live = false): HTMLElement {
+  if (!renderer && photo.award) return honourStage(photo.award);
+  stageImage ||= encodeCanvas(drawHonoursStage());
+  const canvas = el('canvas', { class: 'nrl-final-team', attrs: {
+    ...(photo.award ? { 'data-honour-art': photo.award } : {}),
+    ...(photo.captainId ? { 'data-honour-captain': photo.captainId, 'data-honour-shirt': String(photo.players[0]!.shirt) } : {}),
+  } });
+  const stage = el('div', { class: 'nrl-honour-stage', attrs: {
+    'data-final-scene': photo.award ? 'lift' : 'regroup', 'data-honour-stage': photo.award ?? 'bench',
+    'data-final-team': JSON.stringify(photo.players.map(p => p.id)), 'aria-hidden': 'true',
+    ...(photo.opponent ? { 'data-final-opponent': photo.opponent.player.id } : {}),
+  } },
+    el('img', { class: 'nrl-honour-backdrop', attrs: { src: stageImage, width: '128', height: '52', alt: '', draggable: 'false' } }),
+    canvas);
+  paintFinal(canvas, photo, live);
+  return photo.award && live ? addConfetti(stage) : stage;
+}
+
+export function finalCaption(photo: FinalPhoto): HTMLElement[] {
+  if (photo.award && !photo.captainId) return [];
+  const player = photo.players[0]!;
+  return [el('p', { class: 'nrl-season-honour-caption' },
+    el('span', {}, photo.captainId ? 'Captain ' : '', '#' + player.shirt + ' ', el('bdi', { text: player.name }),
+      photo.captainId ? '' : ' takes a seat.'))];
 }
