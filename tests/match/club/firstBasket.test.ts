@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame, type Fixture } from '../../../src/core/state';
+import { createNewGame, type Fixture, type RivalClub } from '../../../src/core/state';
 import type { MatchEvent } from '../../../src/sim/events';
 import type { HoopsEvent } from '../../../src/match/hoops/snapshot';
 import { firstBasketCandidates, firstBasketNotes, isFirstBasket } from '../../../src/match/club/firstBasket';
+import { clubFactory, clubResult } from '../../../src/match/club/match';
+import { OFFICE_CALLS, type CallInput } from '../../../src/match/club/plans';
+import { hoopsSides, teamSheetFromRival } from '../../../src/match/club/sheets';
+import { ClubWatch } from '../../../src/match/club/watching';
+import { Runner, TICK_MS, TICK_S } from '../../../src/match/core/engine';
+import { recordMatch } from '../../../src/match/hoops/highlights/record';
+import { Watch } from '../../../src/match/hoops/highlights/watch';
+import { readMoments } from '../../../src/match/hoops/view/anim';
+import { OffBall } from '../../../src/match/hoops/view/offBall';
+import { Stage } from '../../../src/match/hoops/view/stage';
+import { Commentary } from '../../../src/match/hoops/words/commentary';
 import { leagueSlotState } from '../../helpers/leagueSlot';
 import { playerBox } from '../../helpers/result';
 
@@ -100,5 +111,101 @@ describe('a first basket on court and on the back page', () => {
     expect(first(made, 0, vet.id)).toBe(false);
     expect(first({ ...made, tick: 801, player: 4 })).toBe(false);
     expect(isFirstBasket(watch, clubId, kid.id, made, [{ ...made, tick: 750, fouled: true }, made], 0)).toBe(false);
+  });
+});
+
+describe('when Highlights cuts exactly to a first basket', () => {
+  function side(id: string) {
+    const club: RivalClub = { id, name: id + ' Teens', strength: 74, colors: ['#111111', '#ff0000'] };
+    const sheet = teamSheetFromRival(club);
+    const squad = [...sheet.roster!, ...sheet.bench!].map((p, i) => {
+      p.id = id + i;
+      return { ...kid, id: p.id, name: p.name };
+    });
+    return { sheet, club: { ...club, squad } };
+  }
+  const { sheet: home, club } = side('home'), { sheet: away, club: rival } = side('away');
+  home.calls = { ...OFFICE_CALLS[0]! };
+  away.calls = { ...home.calls, auto: true };
+  const sides = hoopsSides(home, away);
+  const cup = { homeId: 'home', awayId: 'away', round: 1, stageId: 'cup' };
+  const eligible = firstBasketCandidates({ ...game, league: { ...game.league, clubs: [club, rival] } }, cup, home, away);
+
+  function play(seed: number, tick: number, mode: 'highlights' | 'full', resumeAt = 0) {
+    const calls: CallInput[] = [];
+    const factory = clubFactory(sides, [], calls);
+    const r = new Runner(factory, seed);
+    const reel = new Watch();
+    const viewing = new ClubWatch(reel, { runner: r, record: () => recordMatch(factory, seed), side: 'home' }, mode, () => {},
+      resumeAt ? { resumeAt, returning: true } : undefined);
+    let seeking = !!resumeAt;
+    const first = (e: HoopsEvent) => !seeking && !reel.skipping && e.man !== undefined &&
+      isFirstBasket(eligible, e.side, sides.men[e.man]?.entry?.id, e, r.history, resumeAt);
+    const words = new Commentary(seed, first);
+    const stage = new Stage(r.cur, undefined, new OffBall(first));
+    const pointing = new Set<number>();
+    const seenAtBasketAndInbound: boolean[] = [];
+    r.onStep = () => {
+      const seen = !seeking && !reel.skipping;
+      if (r.tick === tick || r.tick === tick + 1) seenAtBasketAndInbound.push(seen);
+      stage.offBall.read(r.prev, r.cur, seen);
+      words.hear(r.cur, seen);
+      if (seen) reel.stepped(r);
+    };
+    if (seeking) {
+      r.seek(resumeAt);
+      seeking = false;
+      viewing.resume();
+    } else viewing.start();
+    while (!r.finished && r.tick < tick + 30) {
+      // Answer the run stop with Push the pace. Give Full the same input.
+      if (seed === 38 && r.tick === tick && !calls.length) {
+        if (mode === 'highlights') expect(viewing.waiting).toBe('run');
+        calls.push({ tick, side: 'home', call: 'pace' });
+        reel.called();
+        viewing.playOn();
+      } else if (!r.playing) viewing.toggle();
+      r.update(TICK_MS / 3);
+      if (r.tick >= tick) {
+        readMoments(r.history, r.tick, stage.moments, r.cur.men, stage.dunks);
+        stage.update(r.prev, r.cur, r.alpha, TICK_S / 3, r.tick === tick, r.history);
+        stage.bodies.forEach((b, i) => {
+          if (b.picture.signal?.kind === 'debut') pointing.add(r.cur.players[i]!.man);
+        });
+      }
+      reel.frame();
+    }
+    const said = words.calls.filter(c => c.of === tick).map(c => c.key);
+    const event = r.history.find(e => e.tick === tick && e.kind === 'make')!;
+    viewing.choose('result');
+    const result = clubResult(home, away, sides, { seed }, r.history, r.cur);
+    return { seenAtBasketAndInbound, event, said, pointing: [...pointing], notes: firstBasketNotes(eligible, result), result };
+  }
+
+  it.each([[290, 5817, 9, 7], [38, 3786, 12, 11]])('keeps the note but drops the point at seed %i', (seed, tick, scorer, teammate) => {
+    const skipped = play(seed, tick, 'highlights');
+    expect(skipped.seenAtBasketAndInbound).toEqual([false, true]);
+    expect(skipped.event.man).toBe(scorer);
+    expect(skipped.notes.filter(n => n.startsWith(sides.men[scorer]!.entry!.name))).toHaveLength(1);
+    expect(skipped.said).toEqual([]);
+    const watched = play(seed, tick, 'full');
+    expect(watched.seenAtBasketAndInbound).toEqual([true, true]);
+    expect(skipped.result).toEqual(watched.result);
+    expect(watched.pointing).toEqual([teammate]);
+    expect(watched.said).toEqual([expect.stringMatching(/^make:first/)]);
+    expect(skipped.pointing).toEqual([]);
+  });
+
+  it('allows a basket seen after a reload, without repeating it from the make or the inbound', () => {
+    const before = play(290, 5817, 'full', 5816);
+    expect(before.pointing).toEqual([7]);
+    expect(before.said).toEqual([expect.stringMatching(/^make:first/)]);
+    for (const at of [5817, 5818]) {
+      const after = play(290, 5817, 'full', at);
+      expect(after.pointing).toEqual([]);
+      expect(after.said).toEqual([]);
+      expect(after.notes).toEqual(before.notes);
+      expect(after.result).toEqual(before.result);
+    }
   });
 });

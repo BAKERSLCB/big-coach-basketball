@@ -257,12 +257,16 @@ function select(prev: Snap, s: Snap, last?: Read, first?: FirstBasket): Read {
 export class OffBall {
   private prev: Read | undefined;
   private cur?: Read;
+  private lastSeen: Snap | undefined;
   constructor(private readonly first?: FirstBasket) {}
 
-  read(prev: Snap, cur: Snap): void {
+  read(prev: Snap, cur: Snap, seen = true): void {
     if (this.cur?.snap === cur) return;
     this.prev = this.cur?.snap === prev ? this.cur : undefined;
-    this.cur = select(prev, cur, this.prev, this.first);
+    // The inbound reads the previous tick's make. A cut can land on
+    // that very tick, leaving only the inbound in view.
+    this.cur = select(prev, cur, this.prev, seen && this.lastSeen === prev ? this.first : undefined);
+    this.lastSeen = seen ? cur : undefined;
   }
 
   show(s: Snap, time: number, bodies: readonly StageBody[], ball: StageBall, calm: boolean): void {
