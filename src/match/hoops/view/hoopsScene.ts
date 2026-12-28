@@ -203,7 +203,6 @@ export class HoopsScene extends Phaser.Scene {
   private crowdShown = '';
   /** The device asks for less motion: the stands stand and sit without jumping, and pop-ups stay where they come up. */
   private calm = false;
-  private spin = 0;
   private playMarks!: PlayMarks;
   private fx!: ShowFx;
   private readonly sight: ShowSight = { show: null, focus: 0, ball: { x: 0, y: 0 }, man: { x: 0, ground: 0, up: 0 }, rim: { x: 0, y: 0 }, window: this.window, captions: this.captionWindow, sprite: null, colour: 0xffffff };
@@ -455,7 +454,7 @@ export class HoopsScene extends Phaser.Scene {
     this.drawBench();
     this.drawRings();
     this.playMarks.draw(cur, this.stage.bodies);
-    this.drawBall(dt);
+    this.drawBall();
     this.revealBall();
     this.drawShow(cur, direct, r.playing || cur.finished ? Math.min(delta, 50) / 1000 : 0);
     this.drawPopups(delta, prev, cur, alpha);
@@ -560,13 +559,13 @@ export class HoopsScene extends Phaser.Scene {
 
   private drawHoops(cur: HoopsSnapshot, time: number): void {
     for (const h of this.hoops) {
-      const shake = rimShake(this.stage.moments, time, h.dir);
-      const bend = snapPx(this.layout, rimBend(cur, this.stage.moments, time, h.dir) * LIFT_PX);
+      const shake = rimShake(this.stage.moments, time, h.dir, this.calm);
+      const bend = snapPx(this.layout, rimBend(cur, this.stage.moments, time, h.dir, this.calm) * LIFT_PX);
       for (const { part, image } of h.parts) {
         if (part.name === 'rimFront' || part.name === 'rimBack') image.setPosition(h.x - part.ax + shake, h.y - part.ay + bend);
         else if (part.name === 'board') image.setY(h.y - part.ay + snapPx(this.layout, bend * 0.35));
       }
-      const f = netFrame(this.stage.moments, time, h.dir);
+      const f = netFrame(this.stage.moments, time, h.dir, this.calm);
       if (f !== h.net) {
         h.net = f;
         h.front.setFrame(f);
@@ -692,15 +691,13 @@ export class HoopsScene extends Phaser.Scene {
   }
 
   /** The ball in the air, and its shadow. In someone's hands it is painted into his picture. */
-  private drawBall(dt: number): void {
+  private drawBall(): void {
     const l = this.layout;
     const b = this.stage.ball;
     this.ball.setVisible(b.loose);
     const height = this.stage.ballHeight(b.ground - this.window.y - (BALL_CELL * HOOPER_SCALE) / 2);
     if (b.loose) {
-      const k = this.stage.ctx.snap.ball.kind;
-      this.spin += dt * (k === 'shot' ? 9 : k === 'loose' ? 14 : k === 'pass' ? 11 : 4) * BALL_TURNS * 0.25;
-      this.ball.setPosition(snapPx(l, b.x), snapPx(l, b.ground - height)).setDepth(b.depth).setFrame(Math.floor(this.spin) % BALL_TURNS);
+      this.ball.setPosition(snapPx(l, b.x), snapPx(l, b.ground - height)).setDepth(b.depth).setFrame(this.stage.ballFrame());
     }
     const shrink = 1 / (1 + (height / LIFT_PX) * 0.55);
     this.ballShadow.setPosition(snapPx(l, b.x), snapPx(l, b.ground)).setScale(0.6 * shrink).setAlpha(Math.max(0.25, shrink));

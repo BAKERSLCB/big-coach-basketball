@@ -112,6 +112,12 @@ export function contactWeight(i: number, ctx: AnimContext, pick: AnimPick): Weig
     const reach = pickup(i, s, time);
     if (reach) return reach;
   }
+  if (pick.anim === 'rebound' && ctx.lateRebound === 'floor') {
+    if (s.ball.kind === 'loose') return { move: 'collect', beat: 0 };
+    if (s.ball.kind === 'held') {
+      return { move: 'collect', beat: Math.min(4, Math.round(time - ctx.moments.reboundTick)) };
+    }
+  }
   const mark = s.pressureMark;
   if (mark === undefined) return;
   const b = s.ball;

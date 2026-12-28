@@ -92,6 +92,13 @@ A career from the rugby league game does not open here.
   can make the reel even if the next shot misses
   ([#259](https://github.com/ch-leon/big-coach-basketball/issues/259)).
 
+- **Watch the net.** A jumper spins back and pulls the net down. A dunk bends
+  the ring and snaps the cords back faster. Even on an and-one the ball drops
+  through before it comes back to the line. Follow a miss off the iron to the
+  player who gets two hands on it
+  ([#213](https://github.com/ch-leon/big-coach-basketball/issues/213),
+  [#220](https://github.com/ch-leon/big-coach-basketball/issues/220)).
+
 - **Follow the ball in a crowd.** A small patch of the backboard, support or player in
   front softens around the ball. You can see the reaching fingers, and the front of the
   rim still crosses a shot on its way through

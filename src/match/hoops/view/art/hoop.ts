@@ -7,7 +7,7 @@
 // Each piece is its own image so the scene can sort it among the bodies by where it
 // stands on the floor: the stanchion, the board, the back of the rim (behind the ball)
 // and the front of the rim with the net (in front of it). The net has frames: at rest,
-// the swish as a make goes through, the whip, and a sway either way for a rattle.
+// the swish and stretch as a make goes through, the whip, and a sway either way for a rattle.
 //
 // Like the bodies, the ring and the board are drawn bigger than scale (the ball has to be
 // seen going through), about the true centre of the rim: where a shot's flight ends.
@@ -19,9 +19,9 @@ import { outlineFast } from './outline';
 import { CHALK, INK, ramp } from './look';
 
 export type HoopPartName = 'stanchion' | 'board' | 'rimBack' | 'rimFront';
-export const NET_FRAMES = 5;
-export type NetFrame = 0 | 1 | 2 | 3 | 4;
-export const NET = { rest: 0, swish: 1, whip: 2, swayA: 3, swayB: 4 } as const;
+export const NET_FRAMES = 6;
+export type NetFrame = typeof NET[keyof typeof NET];
+export const NET = { rest: 0, swish: 1, whip: 2, swayA: 3, swayB: 4, stretch: 5 } as const;
 
 export interface HoopPart {
   name: HoopPartName;
@@ -56,7 +56,7 @@ const STEEL = ramp(0x8a93a8);
 const RIM = ramp(0xff5a1f);
 const GLASS = 0xcfe8f5;
 const NET_WHITE = 0xf4f4f8;
-const NET_SHADE = 0xbfc3d4;
+const NET_SHADE = 0xb5c1db;
 
 type XY = [number, number];
 type P3 = { depth: number; across: number; h: number };
@@ -195,28 +195,38 @@ function netWidth(frame: NetFrame, k: number, len: number, rx: number): number {
   const taper = frame === NET.whip ? 0.9 : 0.55;
   let w = rx * (0.95 + (taper - 0.95) * t);
   if (frame === NET.swish) w += Math.sin(Math.PI * t) * 1.3;
+  // Pinch just below the ring, flare round the ball at the bottom.
+  if (frame === NET.stretch) w -= 1.3 * Math.sin(2 * Math.PI * t);
   return w;
 }
 
 function rimFront(): HoopPart {
   const y = rimOffset();
-  const f = fit([[-RIM_RX - 2, y - RIM_RY], [RIM_RX + 2, y + RIM_RY + NET_LEN + 2]], 3, NET_FRAMES);
+  const f = fit([[-RIM_RX - 2, y - RIM_RY], [RIM_RX + 2, y + RIM_RY + NET_LEN + 4]], 3, NET_FRAMES);
   const b = f.buf;
   for (let frame = 0 as NetFrame; frame < NET_FRAMES; frame = (frame + 1) as NetFrame) {
     const cx = f.ax + frame * f.cellW;
     const cy = y + f.ay;
-    const rows = frame === NET.swish ? NET_LEN + 2 : frame === NET.whip ? NET_LEN - 3 : NET_LEN;
+    const rows = frame === NET.stretch ? NET_LEN + 4 : frame === NET.swish ? NET_LEN + 2 : frame === NET.whip ? NET_LEN - 3 : NET_LEN;
     for (let k = 0; k < rows; k++) {
       const hw = netWidth(frame, k, rows, RIM_RX);
       const sway = frame === NET.swayA ? Math.round((k / rows) * 2) : frame === NET.swayB ? -Math.round((k / rows) * 2) : 0;
       const row = Math.round(cy + RIM_RY * 0.4 + k);
       const x0 = Math.round(cx - hw);
       const x1 = Math.round(cx + hw) - 1;
+      // Shade the side cords so the silhouette survives a white shirt.
+      // Keep the centre of the mesh fine enough to see the orange inside.
+      b.set(x0 + sway - 1, row, INK, 0.5);
+      b.set(x1 + sway + 1, row, INK, 0.5);
+      const cord = frame === NET.stretch ? Math.round(k * NET_LEN / rows) : k;
       for (let x = x0; x <= x1; x++) {
         const u = x - Math.round(cx);
         const edge = x === x0 || x === x1;
-        const mesh = (((u + k) % 4) + 4) % 4 === 0 || (((u - k) % 4) + 4) % 4 === 0;
-        if (edge || mesh || k === rows - 1) b.set(x + sway, row, edge || (u + k) % 2 === 0 ? NET_WHITE : NET_SHADE);
+        const mesh = (u + cord) % 4 === 0 || (u - cord) % 4 === 0;
+        if (edge || mesh || k === rows - 1) {
+          const colour = edge || (u + cord) % 4 === 0 ? NET_WHITE : NET_SHADE;
+          b.set(x + sway, row, colour, edge || k === rows - 1 ? 1 : 0.6);
+        }
       }
     }
     rimHalf(b, cx, cy, RIM_RX, RIM_RY, true);

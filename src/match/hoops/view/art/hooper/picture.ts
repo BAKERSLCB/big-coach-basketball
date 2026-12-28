@@ -48,7 +48,7 @@ export type Flair = 'breaker' | 'bite' | 'spinMove' | 'stepBack' | 'floater' | '
 export const PICKUP = { grip: 5, up: 10, last: 12 } as const;
 
 export interface Weight {
-  move: 'post' | 'shoulder' | 'resist' | 'charge' | 'finish' | 'brace' | 'board' | 'give' | 'dive' | 'scoop';
+  move: 'post' | 'shoulder' | 'resist' | 'charge' | 'finish' | 'brace' | 'board' | 'collect' | 'give' | 'dive' | 'scoop';
   beat: number;
   /** Approach lane and current ball centre, in unmirrored drawing texels. */
   approach?: readonly [number, number, number, number];

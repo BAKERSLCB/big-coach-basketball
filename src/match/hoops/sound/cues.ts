@@ -8,11 +8,14 @@
 // It only reads the match. An event kind it doesn't know makes no sound.
 import { TICK_S } from '../../core/engine';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, blockContact, type Moments } from '../view/anim';
+import { HOOPS } from '../knobs';
+import { LIFT_PX } from '../view/layout';
+import { isDunkMake } from '../view/show/styles';
+import { ANIM, blockContact, hardMiss, type Moments } from '../view/anim';
 import { dunking, type HoopsAnim } from '../view/art/hooper/picture';
 import type { Stage } from '../view/stage';
 
-export type SoundName = 'bounce' | 'land' | 'pass' | 'catch' | 'slap' | 'net' | 'rim' | 'board' | 'dunk' | 'squeak' | 'whistle' | 'shotBuzzer' | 'buzzer';
+export type SoundName = 'bounce' | 'land' | 'pass' | 'catch' | 'slap' | 'net' | 'rim' | 'dunk' | 'squeak' | 'whistle' | 'shotBuzzer' | 'buzzer';
 
 /** One sound due now. */
 export interface Cue {
@@ -90,6 +93,7 @@ export interface Heard {
   snap: HoopsSnapshot;
   /** Who has the ball in the picture, or -1. */
   by: number;
+  grounded: boolean;
   feet: Feet[];
 }
 
@@ -126,7 +130,8 @@ export function hear(p: Picture, was: Heard | null): Heard {
     man.ly = vy + (f.ly - vy) * keep;
     return man;
   });
-  return { time, snap: cur.finished ? cur : stage.ctx.snap, by: stage.ball.by, feet };
+  const grounded = stage.ball.height <= HOOPS.ball.floor * LIFT_PX + 1;
+  return { time, snap: cur.finished ? cur : stage.ctx.snap, by: stage.ball.by, grounded, feet };
 }
 
 /**
@@ -187,16 +192,18 @@ function eventCues(e: HoopsEvent, was: Heard, now: Heard, history: readonly Hoop
   if (WHISTLED.has(e.kind)) return add('whistle');
   switch (e.kind) {
     case 'make':
-      // Slammed, or off the glass from close in, or nothing but net.
-      // (Full time puts everyone in his last pose at once, so a dunk at the horn is seen on the frame before.)
+      // A slam includes the swish. Use the recorded scorer even when
+      // the horn or a substitution has already retired the shooting pose.
       if (e.zone === 'rim') {
         const i = e.player ?? -1;
-        add(dunking(now.feet[i]?.anim ?? 'idle') || dunking(was.feet[i]?.anim ?? 'idle') ? 'dunk' : 'board', e.fast ? 1 : 0.7);
+        const slam = e.man !== undefined || e.dunk !== undefined
+          ? isDunkMake(e, now.snap)
+          : dunking(now.feet[i]?.anim ?? 'idle') || dunking(was.feet[i]?.anim ?? 'idle');
+        if (slam) return add('dunk', e.fast ? 1 : 0.85);
       }
       return add('net', e.points === 3 ? 1 : 0.85);
     case 'miss':
-      if (e.zone === 'rim' || e.zone === 'heave') add('board');
-      return add('rim');
+      return add('rim', hardMiss(e, now.snap.men) ? 1 : 0.6);
     case 'turnover':
       // Picked off or stripped, and they play on; anything else is a dead ball.
       if (history.some((o) => o.kind === 'steal' && o.tick === e.tick)) return;
@@ -217,7 +224,7 @@ function hands(was: Heard, now: Heard, stolen: boolean, add: Add): void {
   if (was.by >= 0 && now.by < 0 && b.kind === 'pass') add('pass');
   if (b.kind === 'loose' && now.by < 0) {
     const down = b.t0 + b.ticks;
-    if (was.time < down && now.time >= down) add('land');
+    if (was.time < down && now.time >= down && now.grounded) add('land');
   }
 }
 

@@ -13,6 +13,8 @@ const MOST_TICKS = 12;
 
 export class SoundBooth {
   private was: Heard | null = null;
+  // A seek rebuilds the sim, even when it skips just one frame.
+  private source?: Runner<HoopsSnapshot>['current'];
   /** The match was being played, and heard, last frame. */
   private live = false;
   /** Real seconds since full time was heard, or -1. */
@@ -34,9 +36,10 @@ export class SoundBooth {
     // Not drawn yet, or still the picture of the match before.
     if (!stage?.ctx.snap || (stage.ctx.snap !== prev && stage.ctx.snap !== cur)) return this.reset();
     const was = this.was;
-    const jumped = !was || cur.tick < Math.floor(was.time) || cur.tick - was.time > MOST_TICKS;
+    const jumped = !was || this.source !== runner.current || cur.tick < Math.floor(was.time) || cur.tick - was.time > MOST_TICKS;
     const now = hear({ prev, cur, stage }, jumped ? null : was);
     this.was = now;
+    this.source = runner.current;
     if (jumped) return this.quiet();
     if (cur.finished) {
       if (this.live) this.ended = 0;

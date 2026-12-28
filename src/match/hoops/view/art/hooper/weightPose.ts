@@ -219,6 +219,20 @@ export function weightPose(a: ChibiLook, p: HooperPicture, base: Pose, solve: So
       arm.aim = sign < 0 ? -21 : -148;
       return q;
     }
+    case 'collect': {
+      // Keep the planted shoes of the tuck. Sink the hips and spread
+      // the hands round the low ball before closing and standing up.
+      const grip = p.ball ? 17 : 24;
+      const hand = p.ball ? 'palm' : 'open';
+      const low = solve({
+        sat: 25, lean: 14, stretch: -6, tilt: 5, head: 14,
+        near: [-26, 0, 0], far: [27, 0, 0],
+        ball: [p.view === 'side' ? -10 : -14, 39],
+        nearArm: { to: 'ball', grip: [-grip, 1], hand, aim: -12, layer: 'top', bend: [-1, 0] },
+        farArm: { to: 'ball', grip: [grip, 1], hand, aim: -168, layer: 'top', bend: [1, 0] },
+      });
+      return beat ? blend(low, base, beat / 4) : low;
+    }
     case 'board': return brace(base, -4, beat === 1 ? 10 : 5, 7);
     case 'brace': return brace(base, -5, beat === 2 ? 11 : 5, beat === 0 ? 5 : -9);
     case 'finish': {

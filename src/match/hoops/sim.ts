@@ -37,6 +37,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
   private tipper: number | undefined;
   // Keep the line of the incoming miss for the brace after possession changes.
   private reboundLine: Vec | undefined;
+  private delayedRebound: HoopsSnapshot['delayedRebound'];
   // Presentation history only. A seek can skip building all the early snapshots
   // of a miss. Keep the chaser's steps, including the direction he took off in.
   private readonly reboundApproach: Vec[] = [];
@@ -130,9 +131,17 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
     if (this.looseReach || st.phase.kind === 'loose') this.trackPickup(st);
     if (st.phase.kind !== 'loose') this.tipper = undefined;
     else if (before.kind === 'pass' && before.fate === 'deflected') this.tipper = before.by ?? undefined;
-    if (b.kind !== 'held') this.reboundLine = undefined;
-    else if (before.kind === 'loose' && st.events.some(e => e.kind === 'rebound' && e.player === b.by)) {
+    if (b.kind !== 'held') {
+      this.reboundLine = undefined;
+      this.delayedRebound = undefined;
+    } else if (before.kind === 'loose' && st.events.some(e => e.kind === 'rebound' && e.player === b.by)) {
       this.reboundLine = { x: before.from.x - before.to.x, y: before.from.y - before.to.y };
+      const delay = st.tick - before.t0 - before.ticks;
+      if (delay > 0) {
+        // Snapshot evidence only. Even a seek past the award needs to
+        // know who chased the ball and how much time was left at landing.
+        this.delayedRebound = { t0: before.t0, chaser: before.chaser, to: before.to, ticks: before.ticks, spare: st.clock.game + delay };
+      }
     }
     if (st.phase.kind === 'rebound' && b.kind === 'loose') {
       if (b.t0 === st.tick) this.reboundApproach.length = 0;
@@ -140,7 +149,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
         const at = st.players[b.chaser]!.body.pos;
         this.reboundApproach.push({ ...at });
       }
-    } else this.reboundApproach.length = 0;
+    } else if (!this.delayedRebound) this.reboundApproach.length = 0;
     this.challenges.track(st);
     // The drawing needs the initial space even when a seek skips the first step.
     // Record it only after the drive has been revealed. Never read it back into play.
@@ -300,6 +309,7 @@ export class HoopsSim implements MatchSim<HoopsSnapshot> {
       ...(this.tipper !== undefined && { tipper: this.tipper }),
       ...(takeoff && { takeoff }),
       ...(this.reboundLine && { reboundLine: { ...this.reboundLine } }),
+      ...(this.delayedRebound && { delayedRebound: { ...this.delayedRebound, to: { ...this.delayedRebound.to } } }),
       ...(this.reboundApproach.length && { reboundApproach: this.reboundApproach.map(at => ({ ...at })) }),
       ...(beaten && drive && { recovery: {
         defender: beaten.id, start: drive.revealAt, speed: len(beaten.body.vel),

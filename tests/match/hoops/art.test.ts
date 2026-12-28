@@ -140,6 +140,30 @@ describe('hoops', () => {
       expect(cell(NET.swayA)).not.toBe(cell(NET.swayB));
     });
 
+    it('pulls the mesh down around the ball, then throws the hem back up', () => {
+      const hem = (frame: number): number => {
+        for (let y = front.buf.h - 1; y >= 0; y--) if (opaqueIn(front.buf, frame * front.cellW, y, front.cellW, 1)) return y;
+        return -1;
+      };
+      expect(hem(NET.stretch)).toBeGreaterThan(hem(NET.swish));
+      expect(hem(NET.swish)).toBeGreaterThan(hem(NET.rest));
+      expect(hem(NET.whip)).toBeLessThan(hem(NET.rest));
+      expect(hem(NET.stretch)).toBeLessThan(front.buf.h - 1);
+      // A solid white centre loses the leather against a white singlet.
+      for (const frame of [NET.swish, NET.stretch]) {
+        let clear = 0, cords = 0;
+        const x = front.ax + frame * front.cellW;
+        const top = Math.round(front.ay + rimOffset()) + 5;
+        for (let dy = 0; dy < 5; dy++) for (let dx = -3; dx < 3; dx++) {
+          const a = alphaAt(front.buf, x + dx, top + dy);
+          if (a === 0) clear++;
+          if (a > 0 && a < 220) cords++;
+        }
+        expect(clear).toBeGreaterThan(8);
+        expect(cords).toBeGreaterThan(5);
+      }
+    });
+
     it(`the ${dir > 0 ? 'near' : 'far'} ring is at the rim's height, where a shot's flight ends, with the net below it`, () => {
       expect(rimOffset()).toBeCloseTo(-HOOPS.court.rimHeight * LIFT_PX, 9);
       for (const half of [rimBack, front]) {

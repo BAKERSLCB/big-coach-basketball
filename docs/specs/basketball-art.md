@@ -95,8 +95,10 @@ gives a middle figure.
   mirror of the right-facing one with the number lettered backwards first.
 - **The ball is in the frame** whenever he has it, between the body and the fingers, the
   dribble's bounce included: one bounce to a stride, so hand, ball and feet keep time.
-  In the air it is the same drawing on its own (`paintBasketball`), turning faster loose
-  than on a pass.
+  In the air it is the same drawing on its own (`paintBasketball`). The seams turn
+  under a steady light. A jumper has backspin and the turn follows match time, so
+  a pause, speed change or seek keeps the same angle. It stops on the floor.
+  Reduced motion holds the loose ball's seams still.
 - **Changing hands** ([#217](https://github.com/ch-leon/big-coach-basketball/issues/217), 26 December 2026).
   The ball keeps its side as the picture turns. A moving carrier who turns 40° or more within a
   six-tick sample can plant and cross over once per 16 ticks. After beat three, wait for the next
@@ -203,10 +205,13 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
 - **Gathering.** Layup or jump shot is settled as he gathers, from where his run will have
   taken him by the release (`gathersAtRim`), so he rarely changes his mind on the way up.
 - **Rebound.** A man under the miss goes up, takes it out of the air and brings it down while
-  the sim's ball is still falling to him, and keeps it. One further off, or late, runs to it
-  and picks it up.
-- **At a rim** the ball is drawn between the back of the ring and the front, so a make goes
-  through the net.
+  the sim's ball is still falling to him, and keeps it. A late chaser plants wide,
+  sinks at the hips and reaches down with both hands open. The ball stays separate
+  until the award, including when a teammate gets there first or the horn cuts in.
+- **At a rim** draw the ball between the back of the ring and the front at the
+  same rounded depth. A make clears the mesh before the return to the line or
+  the next inbound. A miss comes up and round the lip, then follows the rebound
+  or the trip to the line. Keep the original destination and arrival tick.
 - **The knobs of the picture** are `ANIM` in `anim.ts`. None of them is a match knob: nothing
   here reaches the sim.
 
@@ -300,7 +305,9 @@ clock. The game still chooses every basket, miss, foul, steal and rebound.
   On a routine finish the ring snaps back after 0.24 seconds, feet land by 0.42
   and he rises by 0.56. Give a nod to the actual passer still on the floor until 0.80. Start
   back straight away without a passer. The movement ends by 1.18 seconds or when the next
-  play needs him. A whistle keeps the landing. The scripted tumble belongs to the reel.
+  play needs him. On an and-one, keep the same wrist on the moving ring through
+  the longer hang. Follow the ball through the mesh on Red v Blue seed 1,
+  ticks 1705–1710 (lob) and 2864–2869 (reverse). The scripted tumble belongs to the reel.
   A player recovering a loose ball at full time keeps his grip while teammates can celebrate.
 - **One subject.** The [camera](#big-shots-momentts) can follow a lob or rare trick in flight.
   Only a confirmed special finish earns the call and sparks. Keep an injury or foul-out
@@ -330,8 +337,12 @@ down. Only the block is called, not the shot.
 - **Hoops.** A padded stanchion behind each baseline with its pole and boom, a glass
   board with its frame, an orange rim and a net. The far hoop is seen from the front, with
   its shooter's square; the near one from behind, so its glass is clearer and the ring,
-  the net and a shot going in are drawn over it. The net swishes, whips and settles after
-  a make at that end (`netFrame`); a miss rattles the rim (`rimShake`).
+  the net and a shot going in are drawn over it. At that end the net opens around
+  the ball and stretches down, with shadows along the edges against white shirts.
+  The hem snaps back after 0.20 seconds on a dunk or 0.25 on a softer make,
+  then settles (`netFrame`). On a miss the ring and cords move briefly together
+  (`rimShake`). Reduced motion keeps a brief swish and the weight on the ring,
+  without the rattle or spring. A block leaves both rings alone.
 - **Stands.** From the folding chairs in the Tin Shed to the Arena’s five far rows
   and two low terraces, fill only the seats the gate allows. The same spectator
   keeps the same shirt and face at a fuller house. The home end wears the home kit.
@@ -633,18 +644,20 @@ Tests: `tests/match/hoops/sound.test.ts`.
 
 | Sound | When |
 | --- | --- |
-| Bounce | The dribble's picture reaches the floor; softer standing still. A ball left to drop sounds its own, longer bounce |
+| Bounce | The dribble reaches the floor, softer standing still. A loose ball that reaches the floor sounds once |
 | Pass, catch, slap | The ball leaves a hand, reaches one, or is knocked away or stolen, as drawn |
-| Net | A make, on the frame the net swishes |
-| Rim | A miss, on the frame the rim rattles |
-| Backboard | A layup going in, and a miss from close in or a heave |
-| Dunk | A make by a man drawn dunking |
+| Net | A clean make, on the first swish frame |
+| Rim | One hit on a miss. A missed dunk or shot from midrange or beyond sounds harder than a short shot or free throw |
+| Dunk | One combined slam and brief swish on the frame the ring bends |
 | Squeak | A man at a run brakes or turns hard, about once every two and a half seconds of a match |
 | Whistle | A foul, a dead-ball turnover and the start of a quarter. A steal is played on |
 | Shot-clock buzzer | A shot-clock turnover, then the whistle |
 | Horn | The game clock reaches nothing, even with a shot still in the air |
 | Crowd | A murmur; up for a basket (more for the home side, a three or a fast break; less for a free throw) and a steal; a little for a shot in the air; rising through the last 45 seconds of a match within five points; the winner's roar at full time |
 
+- **One contact, one cue** (#213, 28 December 2026). The whistle can accompany a
+  basket. A block gets the slap at the hand. A separate bank or second bounce
+  would need a recorded path to that contact before it could be heard.
 - **Heard with the picture.** The dribble, the hands and the shoes are read from the
   scene's own `Stage`, and an event sounds when the time on screen reaches its tick, not
   when the sim steps to it.
