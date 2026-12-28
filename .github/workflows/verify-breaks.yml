@@ -1,4 +1,4 @@
-name: Basketball pictures for 280-table
+name: Basketball pictures for 279-first
 on:
   push:
     branches: [codex/hoops-matchday-proof]
@@ -7,20 +7,25 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 8391543152cd28e7c76290aae65f760d355465b2
+          ref: be99d3b5b930ad3a1eea70ebff55e68ac53c39f9
           path: before
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 00a6ef3e803f32df6bbb5d20137b7625f74bcded
+          ref: 64534f63de627ec94f163442e7c8c5293e1b2501
           path: after
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 07f6708f58772c42a663db27edcf8cab7cda73b4
+          path: held
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -28,43 +33,30 @@ jobs:
           cache: npm
       - name: Check both commits and install the same browsers
         run: |
-          (cd before && test "$(git rev-parse HEAD)" = "8391543152cd28e7c76290aae65f760d355465b2" && npm ci --no-audit --no-fund)
-          (cd after && test "$(git rev-parse HEAD)" = "00a6ef3e803f32df6bbb5d20137b7625f74bcded" && npm ci --no-audit --no-fund)
+          (cd before && test "$(git rev-parse HEAD)" = "be99d3b5b930ad3a1eea70ebff55e68ac53c39f9" && npm ci --no-audit --no-fund)
+          (cd after && test "$(git rev-parse HEAD)" = "64534f63de627ec94f163442e7c8c5293e1b2501" && npm ci --no-audit --no-fund)
           (cd after && npx playwright-core install --with-deps chromium webkit)
       - name: Compare the same inputs
         run: |
           mkdir -p results
           (cd before && git rev-parse HEAD) > results/before.txt
           (cd after && git rev-parse HEAD) > results/after.txt
-          (cd before && node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 52740) > before-vite.log 2>&1 &
-          curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:52740/ >/dev/null
-          (cd after && node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort --port 52741) > after-vite.log 2>&1 &
-          curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:52741/ >/dev/null
-          export PROOF_OUT=results FEW=1
-          for engine in chromium webkit; do
-            if [ "$engine" = webkit ]; then export WK=1; else unset WK; fi
-            for label in before after; do
-              if [ "$label" = before ]; then port=52740; else port=52741; fi
-              node scripts/matchday/table-capture.mjs "$label" "$port"
-              node scripts/matchday/table-highlights.mjs "$label" "$port"
-              node scripts/matchday/table-restarts.mjs "$label" "$port"
-              node scripts/matchday/table-rapid.mjs "$label" "$port"
-            done
-            node scripts/matchday/table-label.mjs "results/labels-$engine" 52741
-          done
-          unset WK
-          node scripts/matchday/table-report.mjs
-          for width in 667 844; do
-            PROOF_OUT="results/timing-$width" WITH_FOUL=1 WIDTH="$width" node scripts/matchday/table-alternating.mjs
-          done
-          if command -v ffmpeg >/dev/null; then
-            node scripts/matchday/table-clips.mjs before 52740
-            node scripts/matchday/table-clips.mjs after 52741
-          fi
+          (cd before && BASELINE=1 PROOF_OUT="$GITHUB_WORKSPACE/results/before" node ../scripts/matchday/first.mjs)
+          (cd after && BASELINE= PROOF_OUT="$GITHUB_WORKSPACE/results/after" node ../scripts/matchday/first.mjs)
+          (cd before && BASELINE=1 PROOF_OUT="$GITHUB_WORKSPACE/results/complete-before" node ../scripts/matchday/allwatch.mjs)
+          (cd after && BASELINE= PROOF_OUT="$GITHUB_WORKSPACE/results/complete-after" node ../scripts/matchday/allwatch.mjs)
+          node -e 'let fs=require("fs"),a=process.argv.slice(1).map(p=>require("./"+p).digest); if(a.length!==32||new Set(a).size!==1)throw Error(JSON.stringify(a));console.log("32 reports, one career",a[0])' results/*/*/*/receipts.json
+          test "$(git -C held rev-parse HEAD)" = "07f6708f58772c42a663db27edcf8cab7cda73b4"
+          git -C held rev-parse HEAD > results/held.txt
+          cmp after/package-lock.json held/package-lock.json
+          cp -a after/node_modules held/
+          (cd held && HELD=1 PROOF_OUT="$GITHUB_WORKSPACE/results/skip-held" node ../scripts/matchday/cuts.mjs)
+          (cd after && PROOF_OUT="$GITHUB_WORKSPACE/results/skip-after" node ../scripts/matchday/cuts.mjs)
+          node scripts/matchday/check-cuts.mjs results/skip-held results/skip-after
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: basketball-280-table
+          name: basketball-279-first
           path: results
           retention-days: 90
           if-no-files-found: error
