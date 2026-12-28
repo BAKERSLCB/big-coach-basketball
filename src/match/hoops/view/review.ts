@@ -5,7 +5,8 @@
 // own, outside the game and the build, so it needs no route.
 //
 // ?player=0..9 picks the player, ?frame=n opens it paused on that frame, ?zoom=1..4.
-import { motionFor } from '../../../art/playerFigure';
+// ?responses=fresh or ?responses=tired compares a make and a setback. Add &blind to hide labels.
+import { motionFor, REACTIONS } from '../../../art/playerFigure';
 import { PixelBuffer } from '../../../art/pixel';
 import { labSides } from '../sheets';
 import { FRAME_H, FRAME_W, ORIGIN_Y, type Hooper } from './art/hooper/body';
@@ -89,6 +90,8 @@ let zoom = number('zoom', 1, 1, 4);
 let tick = number('frame', 0, 0, 1e6);
 let playing = !query.has('frame');
 let speed = 1;
+let sheet = query.get('responses') === 'tired' ? 'tired' : query.has('responses') ? 'fresh' : 'actions';
+let blind = query.has('blind');
 
 function draw(ctx: CanvasRenderingContext2D, who: Hooper, p: HooperPicture, x: number, y: number): void {
   frames.read(who, p, pixels);
@@ -114,7 +117,33 @@ function paintCast(): void {
   cast.forEach(({ hooper }, i) => draw(ctx, hooper, { anim: 'idle', frame: 0, view: 'front', left: i >= 5, moving: false, ball: false }, i * FRAME_W, 0));
 }
 
+function paintResponses(): void {
+  const { hooper } = cast[player]!;
+  const n = FRAMES.celebrate, f = Math.min(n - 1, tick % (n + REST));
+  const w = COLUMNS.length * FRAME_W, h = FRAME_H + 14;
+  const ctx = surface('sheet', 2 * w, REACTIONS.length * h);
+  const tired = sheet === 'tired';
+  ctx.font = '12px system-ui, sans-serif';
+  REACTIONS.forEach((reaction, r) => {
+    const model = { ...hooper, look: { ...hooper.look, motion: { ...neutral, reaction } } };
+    const y = r * h;
+    ctx.fillStyle = 'rgba(25, 22, 41, 0.18)';
+    ctx.fillRect(0, y + ORIGIN_Y, w * 2, 1);
+    (['score', 'setback'] as const).forEach((kind, col) => {
+      const name = reaction === 'quiet' ? 'quiet assassin' : reaction === 'young' ? 'young gun' : reaction;
+      const anim = kind === 'score' ? 'celebrate' : 'idle';
+      const response = { kind, tired, beat: f };
+      COLUMNS.forEach(({ view, left }, c) => draw(ctx, model, {
+        anim, frame: 0, response, view, left, moving: false, ball: false,
+      }, col * w + c * FRAME_W, y));
+      ctx.fillStyle = INK;
+      ctx.fillText(`${blind ? r + 1 : name} · ${kind}  ${f + 1}/${n}`, col * w + 4, y + FRAME_H + 9);
+    });
+  });
+}
+
 function paintSheet(): void {
+  if (sheet !== 'actions') return paintResponses();
   const label = 14;
   const perBlock = Math.ceil(ROWS.length / BLOCKS);
   const blockW = COLUMNS.length * FRAME_W;
@@ -141,7 +170,7 @@ function paintSheet(): void {
 function controls(): void {
   const form = document.getElementById('controls') as HTMLFormElement;
   form.addEventListener('submit', (e) => e.preventDefault());
-  const choose = (name: string, options: readonly [string, string][], value: string, set: (v: string) => void): void => {
+  const choose = (name: string, options: readonly [string, string][], value: string, set: (v: string) => void): HTMLSelectElement => {
     const label = document.createElement('label');
     const select = document.createElement('select');
     for (const [v, text] of options) select.add(new Option(text, v, false, v === value));
@@ -152,12 +181,20 @@ function controls(): void {
     });
     label.append(name, select);
     form.append(label);
+    return select;
   };
-  choose('Player', cast.map(({ label, hooper }, i) => {
+  const players = cast.map(({ label, hooper }) => {
     const { motion, shotForm } = hooper.look;
-    const styles = [motion?.stride, motion?.handle, shotForm, motion?.action, motion?.dunk];
-    return [String(i), label + ' · ' + styles.join(' / ')];
-  }), String(player), (v) => (player = Number(v)));
+    const styles = [motion?.stride, motion?.handle, shotForm, motion?.action, motion?.reaction, motion?.dunk];
+    return label + ' · ' + styles.join(' / ');
+  });
+  const labelFor = (i: number) => blind ? String(i + 1) : players[i]!;
+  const names = choose('Player', players.map((_, i) => [String(i), labelFor(i)]), String(player), v => (player = Number(v)));
+  choose('Sheet', [['actions', 'Actions'], ['fresh', 'Reactions'], ['tired', 'Tired reactions']], sheet, v => (sheet = v));
+  choose('Names and styles', [['1', 'Show'], ['0', 'Hide']], blind ? '0' : '1', v => {
+    blind = v === '0';
+    players.forEach((_, i) => { names.options[i]!.text = labelFor(i); });
+  });
   choose('Zoom', [1, 2, 3, 4].map((z) => [String(z), `${z}x`]), String(zoom), (v) => (zoom = Number(v)));
   choose('Speed', [['0.25', 'quarter'], ['0.5', 'half'], ['1', 'full']], String(speed), (v) => (speed = Number(v)));
   const button = (text: () => string, act: () => void): void => {

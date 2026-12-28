@@ -6,11 +6,13 @@ import { PixelBuffer, shade } from './pixel';
 import { head } from '../labs/art/chibi/head';
 import { palette } from '../labs/art/chibi/ink';
 import { reduce } from '../labs/art/chibi/scale';
-import { playerFigure } from './playerFigure';
+import type { Brows } from './playerExpression';
+import { gestureFor } from './playerResponse';
+import { playerFigure, type ReactionStyle } from './playerFigure';
 import { CENTRE, drawPrototypePlayer, PAINT_FOOT, PAINT_H, stand, WIDTH, type Appearance, type Facing } from './prototype/player';
 import { add, blend, blendBody, body, contactPainter, type Body, type Point } from './prototype/tackle';
 
-export type DrillPlayerPose = 'idle' | 'run' | 'launch' | 'stair' | 'winded' | 'pass' | 'catch' | 'lift' | 'liftSetup' | 'watch' | 'point' | 'bath' | 'shoot';
+export type DrillPlayerPose = 'idle' | 'run' | 'launch' | 'stair' | 'winded' | 'pass' | 'catch' | 'lift' | 'liftSetup' | 'watch' | 'point' | 'bath' | 'shoot' | 'respond';
 export interface DrillPlayerFrame { pixels: PixelBuffer; anchor?: Point }
 
 export function drillPlayerAppearance(id: string, player?: Pick<Player, 'appearanceKey' | 'position' | 'shirt'> & { heightCm?: number }): Appearance {
@@ -27,6 +29,8 @@ export interface DrillPose {
   facing?: Facing;
   effort?: 'tired' | 'spent' | 'exhale';
   blink?: boolean;
+  mouth?: Appearance['restingMouth'];
+  brows?: Brows;
 }
 
 const standing = (crouch = 0, lean = 0) => body([19, 27 + crouch], [19 + lean, 20 + crouch], [12 + lean, 3 + crouch],
@@ -72,6 +76,26 @@ function shoot(frame: number, form: Appearance['shotForm']): DrillPose {
   const near: Point = f < 4 ? add(prop, -1, 3) : f === 4 ? [28, 3] : [27, 6];
   const far: Point = f < 4 ? add(prop, -3, 1) : f === 4 ? [23, 5] : [22, 9];
   return { body: standing(dip, f === 3 ? 1 : 0), near, far, ...(f < 4 ? { prop } : {}), gaze: f > 1 ? 2 : 1 };
+}
+
+/** Draw his own shoulders, hands and expression after the ball goes through. */
+function respond(frame: number, style?: ReactionStyle): DrillPose {
+  const g = gestureFor(style, { kind: 'score', tired: false, beat: frame });
+  const t = g.strength;
+  const base = standing(0, g.lean * t / 4);
+  const shoulder = add(base.shoulder, 0, g.drop * t / 4);
+  const hand = (side: number, [x, y]: typeof g.near): Point => {
+    // Keep a raised hand clear of the cheek at the smaller scale.
+    const high = y < -25;
+    return add(shoulder, side * 4 + (x / 4 + (high ? side * 3 : 0)) * t,
+      6 * (1 - t) + ((y + side * g.tilt * 0.3) / 4 - (high ? 1 : 0)) * t);
+  };
+  return {
+    body: { ...base, shoulder, head: add(shoulder, -7, -17) },
+    // In profile the practice figure has its near shoulder on the right.
+    near: hand(1, g.far), far: hand(-1, g.near), gaze: -g.chin * t / 9,
+    ...(t > 0 && { mouth: g.mouth, brows: g.eyes }),
+  };
 }
 
 // Six beats in the chase drill. The two styles share the same foot
@@ -125,7 +149,7 @@ function bath(progress: number): DrillPose {
 }
 
 /** Body and hand targets in logical paint pixels, shared with the larger trial figure. */
-export function drillPose(pose: DrillPlayerPose, frame: number, form?: Appearance['shotForm'], stride?: NonNullable<Appearance['motion']>['stride']): DrillPose | undefined {
+export function drillPose(pose: DrillPlayerPose, frame: number, form?: Appearance['shotForm'], stride?: NonNullable<Appearance['motion']>['stride'], reaction?: ReactionStyle): DrillPose | undefined {
   const progress = frame / 8;
   switch (pose) {
     case 'run': return stride && stride !== 'standard' ? practiceRun(frame, stride === 'drive') : undefined;
@@ -135,6 +159,7 @@ export function drillPose(pose: DrillPlayerPose, frame: number, form?: Appearanc
     case 'liftSetup': return { body: blendBody(readyLift, lowLift, progress),
       near: blend([24, 26], add(lowGrip, 0, 1), progress), far: blend([15, 27], add(lowGrip, -5, 0), progress), prop: lowGrip };
     case 'shoot': return shoot(frame, form);
+    case 'respond': return respond(frame, reaction);
     case 'watch': return watch(progress);
     case 'bath': return bath(progress);
     case 'stair': return stair(frame);
@@ -170,16 +195,17 @@ function bareLegged(kit: Kit, draw: (kit: Kit) => PixelBuffer): PixelBuffer {
  */
 export function drawDrillPlayer(look: Appearance, club: Kit, pose: DrillPlayerPose, frame: number): DrillPlayerFrame {
   const kit = onCourt(club, look);
-  const sample = drillPose(pose, frame, look.shotForm, look.motion?.stride);
+  const sample = drillPose(pose, frame, look.shotForm, look.motion?.stride, look.motion?.reaction);
   // Keep finer cuts and accessories when the very same match head is reduced
   // to the drill sprite's 17 × 18 mount. Paint once even for the three kit passes.
   const face = new PixelBuffer(17, 18);
-  const master = head(look, palette(look, kit), sample?.facing ?? 'side', 0, sample?.blink);
+  const master = head(look, palette(look, kit), sample?.facing ?? 'side', 0, sample?.blink, false, sample?.mouth, sample?.brows);
   const gaze = Math.round(sample?.gaze ?? 0);
   face.blit(reduce(master, 4), 1, 2 - gaze);
   const actor = { ...look, headPixels: face };
-  if (pose === 'idle' || (pose === 'run' && !sample) || pose === 'launch') {
-    return { pixels: bareLegged(kit, k => drawPrototypePlayer(actor, k, pose === 'idle' ? 'idle' : 'run', frame, 'side', false,
+  const settled = pose === 'respond' && frame >= 7;
+  if (settled || pose === 'idle' || (pose === 'run' && !sample) || pose === 'launch') {
+    return { pixels: bareLegged(kit, k => drawPrototypePlayer(actor, k, settled || pose === 'idle' ? 'idle' : 'run', settled ? 0 : frame, 'side', false,
       undefined, 0, pose === 'launch' ? 'drive' : undefined)) };
   }
   if (pose === 'winded') return { pixels: bareLegged(kit, k => drawMomentPlayer(actor, k, 'blowing', frame, 'side', false)) };

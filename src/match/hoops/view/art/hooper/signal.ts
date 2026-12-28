@@ -6,7 +6,7 @@ import type { Arm, Pose } from './poses';
  * turning the head all the way round when the handler is behind the runner. */
 export function headView(p: HooperPicture): View {
   const s = p.signal;
-  if (!s) return p.view;
+  if (!s) return p.response?.hand === 'near' && p.view === 'side' ? 'front' : p.view;
   if (p.view === 'side' && s.gaze === 'side' && s.near) return 'front';
   return p.view !== 'side' && s.gaze !== 'side' && p.view !== s.gaze ? 'side' : s.gaze;
 }

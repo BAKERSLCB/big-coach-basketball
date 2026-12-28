@@ -16,6 +16,24 @@ function blank(): CanvasRenderingContext2D {
 describe('drill scenes', () => {
   it('last no longer than they did', () => { expect(DRILL_DURATION_MS).toBeLessThanOrEqual(3300); });
 
+  it('gives each shooter one response after his shot and any chase, then returns him to idle', () => {
+    const ctx = blank();
+    for (const n of [1, ...DRILL_PLACES]) {
+      const poses = Array.from({ length: n }, () => [] as string[]);
+      const actors = poses.map((seen): SceneActor => (_mark, _facing, pose) => {
+        if (pose !== seen[seen.length - 1]) seen.push(pose);
+        return undefined;
+      });
+      for (let ms = 0; ms <= DRILL_DURATION_MS; ms += 25) paintDrillScene(ctx, 'shootPastTheBins', actors, ms);
+      for (const seen of poses) {
+        expect(seen.filter(p => p === 'respond')).toHaveLength(1);
+        expect(seen.indexOf('respond')).toBeGreaterThan(seen.indexOf('shoot'));
+        if (n <= 2) expect(seen.slice(-3)).toEqual(['run', 'respond', 'idle']);
+        else expect(seen.slice(-2)).toEqual(['respond', 'idle']);
+      }
+    }
+  });
+
   const most = Math.max(...DRILL_PLACES);
   for (const { id } of DRILLS) for (let n = 1; n <= most; n++) {
     it(`${id} keeps ${n} in the picture, apart, from start to finish`, () => {

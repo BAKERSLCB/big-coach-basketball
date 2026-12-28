@@ -128,7 +128,7 @@ export interface PaintOptions {
 
 /** The head for a look, turned and wearing an expression, before it is mounted. */
 export function hooperHead(h: Hooper, p: HooperPicture, pose: Pose, blink = false): PixelBuffer {
-  return head(h.look, colours(h), headView(p), pose.hairSway, blink, false, pose.mouth);
+  return head(h.look, colours(h), headView(p), pose.hairSway, blink, false, pose.mouth, pose.brows);
 }
 /** The deepest skin has its own warm ramp, as the other four do in the rugby palette. */
 const DEEP: Ramp = [0x2a1620, 0x4a2422, 0x6f3b28, 0x935636, 0xc48350];
@@ -183,7 +183,7 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face }
 
   const straight = face ?? hooperHead(h, p, pose, blink);
   const gaze = GAZE[headView(p)];
-  const reverse = !!p.signal?.near;
+  const reverse = !!p.signal?.near || p.response?.hand === 'near';
   const top: P = [neck[0] + (reverse ? -60 - gaze : gaze), neck[1] - 54 + pose.headLift];
   if (pose.headAngle || reverse) tiltedFace(out, straight, [top[0] + 30, top[1] + 32], reverse, pose.headAngle);
   else out.blit(straight, 2 * Math.round(top[0] / 2), 2 * Math.round(top[1] / 2));

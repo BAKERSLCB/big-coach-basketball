@@ -151,8 +151,13 @@ A career from the rugby league game does not open here.
 - **Two hands to the pass.** Watch the receiver stretch for it, bring it into his chest and set his feet for
   a quick shot, a dribble or the next pass ([#218](https://github.com/ch-leon/big-coach-basketball/issues/218)).
 - **Recognise a player in motion.** Look for the runner who glides up court, the guard who hangs
-  on the high bounce and the teammate who celebrates with two fist pumps. The stride follows
-  the player into training ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
+  on the high bounce and the teammate who celebrates a win with two fist pumps. The stride
+  follows the player into training ([#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
+- **See how they take it.** One shooter leaves his wrist up, another gives a single nod. Watch
+  a hothead unclench his fists after a miss. Tired shoulders sink, and players bring their own
+  gestures to the bench and Shoot Past the Bins
+  ([#222](https://github.com/ch-leon/big-coach-basketball/issues/222),
+  [#223](https://github.com/ch-leon/big-coach-basketball/issues/223)).
 - **Set plays for every club.** Take up to three of the six into a match on Matchday ▸ Game plan, where each says whether it suits
   your five. Call a timeout and you can pick the one to run next. Every rival has plays of its own
   ([#123](https://github.com/ch-leon/big-coach-basketball/issues/123)).

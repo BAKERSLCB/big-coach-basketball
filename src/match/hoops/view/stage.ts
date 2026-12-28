@@ -8,7 +8,7 @@
 //
 // It only reads the match. Nothing it does reaches the sim.
 import { chargeSlide, finishPickup, meetLob } from './contactWeight';
-import { OffBall } from './offBall';
+import { aimResponse, OffBall } from './offBall';
 import { Dribble } from './dribble';
 import { driveMove, plantFrom, shotMove, type DriveMove } from './offensiveFlair';
 import { TICK_S } from '../../core/engine';
@@ -203,6 +203,7 @@ export class Stage {
     this.men = hooperMen(s.men, lookFor);
     this.dunks = { preferred: this.men.map(h => h.look.motion?.dunk), chosen: new WeakMap() };
     this.bench = new BenchView(s);
+    this.bench.reducedMotion = this.calm;
     this.dribbles = s.players.map(() => new Dribble());
     this.bodies = s.players.map((p) => this.men[p.man]!).map((hooper, i) => ({
       hooper,
@@ -464,7 +465,26 @@ export class Stage {
     const grip = air?.part === 'air' && air.oop ? (air.a - SHOW.lobCaught) / 0.1 : 1;
     f.grip = pick.grip;
     f.ball = pick.ball;
+    f.response = pick.response;
     f.blink = pick.blink;
+    if (f.response && this.calm) {
+      f.response.beat = 3;
+      f.blink = false;
+      if (f.anim === 'celebrate') f.frame = 3;
+    }
+    if (f.response) aimResponse(now, now.players[i]!, b, m);
+    // A planted showman holds his wrist through either result. Only turn
+    // the drawing. The release anchor still uses the ordinary heading.
+    const shot = now.ball;
+    if (shot.kind === 'shot' && shot.shooter === i && shot.zone !== 'rim' && shot.points !== 1
+      && b.hooper.look.motion?.reaction === 'showman' && (f.anim === 'idle' || f.anim === 'spent')
+      && !f.weight && !now.reel && !now.exhibition) {
+      const facing = this.onceHeld(i, now);
+      f.view = facing.view;
+      f.left = facing.left;
+      f.anim = 'jumpShot';
+      f.frame = FRAMES.jumpShot - 1;
+    }
     const dribble = this.dribbles[i]!;
     if (jumped && !step) dribble.reset();
     f.flair = undefined;

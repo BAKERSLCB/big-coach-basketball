@@ -17,6 +17,10 @@ export function dunkFor(key?: string) {
   return key ? FINISHES[(hashString(`${key}/dunk-v1`) >>> 16) % FINISHES.length]! : 'tomahawk';
 }
 
+// Use upper bits here too. The low two bits already choose the action.
+export const REACTIONS = ['steady', 'showman', 'quiet', 'enforcer', 'veteran', 'young', 'hothead', 'leader'] as const;
+export type ReactionStyle = typeof REACTIONS[number];
+
 // Separate, versioned choices let a player keep a low dribble and a high shot.
 // No reroll on a transfer, a new role, a growth spurt or a change of shirt.
 export function motionFor(key?: string) {
@@ -26,6 +30,7 @@ export function motionFor(key?: string) {
     stride: pick('stride', ['standard', 'glide', 'drive']),
     handle: pick('handle', ['standard', 'low', 'hang']),
     dunk: dunkFor(key),
+    reaction: REACTIONS[key ? (hashString(`${key}/reaction-v1`) >>> 16) % REACTIONS.length : 0]!,
     action: pick('action', ['standard', 'spring', 'spark', 'power']),
   };
 }

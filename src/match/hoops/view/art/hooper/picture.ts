@@ -2,6 +2,7 @@
 // player shows: his action, the frame of it, which way he is turned, whether his feet
 // are moving and whether the ball is in his hands. The scene chooses it (anim.ts), the
 // store keys on it and the pose is built from it.
+import type { PlayerResponse } from '../../../../../art/playerResponse';
 import type { Swat } from './swat';
 
 export type Challenge = 'chase' | 'rim' | 'close';
@@ -65,6 +66,7 @@ export interface HooperPicture {
   /** A pressure or floor pose over the current action. */
   weight?: Weight | undefined;
   signal?: Signal | undefined;
+  response?: PlayerResponse | undefined;
   /** Plant, turn and first strides of a recovery following a real blow-by. */
   recovery?: number | undefined;
   anim: HoopsAnim;
