@@ -1,4 +1,4 @@
-name: Basketball pictures for 275-five
+name: Basketball pictures for 276-huddle
 on:
   push:
     branches: [codex/hoops-matchday-proof]
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: f2b1972d96aaa98539ff7ccb1c22be3631bcb7d9
+          ref: 42b5a700aad5a82daedcaa10eed1da162d56cd45
           path: after
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -29,7 +29,7 @@ jobs:
       - name: Check both commits and install the same browsers
         run: |
           (cd before && test "$(git rev-parse HEAD)" = "e29ae8ce0d4c4d3673f48999e11d10521495b6e9" && npm ci --no-audit --no-fund)
-          (cd after && test "$(git rev-parse HEAD)" = "f2b1972d96aaa98539ff7ccb1c22be3631bcb7d9" && npm ci --no-audit --no-fund)
+          (cd after && test "$(git rev-parse HEAD)" = "42b5a700aad5a82daedcaa10eed1da162d56cd45" && npm ci --no-audit --no-fund)
           (cd after && npx playwright-core install --with-deps chromium webkit)
       - name: Compare the same inputs
         run: |
@@ -38,10 +38,11 @@ jobs:
           (cd after && git rev-parse HEAD) > results/after.txt
           (cd before && npm run build)
           (cd after && npm run build)
-          (cd after && BEFORE=../before/dist AFTER=dist PROOF_OUT=../results PROOF_PORT=52816 node ../scripts/matchday/five.mjs)
+          (cd after && BEFORE=../before/dist AFTER=dist PROOF_OUT=../results/frames PROOF_PORT=52842 node ../scripts/matchday/huddle.mjs)
+          node scripts/matchday/huddle-index.mjs results/frames
       - uses: actions/upload-artifact@v4
         with:
-          name: basketball-275-five
+          name: basketball-276-huddle
           path: results
           retention-days: 90
           if-no-files-found: error
