@@ -248,6 +248,10 @@ A career from the rugby league game does not open here.
 - **Shot chart.** The match report, and the match lab's full-time card, show every shot of the match on a half court: a dot went
   in, a cross missed. Pick a side or one player, and read how they shot from each part of the floor
   ([#32](https://github.com/ch-leon/big-coach-basketball/issues/32)).
+- **A junior’s first basket.** Record shows the original club and season of a new
+  Academy or emergency junior’s first field goal in competition. It follows the
+  player to the next club. A trial basket or a free throw leaves it open.
+  ([#121](https://github.com/ch-leon/big-coach-basketball/issues/121), [#234](https://github.com/ch-leon/big-coach-basketball/issues/234))
 - **Season stats and awards night.** A player's page shows his season averages and shooting percentages. SEASON has a
   Leaders tab: the league's best in points, rebounds, assists, steals and blocks, the rival clubs' men beside yours.
   After the grand final, awards night names six winners, one at a time, with the numbers that won it

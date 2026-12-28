@@ -20,6 +20,6 @@ export function academyProspect(player: Player, level: number): Player {
   const traits = withoutTrait(withoutTrait(player.traits, 'youngGun'), 'veteran');
   return {
     ...player, ceilings, traits: level >= 2 ? withTrait(traits, 'youngGun') : traits,
-    junior: true, wage: Math.round(overallRating(player) * 8 + 60), contractWeeks: 0,
+    firstBasket: null, junior: true, wage: Math.round(overallRating(player) * 8 + 60), contractWeeks: 0,
   };
 }

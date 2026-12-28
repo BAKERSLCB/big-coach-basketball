@@ -104,6 +104,22 @@ describe('player matchday result toast', () => {
     c.stop();
   });
 
+  it('only commits the official first basket at settlement, once for both teams', () => {
+    for (const p of [...getState().squad, ...getState().league.clubs.flatMap(c => c.squad ?? [])]) p.firstBasket = null;
+    const c = collect();
+    advanceWeek();
+    const { fixture, sim } = c.started[0]!;
+    expect(getState().squad.every(p => p.firstBasket === null)).toBe(true);
+    bus.emit('match:finished', { fixture, result: sim });
+    const read = () => [...getState().squad, ...getState().league.clubs.flatMap(c => c.squad ?? [])]
+      .filter(p => p.firstBasket).map(p => [p.id, p.firstBasket!.teamId]).sort();
+    const records = read();
+    expect(records.length).toBeGreaterThan(1);
+    expect(records).toEqual(sim.players.filter(b => b.shotsMade > 0 && b.playerId).map(b => [b.playerId, b.teamId]).sort());
+    bus.emit('match:finished', { fixture, result: sim });
+    expect(read()).toEqual(records);
+    c.stop();
+  });
   it('puts the match on both clubs\' season records, once (#181)', () => {
     const c = collect(); advanceWeek();
     const { fixture, sim } = c.started[0]!;

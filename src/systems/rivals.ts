@@ -638,7 +638,7 @@ export function rolloverRivals(clubs: readonly RivalClub[], rng: Rng, playerId =
     for (let i = 0; i < count; i++) {
       const p = rivalPlayer(rng, id, weakestPosition(squad), 34, rng.int(17, 19));
       const emergency = installPlayerHistory(commitPlayer({ ...p, ceilings: Object.fromEntries(shownStats(p.position).map(k => [k, Math.max(p.stats[k], 45)])),
-        emergencyDealEndSeason: season, emergencyForPlayerId: entry.vacancies[i]!, joinedSeason: season }, season, 1), id, { season, week: 1 }, 'emergency');
+        firstBasket: null, emergencyDealEndSeason: season, emergencyForPlayerId: entry.vacancies[i]!, joinedSeason: season }, season, 1), id, { season, week: 1 }, 'emergency');
       squad.push(emergency); emergencyIds.push(emergency.id); juniors++;
     }
     club = withDerivedStrength({ ...club, squad: numberSquad(squad), cash, capAccount: protectAddedDeals(squad, club.capAccount!, season, emergencyIds) });

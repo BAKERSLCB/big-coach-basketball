@@ -34,10 +34,24 @@ afterEach(() => {
 const rivalClub = () => getState().league.clubs.find((c) => c.squad?.[0]?.seasonStats)!;
 
 describe('the season on screen', () => {
+  it('shows a verified first basket on Record for a player now on a different team', () => {
+    const rival = rivalClub(), player = getState().squad[0]!;
+    player.firstBasket = { teamId: rival.id, opponentId: getState().clubId, season: 1, round: 2 };
+    const page = openPlayerPage(player, { kind: 'squad' }) as unknown as StubNode;
+    page.querySelector('[data-player-tab="record"]')!.click();
+    const record = page.querySelector('[data-first-basket]')!;
+    expect(record.words()).toContain('First basket');
+    expect(record.words()).toContain(rival.name);
+    expect(record.words()).toContain('Season 1');
+    expect(record.words()).toContain(getState().clubName);
+    expect(record.querySelector('img')?.attrs.alt).toBe('');
+    closeModal();
+  });
   it('shows averages and percentages on the page of a rival as well as our own man', () => {
     for (const [player, context, points] of [[getState().squad[0]!, { kind: 'squad' }, '6.0'], [rivalClub().squad![0]!, { kind: 'rival', club: rivalClub() }, '9.0']] as const) {
       const page = openPlayerPage(player, context) as unknown as StubNode;
       page.querySelector('[data-player-tab="record"]')!.click();
+      expect(page.querySelector('[data-first-basket]')).toBeNull();
       for (const text of [points, '4.5', '45%', '35%', '75%']) expect(page.words()).toContain(text);
       closeModal();
     }

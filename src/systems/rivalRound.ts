@@ -140,7 +140,7 @@ export function applyRivalResults(
     clubs = clubs.map((c) => {
       const sheet = c.id === job.homeId ? job.home : c.id === job.awayId ? job.away : null;
       if (!sheet || !c.squad) return c;
-      return { ...c, squad: applyMatchStats(c.squad, r.players, sheet, next.season) };
+      return { ...c, squad: applyMatchStats(c.squad, r.players, sheet, next.season, f) };
     });
     next = { ...next, league: { ...next.league, clubs } };
   });
@@ -169,7 +169,7 @@ export function applyQuickBoxes(state: GameState, played: readonly ScoredFixture
     const box = quickBox(...sheets, score, seed);
     for (const sheet of sheets) {
       const squad = squads.get(sheet.clubId);
-      if (squad) squads.set(sheet.clubId, applyMatchStats(squad, box, sheet, state.season));
+      if (squad) squads.set(sheet.clubId, applyMatchStats(squad, box, sheet, state.season, f));
     }
   }
   return { ...state, league: { ...state.league, clubs: state.league.clubs.map((c) => (squads.get(c.id) === c.squad ? c : { ...c, squad: squads.get(c.id)! })) } };

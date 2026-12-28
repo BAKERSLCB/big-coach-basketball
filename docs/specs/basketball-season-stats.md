@@ -15,6 +15,28 @@ makes better choices. None of this changes a match: the same seed plays the same
 - A save from before this keeps its totals, and shows no minutes or percentages until he plays again.
 - It adds about 13 KB to a 580 KB save after one season (up to 50 KB of 890 KB after three with rival matches not played out), and the awards about 2 KB a season.
 
+### A first official basket · 28 December 2026 · #121 and #234
+
+Count a made field goal, including an and-one or three, in a competitive fixture.
+League games, finals and cups qualify. The season averages above still include
+trials. Trials, the preseason Champions Series, forfeits, free throws and All-Star
+contests cannot earn this record. A positive round is sufficient in Classic.
+In the competition calendar only regular, finals and cup stages qualify.
+
+Only an Academy or emergency junior generated with a complete record starts with
+`firstBasket: null`. An absent field means unknown. That includes earlier saves,
+the opening squads and market prospects with no evidence of their first game.
+A change of club, age, year or jersey provides no evidence either way.
+
+At settlement, check the sheet, club ID, player ID and made field goals in the
+box, even if the clock rounds the player's seconds to zero. A rival's settled
+quick box also counts. Record the original team, opponent, season and round
+and the structural competition and fixture IDs where available. Preserve the
+first record across a move, a new season and the retirement archive. One small
+entry per verified scorer is sufficient. Display the season on Record and name
+the club only if it can be identified. `tests/systems/careerBasket.test.ts` covers
+the boundaries. The on-court acknowledgement in #234 reads the same rule.
+
 ## 2. Matches nobody watches (#180)
 
 A rival fixture nobody watches gets its box score from its final score (`src/match/club/quickBox.ts`). The points are
