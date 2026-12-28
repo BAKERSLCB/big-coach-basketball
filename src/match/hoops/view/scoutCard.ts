@@ -6,6 +6,7 @@ import { button, el, mount } from '../../../ui/dom';
 import type { AreaKey, HeightGap, ScoutReport } from '../insight/scout';
 import type { HoopsPlayerSheet, Position } from '../sheets';
 import { DEFENCE_NAMES, OFFENCE_NAMES, type Offence } from '../tactics';
+import type { StartingFive } from './startingFive';
 import { TOUCH_PX, type HoopsLayout } from './layout';
 
 export interface ScoutLine {
@@ -16,7 +17,7 @@ export interface ScoutLine {
   so: string;
 }
 
-const POS: Readonly<Record<Position, string>> = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'centre' };
+export const POS: Readonly<Record<Position, string>> = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'centre' };
 const AREA: Readonly<Record<AreaKey, { name: string; ours: string; theirs: string }>> = {
   speed: { name: 'Speed', ours: 'We should get past them a little more often', theirs: 'They will get past us a little more often. Get help to the ring' },
   inside: { name: 'Strength inside', ours: 'Good for the odd extra rebound', theirs: 'They will nick the odd extra rebound. Box out' },
@@ -60,7 +61,13 @@ const STYLE_ID = 'hoops-scout-styles';
 export class ScoutCard {
   private readonly root = el('div', { class: 'ht-card', attrs: { role: 'dialog', 'aria-label': 'Scout report' } });
   private readonly go: HTMLButtonElement;
+  private readonly skip = button('Skip', () => {
+    this.closed = true;
+    this.root.hidden = true;
+    this.removeFive();
+  }, { class: 'hl-btn' });
   private closed = false;
+  private five?: StartingFive;
 
   /** `match` is false for the dunk reel, which has no tip to wait for. */
   constructor(them: string, report: ScoutReport, tipOff: () => void, match = true) {
@@ -71,13 +78,24 @@ export class ScoutCard {
     this.go.setAttribute('data-tip-off', '');
     this.root.append(
       el('div', { class: 'ht-title', text: `Scout report: ${them}` }),
-      ...scoutLines(report).map((l) => el('div', { class: 'ht-line' }, el('span', { class: 'ht-label', text: l.label }), el('b', { text: l.fact }), el('span', { class: 'ht-so', text: l.so }))),
-      el('div', { class: 'ht-buttons' }, this.go, button('Skip', () => {
-        this.closed = true;
-        this.root.hidden = true;
-      }, { class: 'hl-btn' })),
+      ...scoutLines(report).map((l) => el('div', { class: 'ht-line' }, el('span', { class: 'ht-label', text: l.label }), ' ', el('b', { text: l.fact }), el('span', { class: 'ht-so', text: l.so }))),
+      el('div', { class: 'ht-buttons' }, this.go, this.skip),
     );
     mount(this.root);
+  }
+
+  /** The club adds its dressed starters once the court is ready. */
+  introduce(five: StartingFive): void {
+    this.five = five;
+    this.root.classList.add('ht-teams');
+    this.go.classList.add('nrl-btn-primary');
+    this.skip.textContent = 'View court';
+    this.root.prepend(five.root);
+  }
+
+  private removeFive(): void {
+    this.five?.root.remove();
+    delete this.five;
   }
 
   /** What its button says it does. */
@@ -100,6 +118,9 @@ export class ScoutCard {
     if (r.playing) this.closed = true;
     const hidden = this.closed || r.tick > 0;
     if (hidden !== this.root.hidden) this.root.hidden = hidden;
+    if (!this.five) return;
+    if (hidden) this.removeFive();
+    else this.five.sync();
   }
 
   destroy(): void {

@@ -125,6 +125,7 @@ export function resumePlayerMatch(): boolean {
       else delete live.playedOn;
     }
   }
+  live.returning = true;
   emitMatchStarted(parked);
   return true;
 }
@@ -355,9 +356,16 @@ export function registerPlayerMatchSystem(): void {
     const omitted = lineupAbsences(matchState,awayPlayers);
     const picked = resolveLineup(matchState.lineup ?? autoPick(matchState.squad), matchState.squad, omitted);
     if (picked.changed) setState({ lineup: picked.lineup });
+    // A live match the app was closed in the middle of (#73): this is the same match.
+    const prior = readLiveMatch();
+    const sameFixture = prior && belongsToFixture(prior,state,fixture) ? prior : null;
+    let lineupNotice: string | undefined;
     if (picked.fills.length) {
       const out = curfewOmitted(matchState);
-      bus.emit('ui:notify', {text:describeFills(picked.fills,matchState.squad.find(p => p.id === out)?.name),kind:'info',match:true});
+      const text = describeFills(picked.fills, matchState.squad.find(p => p.id === out)?.name);
+      // While introducing the five, keep this in News but don't cover their faces with a toast.
+      if (!ctx.fastForward && ctx.hold && !sameFixture && matchState.settings.watch !== 'result') lineupNotice = text;
+      bus.emit('ui:notify', { text, kind: 'info', match: true, ...(lineupNotice ? { quiet: true } : {}) });
     }
     const player = playerMatchSheet(matchState, picked, omitted, fixture);
     const rivalId = fixture.homeId === PLAYER_ID ? fixture.awayId : fixture.homeId;
@@ -376,9 +384,6 @@ export function registerPlayerMatchSystem(): void {
       injuryRate: difficultyMultipliers(state.settings.difficulty).injuryRate,
       ...(edge ? { difficultyEdge: edge } : {}),
     };
-    // A live match the app was closed in the middle of (#73): this is the same match.
-    const prior = readLiveMatch();
-    const sameFixture = prior && belongsToFixture(prior,state,fixture) ? prior : null;
     // Older replay records can lack IDs or a captain. A regular League match
     // must be able to settle the very sheet it plays, even with offers off.
     const freshMatch = miniMissionKickoff(matchState, fixture, player, awayPlayers);
@@ -441,6 +446,8 @@ export function registerPlayerMatchSystem(): void {
         plans: record.plans,
         ...(record.calls ? { calls: record.calls } : {}),
         ...(record.tick > 0 ? { resumeAt: record.tick } : {}),
+        ...(sameFixture ? { returning: true } : {}),
+        ...(lineupNotice ? { lineupNotice } : {}),
         ...(record.playbackSpeed !== undefined ? { playbackSpeed: record.playbackSpeed } : {}),
         ...(record.watch !== undefined ? { watch: record.watch } : {}),
         ...(record.hinted ? { hinted: true } : {}),

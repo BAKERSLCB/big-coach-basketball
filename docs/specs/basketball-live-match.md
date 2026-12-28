@@ -733,6 +733,21 @@ from M9, is described in [basketball-art.md](basketball-art.md), and so is its s
 
 ### The scout report
 
+**Club starters · implemented 28 December 2026 · [#226](https://github.com/ch-leon/big-coach-basketball/issues/226).**
+At a fresh Full match or Highlights tip, the scout card introduces your five in about three
+seconds. **Their five** switches to the opposing starters and **Our five** switches back.
+**Tip off** starts play immediately. **View court** puts the card away with the match still
+paused. The report scrolls below the five, with both buttons always in reach. The first match
+uses this same card and Mick still waits for the first coaching stop.
+
+Use the opening snapshot's occupied places and the match sheet for the two clubs. A replacement
+or volunteer gets the place, position and shirt actually on the floor. The lineup change
+appears under the five and in News so a toast cannot cover the players. Only a player whose ID
+matches that side's recorded captain gets **CAP**. The switch and reduced motion show the
+settled poses. Result only and returning to the fixture skip the introduction. At tick zero the
+scout report itself still comes back, even when the saved match has no calls or plan changes.
+The return marker is part of the handoff to the scene, with no new field in a save.
+
 Before the tip the lab shows a card about the other side, from the two team sheets alone
 (`insight/scout.ts`, `view/scoutCard.ts`; [#40](https://github.com/ch-leon/big-coach-basketball/issues/40)).
 The home side is the coach's. *Tip off* or *Skip* puts it away. It says only what played

@@ -1,0 +1,34 @@
+/* One scout card over the court. Keep the report and its controls within a thumb's reach. */
+.ht-card.ht-teams { padding: 5px 10px; overflow-wrap: anywhere; background: #0d1222; line-height: 1.18; }
+.ht-teams .ht-title { font-size: 14px; text-align: left; margin-top: 6px; }
+.ht-teams .ht-line { display: block; margin-top: 3px; padding-top: 2px; }
+.ht-teams .ht-label { margin-right: 8px; }
+.ht-teams .ht-so { display: block; }
+.ht-teams .ht-buttons { bottom: -5px; margin: 0 -10px -5px; padding: 4px 10px 5px; }
+.ht-teams .ht-buttons button { flex: 1; }
+.ht-card.ht-teams .hl-btn { font: 700 14px/1.1 var(--nrl-f-label); }
+.hf-top { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.hf-heading { border-left: 5px solid var(--hf-kit); padding-left: 8px; }
+.hf-heading span { display: block; font: 700 12px/1.25 var(--nrl-f-label); text-transform: uppercase; letter-spacing: 0.1em; color: #ffa464; }
+.hf-heading bdi { font: 400 17px/1.25 var(--nrl-f-display); letter-spacing: -0.025em; }
+.hf-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--nrl-raised); }
+.hf-man { display: flex; flex-direction: column; text-align: center; }
+.hf-pose {
+  position: relative; overflow: hidden; height: 92px;
+  background:
+    linear-gradient(0deg, #935631 0 2px, transparent 2px 20px, #fce3be 20px 22px, var(--hf-kit) 22px 26px, #0d1425 26px 28px, transparent 28px),
+    repeating-linear-gradient(95deg, #e3ab73 0 7px, #d99d68 7px 15px, #e9b77f 15px 21px) bottom / 100% 22px no-repeat,
+    linear-gradient(#172039, #3a527b);
+}
+.hf-pose::before { content: ''; position: absolute; width: 46px; height: 8px; bottom: 4px; left: calc(50% - 23px); background: #42203177; border-radius: 50%; }
+.hf-pose canvas { z-index: 1; position: absolute; bottom: -2px; left: calc(50% - 56px); image-rendering: pixelated; }
+.hf-man[data-called] .hf-pose::after {
+  content: ''; position: absolute; inset: 0; background: linear-gradient(#fff4ca77, transparent);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+}
+.hf-man[data-called] { background: #384b70; }
+.hf-man bdi { display: block; padding: 2px 2px 0; font: 700 14px/1.25 var(--nrl-f-label); }
+.hf-shirt { margin-top: auto; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px; padding: 0 0 3px; font: 600 12px/1.3 var(--nrl-f-body); color: #d4dff1; }
+.hf-shirt b { color: #ffe27a; font-family: var(--nrl-f-num); }
+.hf-captain { padding: 0 2px; color: #0b1220; background: #ffe27a; font: 700 12px/1.2 var(--nrl-f-label); }
+.hf-change { margin-top: 4px; color: #ffe27a; }
