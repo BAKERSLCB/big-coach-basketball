@@ -178,6 +178,16 @@ export const LINES: Readonly<Record<string, readonly string[]>> = {
     '{player} kisses it in off the glass, near enough.',
     'Two for {player}, from about a foot away.',
   ],
+  'make:first': [
+    'First career basket for {player}!',
+    'There it is! Career basket number one for {player}!',
+    'Keep that ball! First career basket for {player}!',
+  ],
+  'make:first-assist': [
+    'First career basket for {player}! Ta, {on}!',
+    '{on} feeds {player}. First career basket!',
+    '{player} gets his first career basket from {on}!',
+  ],
   'make:dunk': [
     '{player} dunks it! Mind the ring, mate!',
     '{player} throws it down! Rude!',

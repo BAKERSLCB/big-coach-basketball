@@ -61,6 +61,25 @@ function told(events: (Omit<HoopsEvent, 'tick' | 'text' | 'kind'> & { kind: stri
 const two = { kind: 'make', side: 'home', player: 1, man: 1, zone: 'mid', points: 2 } as const;
 
 describe('the lines', () => {
+  it('calls a confirmed first with the passer, leaving late outcomes and free throws in charge', () => {
+    const first = (event: Partial<HoopsEvent>, game = 70, seen = true) => {
+      const c = new Commentary(3, () => true);
+      c.hear({ ...start, tick: 50, score: { home: 21, away: 20 },
+        clock: { ...start.clock, quarter: 4, game },
+        events: [{ ...two, text: '', tick: 50, ...event }] }, seen);
+      return c.now;
+    };
+    const call = first({ assist: 2, assistMan: 2 });
+    expect(call?.key).toBe('make:first-assist');
+    expect(call?.text).toContain(start.men[1]!.name);
+    expect(call?.text).toContain(start.men[2]!.name);
+    expect(first({})?.key).toBe('make:first');
+    expect(first({}, 10)?.key).toBe('make:lead-late');
+    expect(first({}, 0)?.key).toBe('make:buzzer');
+    expect(first({ fouled: true })?.key).toBe('make:and-one');
+    expect(first({ points: 1, free: { n: 1, of: 2 } })?.key).not.toBe('make:first');
+    expect(first({}, 70, false)).toBeNull();
+  });
   it('has several for every moment, more for the big and the common ones, and none twice', () => {
     for (const [key, lines] of Object.entries(LINES)) expect(lines.length, key).toBeGreaterThanOrEqual(3);
     for (const key of ['make:dunk', 'make:three', 'steal', 'block', 'rebound:defence', 'miss:three']) expect(LINES[key]!.length, key).toBeGreaterThanOrEqual(8);

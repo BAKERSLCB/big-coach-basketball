@@ -33,7 +33,7 @@ export interface Slide {
 
 /** A short, optional gesture over an ordinary stride or planted stance. */
 export interface Signal {
-  kind: 'call' | 'cut' | 'warn' | 'credit';
+  kind: 'call' | 'cut' | 'warn' | 'credit' | 'debut';
   beat: number;
   /** Arm towards the other player, before mirroring. */
   near: boolean;

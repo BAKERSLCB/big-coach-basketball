@@ -25,9 +25,11 @@ interface Read {
   request: Slot;
   warning: Slot;
   credit: Slot;
+  waiting?: HoopsEvent | undefined;
 }
 
 const WINDOW_TICKS = 12;
+const WAIT_FOR_SPACE = 16;
 const ARM_PX = 24;
 const CLEAR_PX = 34;
 
@@ -156,23 +158,43 @@ function warn(prev: Snap, s: Snap, handler: Player): Slot {
   return player && { kind: 'warn', start: s.tick + 1, player, target };
 }
 
-/** First tick back down court after an assisted basket, before the inbound leaves the hands. */
-function credit(prev: Snap, s: Snap): Slot {
-  const made = prev.events.find(e => e.kind === 'make' && !e.free && !e.fouled);
-  if (made?.player === undefined || made.assist === undefined || made.side === s.offence || s.ball.kind === 'pass') return;
-  const scorer = s.players[made.player]!, target = s.players[made.assist]!;
-  if (scorer.man !== made.man || target.man !== made.assistMan || !onCourt(s, scorer) || !onCourt(s, target)) return;
+type FirstBasket = (made: HoopsEvent) => boolean;
+
+// A point reaches farther than the usual thumbs up. A player behind the
+// arm can look as though he has just been hit in the face. Check the lift
+// as well as the finish, using the last step for the four ticks to full reach.
+function clearPoint(prev: Snap, s: Snap, p: Player, target: Player, starting: boolean): boolean {
+  const sign = aim(p, target).x < 0 ? -1 : 1;
+  const crosses = (x: number, y: number) => x * sign > -5 && x * sign < ARM_PX + 5 && Math.abs(y) < ARM_PX;
+  return !s.players.some(q => {
+    if (q.id === p.id) return false;
+    const v = aim(p, q);
+    if (crosses(v.x, v.y)) return true;
+    if (!starting) return false;
+    const was = aim(prev.players[p.id]!, prev.players[q.id]!);
+    return crosses(v.x + 4 * (v.x - was.x), v.y + 4 * (v.y - was.y));
+  });
+}
+
+/** One clear arm before the inbound. On a first field goal a third player
+ * points at the scorer. The scorer and the passer keep their own reactions. */
+function credit(prev: Snap, s: Snap, made: HoopsEvent, debut: boolean): Slot {
+  if (made.player === undefined || made.side === s.offence || s.ball.kind === 'pass') return;
+  const scorer = s.players[made.player]!;
+  if (scorer.man !== made.man || !onCourt(s, scorer)) return;
+  const target = debut ? scorer : made.assist !== undefined ? s.players[made.assist] : undefined;
+  if (!target || (!debut && target.man !== made.assistMan) || !onCourt(s, target)) return;
   let player: Player | undefined;
   let nearest = Infinity;
   for (const p of s.players) {
-    if (p.side !== made.side || p.id === target.id || p.id === scorer.id || p.job !== 'guard' || !fresh(s, p)) continue;
+    if (p.side !== made.side || p.id === made.assist || p.id === scorer.id || p.job !== 'guard' || !fresh(s, p)) continue;
     const gap = dist(p.at, target.at);
-    if (gap < nearest && clearOfBall(s, p) && roomForArm(s, p, target)) {
+    if (gap < nearest && clearOfBall(s, p) && roomForArm(s, p, target) && (!debut || clearPoint(prev, s, p, target, true))) {
       player = p;
       nearest = gap;
     }
   }
-  return player && { kind: 'credit', start: s.tick + 1, player, target };
+  return player && { kind: debut ? 'debut' : 'credit', start: s.tick + 1, player, target };
 }
 
 function keep(prev: Snap, s: Snap, cue: Cue): Slot {
@@ -182,7 +204,8 @@ function keep(prev: Snap, s: Snap, cue: Cue): Slot {
   if (p.job !== player.job || other.job !== target.job || !clearOfBall(s, p) || !roomForArm(s, p, other, s.tick <= start)) return null;
   // Let the arm drop if the two cross. Never swap hands midway through a gesture.
   if ((aim(player, target).x < 0) !== (aim(p, other).x < 0)) return null;
-  if (kind === 'credit') return s.phase === 'inbound' && s.ball.kind !== 'pass' ? cue : null;
+  if (kind === 'debut' && !clearPoint(prev, s, p, other, false)) return null;
+  if (kind === 'credit' || kind === 'debut') return s.phase === 'inbound' && s.ball.kind !== 'pass' ? cue : null;
   const by = handler(s), sc = s.screen;
   if (!by || prev.play?.id !== s.play?.id || prev.screen?.start !== sc?.start) return null;
   if (kind === 'warn') {
@@ -197,11 +220,12 @@ function keep(prev: Snap, s: Snap, cue: Cue): Slot {
   return s.players.some(d => d.side !== p.side && dist(d.at, p.at) < HOOPS.pass.endM) ? null : cue;
 }
 
-function select(prev: Snap, s: Snap, last?: Read): Read {
+function select(prev: Snap, s: Snap, last?: Read, first?: FirstBasket): Read {
   const same = prev.possession === s.possession && prev.offence === s.offence;
   let request = same ? last?.request : undefined;
   let warning = same ? last?.warning : undefined;
   let reply = same ? last?.credit : undefined;
+  let waiting: HoopsEvent | undefined;
   const stopped = s.exhibition || !s.clock.running || s.finished || s.changes.length || s.events.some(e =>
     e.kind === 'substitution' || e.kind === 'foul' || e.kind === 'timeout' ||
     (e.kind === 'play' && (e.detail === 'covered' || e.detail === 'late' || e.detail === 'lost')));
@@ -216,8 +240,17 @@ function select(prev: Snap, s: Snap, last?: Read): Read {
   if (by) {
     if (request === undefined) request = ask(prev, s, by);
     if (warning === undefined) warning = warn(prev, s, by);
-  } else if (s.phase === 'inbound' && reply === undefined) reply = credit(prev, s);
-  return { snap: s, request, warning, credit: reply };
+  } else if (s.phase === 'inbound' && s.ball.kind !== 'pass' && reply === undefined) {
+    const pending = same && last?.waiting;
+    const made = pending || prev.events.find(e => e.kind === 'make' && !e.free && !e.fouled);
+    if (made) {
+      const debut = !!pending || !!first?.(made);
+      reply = credit(prev, s, made, debut);
+      // Allow the pack to clear. Never restart a gesture already shown.
+      if (debut && !reply && s.tick - made.tick < WAIT_FOR_SPACE) waiting = made;
+    }
+  }
+  return { snap: s, request, warning, credit: reply, waiting };
 }
 
 /** Keep just the two ticks the scene can interpolate. Seek and Highlights step through the
@@ -226,12 +259,17 @@ export class OffBall {
   readonly table = new TableWalk();
   private prev: Read | undefined;
   private cur?: Read;
+  private lastSeen: Snap | undefined;
+  constructor(private readonly first?: FirstBasket) {}
 
-  read(prev: Snap, cur: Snap, history: readonly HoopsEvent[] = []): void {
+  read(prev: Snap, cur: Snap, history: readonly HoopsEvent[] = [], seen = true): void {
     if (this.cur?.snap === cur) return;
     this.table.read(prev, cur, history);
     this.prev = this.cur?.snap === prev ? this.cur : undefined;
-    this.cur = select(prev, cur, this.prev);
+    // The inbound reads the previous tick's make. A cut can land on
+    // that very tick, leaving only the inbound in view.
+    this.cur = select(prev, cur, this.prev, seen && this.lastSeen === prev ? this.first : undefined);
+    this.lastSeen = seen ? cur : undefined;
   }
 
   show(s: Snap, time: number, bodies: readonly StageBody[], ball: StageBall, calm: boolean): void {
@@ -252,7 +290,7 @@ export class OffBall {
       const beat = calm ? 3 : Math.min(3, Math.floor(Math.min(raise, (WINDOW_TICKS - age) / 1.2)));
       p.signal = {
         kind: cue.kind, beat, near: (v.x < 0) !== p.left,
-        ...(cue.kind === 'warn' && { pitch: 15 * clamp(Math.round(Math.atan2(v.y, Math.abs(v.x)) * 12 / Math.PI), -4, 4) }),
+        ...((cue.kind === 'warn' || cue.kind === 'debut') && { pitch: 15 * clamp(Math.round(Math.atan2(v.y, Math.abs(v.x)) * 12 / Math.PI), -4, 4) }),
         gaze: Math.abs(v.y) < Math.abs(v.x) * 0.3 ? 'side' : v.y < 0 ? 'back' : 'front',
       };
     }

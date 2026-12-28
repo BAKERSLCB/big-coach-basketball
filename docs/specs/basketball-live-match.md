@@ -1058,6 +1058,21 @@ Still open. Each needs Leon, O9 before Stage 2 and the rest at the slice named:
   the save keys and the hosting names all take it. *Recommendation:* work under "Big
   Coach Basketball" and settle the name before Stage 2 begins.
 
+### First career basket (#234, 28 December 2026)
+
+The club supplies the [eligible scorers](basketball-season-stats.md#a-first-official-basket--28-december-2026--121-and-234)
+before tip. Follow the player through substitutions by permanent ID and the
+match by the same man in the recorded events. A skipped basket still counts.
+Only call it or point to the scorer if the coach saw it go in. Skip both
+when Highlights or a resumed match lands on the scoring tick.
+On a clean change of possession an available teammate can smile and point to
+the scorer, leaving the passer and scorer free to react. Allow up to 0.8 seconds for space to open.
+Check the reach against moving faces on both sides of the arm. Give up on a
+crowded floor, drop the gesture before the pass and yield to a foul or a live
+assignment.
+An urgent call such as a late lead change keeps priority on the ticker.
+The Monday back page can still tell the story from the full box and events.
+
 ### Personal reactions (#222, #223, #232, 28 December 2026)
 
 The scorer and passer each get one eight-beat response, up to one second after a recorded make.

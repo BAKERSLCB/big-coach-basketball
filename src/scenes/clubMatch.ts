@@ -12,13 +12,15 @@ import { sheetFigure } from '../art/playerFigure';
 import { Runner, TICK_S } from '../match/core/engine';
 import { clubEvents, clubFactory, clubResult, matchClock, type ClubSim } from '../match/club/match';
 import { openingFives } from '../match/club/openingFive';
+import { firstBasketCandidates, isFirstBasket } from '../match/club/firstBasket';
+import { OffBall } from '../match/hoops/view/offBall';
 import { matchKits } from '../match/club/kits';
 import type { CallInput, PlanInput, TeamTactics } from '../match/club/plans';
 import { hoopsSides, type HoopsSides } from '../match/club/sheets';
 import { ClubWatch, WATCH_FIRST } from '../match/club/watching';
 import { recordMatch } from '../match/hoops/highlights/record';
 import { Watch, type WatchMode } from '../match/hoops/highlights/watch';
-import type { HoopsSnapshot } from '../match/hoops/snapshot';
+import type { HoopsEvent, HoopsSnapshot } from '../match/hoops/snapshot';
 import { scoutReport } from '../match/hoops/insight/scout';
 import { SoundBooth } from '../match/hoops/sound/booth';
 import { dressSides } from '../match/hoops/view/art/look';
@@ -121,8 +123,17 @@ export class ClubMatchScene extends HoopsScene {
     const colours = boardColours(kits);
     colourBoards(colours);
     setMatchColours({ homeId: home.clubId, awayId: away.clubId, home: colours.home.jersey, away: colours.away.jersey });
+    const eligible = firstBasketCandidates(getState(), match.fixture, home, away);
+    const resumedAt = live.resumeAt ?? 0;
+    const first = (made: HoopsEvent) => {
+      if (this.skipping || this.watch.skipping || made.man === undefined) return false;
+      const id = this.sides.men[made.man]?.entry?.id;
+      return isFirstBasket(eligible, made.side === 'home' ? home.clubId : away.clubId, id, made, runner.history, resumedAt);
+    };
+    this.words = new Commentary(live.seed, first);
     super.init({
       controller: { runner: this.runner },
+      offBall: new OffBall(first),
       venue: matchVenue(getState(), match.fixture),
       canJoinBench: (man) => !!this.sides.men[man]?.entry?.id,
       // Draw from that day's sheet, even if a junior has grown since.
@@ -134,7 +145,6 @@ export class ClubMatchScene extends HoopsScene {
   override create(): void {
     document.body.classList.add(MATCH_ACTIVE_CLASS);
     const { fixture, home, away, live } = this.match;
-    this.words = new Commentary(live.seed);
     this.board = new Scoreboard(this.venue.identity);
     this.strip = new BannerStrip();
     this.ticker = new Ticker();
@@ -205,7 +215,7 @@ export class ClubMatchScene extends HoopsScene {
   private stepped(): void {
     const { cur, tick } = this.runner;
     const seen = !this.skipping && !this.watch.skipping;
-    this.offBall.read(this.runner.prev, cur);
+    this.offBall.read(this.runner.prev, cur, this.runner.history, seen);
     this.strip.read(cur, seen);
     this.words.hear(cur, seen, this.strip.tallied);
     if (seen) this.watch.stepped(this.runner);

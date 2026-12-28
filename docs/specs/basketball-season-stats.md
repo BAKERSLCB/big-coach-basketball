@@ -35,7 +35,18 @@ and the structural competition and fixture IDs where available. Preserve the
 first record across a move, a new season and the retirement archive. One small
 entry per verified scorer is sufficient. Display the season on Record and name
 the club only if it can be identified. `tests/systems/careerBasket.test.ts` covers
-the boundaries. The on-court acknowledgement in #234 reads the same rule.
+the boundaries.
+
+For #234, take a copy of the eligible IDs for both clubs from the confirmed
+match sheets and the corresponding squads **before** settlement. The
+[match](basketball-live-match.md#first-career-basket-234-28-december-2026)
+can then recognise the basket as it happens. The back page reads the complete
+result in event order. Require a field goal in the same player’s box for the
+same club. Credit only the assist on that basket, checked against the passer’s
+own line. Print one entry per new scorer even if the viewer skipped the play
+or went straight to the result. The report never writes a record. See
+`tests/match/club/firstBasket.test.ts` for both sides, a substitute and the
+old-save, transfer, season and fixture checks.
 
 ## 2. Matches nobody watches (#180)
 

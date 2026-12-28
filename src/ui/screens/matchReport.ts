@@ -46,6 +46,7 @@ import { playerStars } from '../../data/player';
 import { portraitDataUrl } from '../../art/portrait';
 import { finalKind, fixturePhoto, type FinalPhoto } from '../../systems/finalPhoto';
 import type { HonourArt } from '../../art/honours';
+import { firstBasketCandidates, firstBasketNotes } from '../../match/club/firstBasket';
 import { BACK_PAGE_CSS, backPageEl, type Printed } from '../../match/hoops/view/backPage';
 import { SHOT_CHART_CSS, shotChartEl } from '../../match/hoops/view/shotChart';
 import { kitFromColors } from '../../art/match/kit';
@@ -782,12 +783,23 @@ export function clubNames(): Record<string, string> {
  */
 export function initMatchReport(opts: ReportOpts = {}): () => void {
   // The sheets from kick-off feed "Why did I lose?" (#368).
-  let kickOff: { fixture: Fixture; home: TeamSheet; away: TeamSheet; identity: CourtIdentity; ladder: ReturnType<typeof readFullTimeLadder> } | null = null;
+  let kickOff: {
+    fixture: Fixture;
+    home: TeamSheet;
+    away: TeamSheet;
+    identity: CourtIdentity;
+    ladder: ReturnType<typeof readFullTimeLadder>;
+    eligible: ReturnType<typeof firstBasketCandidates>;
+  } | null = null;
   const offStarted = bus.on('match:started', ({ fixture, home, away, weekStartLadder }) => {
     // Rival results can land before kick-off. Use the last settled standings
     // for both calendar careers and the round-based match path.
     const ladder = readFullTimeLadder(leagueIntervalStart() ?? getState(), weekStartLadder);
-    kickOff = { fixture, home, away, ladder, identity: matchIdentity(getState(), fixture) };
+    const state = getState();
+    kickOff = {
+      fixture, home, away, ladder, identity: matchIdentity(state, fixture),
+      eligible: firstBasketCandidates(state, fixture, home, away),
+    };
   });
   const reportFinished = ({ fixture, result }: { fixture: Fixture; result: MatchResult }, structural: boolean): void => {
     const sheets = kickOff && sameFixtureIdentity(kickOff.fixture, fixture) ? kickOff : null;
@@ -809,6 +821,11 @@ export function initMatchReport(opts: ReportOpts = {}): () => void {
     if (killing) {
       const leagueOf = (id: string): string => leagueNameAt(state, accepted.instance.leagueRanks![id]!) ?? 'league';
       report.page = frontPage(killing, clubNames(), { winners: leagueOf(killing.winnerId), losers: leagueOf(killing.loserId) }, fixture.id ?? '', report.page);
+    }
+    if (sheets && report.page && (!structural || (accepted?.status === 'completed'
+      && accepted.fixture.result?.homeScore === result.homeScore && accepted.fixture.result.awayScore === result.awayScore))) {
+      const firsts = firstBasketNotes(sheets.eligible, result);
+      if (firsts.length) report.page = { ...report.page, firsts };
     }
     const theirs = fixture.homeId === state.clubId ? fixture.awayId : fixture.homeId;
     const style = rivalClubStyle(theirs);
@@ -952,6 +969,13 @@ export const REPORT_CSS = `
   width: 100%; height: 100%; max-width: 1000px; max-height: 560px; padding: 14px 18px; border-radius: 16px; background: var(--nrl-navy); box-shadow: inset 0 0 0 1px var(--nrl-line);
 }
 .nrl-report { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr); gap: 20px; }
+.nrl-rp-head .nrl-rp-tag { min-width: 0; white-space: normal; }
+.nrl-rp-head .nrl-rp-tag-word { flex: none; }
+@media (min-width: 561px) and (max-width: 720px) {
+  .nrl-rp-head { gap: 4px; }
+  .nrl-rp-head .nrl-rp-title { flex-basis: min-content; }
+  .nrl-rp-head .nrl-rp-tag { padding: 2px 7px; font-size: .75rem; }
+}
 .nrl-rp-left { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
 .nrl-rp-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
 .nrl-rp-title { font-family: var(--nrl-f-display); font-size: 1.375rem; letter-spacing: -0.02em; text-transform: uppercase; color: var(--nrl-text); }

@@ -10,6 +10,8 @@ export interface Printed {
   story: readonly string[];
   /** The masthead, when it is not the back page. */
   mast?: string;
+  /** Verified by the club at tip-off and matched against the final box. */
+  firsts?: readonly string[];
 }
 
 export const backPageEl = (page: Printed, identity?: CourtIdentity): HTMLElement =>
@@ -21,6 +23,10 @@ export const backPageEl = (page: Printed, identity?: CourtIdentity): HTMLElement
       el('span', { text: page.mast ?? 'The Monday Back Page' }),
       ...(identity ? [crestEl(identity, 'away')] : [])),
     el('h3', { class: 'hr-head', text: page.headline }),
+    ...(page.firsts?.length ? [el('aside', { class: 'hr-firsts' },
+      el('strong', { text: page.firsts.length > 1 ? 'First career baskets' : 'First career basket' }),
+      ...page.firsts.map(text => el('p', { text })),
+    )] : []),
     ...page.story.map((text) => el('p', { text })),
     ...(identity?.titles.length && !identity.neutral ? [
       el('details', { class: 'hr-titles' },
@@ -38,4 +44,7 @@ export const BACK_PAGE_CSS = `
 .hr-titles ul { padding-left: 16px; margin: 0; line-height: 1.2; }
 .hr-page .hr-head { margin: 6px 0 4px; color: #1d1a22; font: 900 25px/1.05 'Arial Black', Impact, sans-serif; letter-spacing: -0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
 .hr-page p { margin: 4px 0 0; font: 14px/1.4 Georgia, serif; }
-.hr-page p:nth-of-type(1) { font-weight: 700; }`;
+.hr-page > p:nth-of-type(1) { font-weight: 700; }
+.hr-firsts { margin: 6px 0; padding: 3px 0 5px 8px; border-left: 3px solid #8a2b14; overflow-wrap: anywhere; }
+.hr-firsts strong { color: #8a2b14; font: 900 12px/1.3 'Arial Black', sans-serif; letter-spacing: .05em; text-transform: uppercase; }
+.hr-firsts p { margin: 2px 0 0; }`;
