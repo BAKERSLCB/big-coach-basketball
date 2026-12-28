@@ -5,7 +5,7 @@
 [Seasons](../specs/basketball-seasons.md) · [Club features](../specs/basketball-club-features.md) ·
 [Match](../specs/basketball-live-match.md) · [The Clipboard](../specs/basketball-clipboard.md)
 
-[Match presentation plan](../superpowers/plans/2026-12-28-basketball-showtime.md) · 28 December 2026. Five first builds and five further directions.
+[Match presentation plan](../superpowers/plans/2026-12-28-basketball-showtime.md) · 28 December 2026. The match now includes personal reactions, clearer rim contact, distinctive home courts and scenes at natural breaks alongside the first five changes. Cinema mode and instant replay are on hold.
 
 ## The game
 
