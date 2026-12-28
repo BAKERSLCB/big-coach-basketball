@@ -40,6 +40,7 @@ jobs:
           (cd after && npm run build)
           (cd after && BEFORE=../before/dist AFTER=dist PROOF_OUT=../results PROOF_PORT=52802 node ../scripts/matchday/line.mjs)
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: basketball-278-line
           path: results

@@ -48,7 +48,7 @@ async function visit(browser, version, width, height, reduced, sample, label) {
       let now = performance.now(), n = 0, who = -1, lastLook = -2;
       const frame = () => game.step(now += 1000 / 60, 1000 / 60);
       const trace = [], frames = [], ms = [], looks = [], releases = [];
-      let peak, passed = false;
+      let peak, rendered, passed = false;
       const check = condition => { if (!condition) throw new Error('Unexpected free throw at ' + r.tick); };
       function advance(limit) {
         for (let tries = 0; tries < 500 && scene.stage.ctx.time < limit; tries++) {
@@ -84,6 +84,9 @@ async function visit(browser, version, width, height, reduced, sample, label) {
               const camera = scene.cameras.main;
               const pos = camera.matrix.transformPoint(body.sprite.x - camera.scrollX, body.sprite.y - camera.scrollY);
               const rect = game.canvas.getBoundingClientRect();
+              // Take our sample in the same task as the renderer. A page screenshot
+              // can show an earlier surface while WebKit is compositing this frame.
+              rendered = game.canvas.toDataURL('image/png');
               peak = { tick: s.tick, form: hooper.look.shotForm, shirt: hooper.number, slot: shooter,
                 player: s.players[shooter].man, view: picture.view, zoom: camera.zoom, head: [Math.round(pos.x), Math.round(pos.y - 24 * camera.zoom)],
                 lane: stage.bodies.filter(b => b.picture.anim === 'lane').length, origin: [rect.x, rect.y], look: !!picture.atLine, calm: stage.calm };
@@ -98,16 +101,20 @@ async function visit(browser, version, width, height, reduced, sample, label) {
       ctrl.play();
       advance(first + 14);
       check(peak);
-      window.proof = { ctrl, frame, r, scene, first, repeat, peak, frames,
+      window.proof = { ctrl, frame, r, scene, first, repeat, peak, frames, rendered,
         finish() {
           advance((repeat ?? first) + 30);
           return { trace: JSON.stringify(trace), ms, looks, releases, passed, events: r.history, frames };
         },
       };
     }, { first, repeat, clip });
-    const peak = await p.evaluate(() => window.proof.peak);
+    const [peak, source] = await p.evaluate(() => [window.proof.peak, window.proof.rendered]);
+    assert(source.startsWith('data:image/png;base64,') && source.length > 5000, 'empty court');
+    const still = Buffer.from(source.split(',')[1], 'base64');
+    await save(label + '-' + version + '-court.png', still);
     assert.deepEqual([peak.shirt, peak.form, peak.calm, peak.look], [shirt, form, reduced, !reduced && version === 'after']);
-    const still = await p.screenshot({ path: path.join(out, label + '-' + version + '.png') });
+    await p.evaluate(() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+    await p.screenshot({ path: path.join(out, label + '-' + version + '.png') });
     const { trace, ms, looks, releases, passed, events, frames } = await p.evaluate(() => window.proof.finish());
     assert.equal(looks.length, peak.look ? (repeat ? 2 : 1) : 0);
     assert.equal(releases.length, repeat ? 2 : 1);
@@ -203,7 +210,7 @@ async function compare(browser, label, before, after) {
         c.fillStyle = '#192239'; c.fillRect(0, 0, 864, 320);
         for (let j = 0; j < 2; j++) {
           const im = await read(shots[j][i]);
-          const x = peak.head[0] + (i ? 0 : peak.origin[0]), y = peak.head[1] + (i ? 0 : peak.origin[1]);
+          const [x, y] = peak.head;
           const w = 426 / scale, h = 282 / scale;
           c.drawImage(im, x - Math.round(w / 2), y - Math.round(h * 0.45), w, h, j * 432 + 3, 34, 426, 282);
           c.fillStyle = '#ffffff'; c.font = 'bold 16px sans-serif';
@@ -220,6 +227,7 @@ async function compare(browser, label, before, after) {
       return { still: frames.shift(), frames, changed: changed / (scale * scale) };
     }, { shots, peak: a.peak });
     await fileOf(label + '-pair.png', pair.still);
+    if (!pair.changed && !a.peak.calm) console.log('Empty comparison', label, before.result.peak, after.result.peak, before.still.length, after.still.length);
     assert.equal(pair.changed > 0, !a.peak.calm, label + ' changed pixels in court crop ' + pair.changed);
     if (pair.frames.length) {
       assert(new Set(pair.frames).size > 12, 'frozen clip');
