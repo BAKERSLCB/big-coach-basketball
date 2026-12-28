@@ -168,6 +168,9 @@ export class HoopLabController extends RunControl<HoopsSnapshot> {
   plays(): readonly PlayId[] {
     return (this.runner.current as HoopsSim).state.teams.home.plays ?? PLAY_IDS;
   }
+  requestedPlay(): PlayId | null {
+    return (this.runner.current as HoopsSim).state.asked.home;
+  }
   team(): HoopsTeamSheet {
     return (this.runner.current as HoopsSim).state.teams.home;
   }

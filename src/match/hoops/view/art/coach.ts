@@ -32,7 +32,7 @@ function gesture(side: Side, press: boolean, r: Reaction | null, reduced: boolea
   return still || Math.floor(r.age * 7) % 2 ? 'clap' : 'open';
 }
 
-export function paintCoach(side: Side, venue: Venue) {
+function coachPainter(side: Side, venue: Venue) {
   const identity = venue.coaches?.[side];
   const who = plainAppearance('bench/' + (identity?.key ?? side));
   // No scrum gear. Keep the silhouette plain enough to see the hand on the head.
@@ -40,8 +40,9 @@ export function paintCoach(side: Side, venue: Venue) {
   const { jersey, trim } = KIT_BASE[side];
   const c = palette(look, buildKit(jersey, trim, 'plain'));
   const suit = dye(0x384262);
-  const poses = gestures.map(g => {
-    const b = new PixelBuffer(72, 76);
+  return (g: Gesture | 'brief' | 'tap') => {
+    const briefing = g === 'brief' || g === 'tap';
+    const b = new PixelBuffer(briefing ? 84 : 72, 76);
     const { f, l, r, oval } = tools(b);
     // Planted trainers, neat slacks and a club tracksuit with twin stripes.
     for (const x of [29, 42]) {
@@ -91,19 +92,50 @@ export function paintCoach(side: Side, venue: Venue) {
     if (g === 'point') {
       arm(false, 53, 34, 61, 25);
       l(c.skin[3], 62, 24, 68, 17, 69, 17, 63, 25);
-    } else if (g === 'yes') arm(false, 55, 29, 55, 12);
+    } else if (briefing) arm(false, 50, 43, 62, 39);
+    else if (g === 'yes') arm(false, 55, 29, 55, 12);
     else if (down) arm(false, 56, 31, 47, 16);
     else if (g === 'watch') arm(false, 50, 46, 46, 52);
     else arm(false, 52, 42, open ? 60 : 53, 32);
-    const mouth = g === 'point' ? 'parted' : board ? 'closed' : down ? undefined : 'smile';
+    const mouth = briefing || g === 'point' ? 'parted' : board ? 'closed' : down ? undefined : 'smile';
     const face = head(look, c, 'side', 0, down, down, mouth);
     b.blit(reduce(face, 2), down ? 24 : 20, down ? 9 : 4);
-    if (down) arm(true, 14, 26, 30, 11);
+    if (briefing) {
+      // The whiteboard has only the half court printed on it. No route
+      // or target is inferred from a play that has yet to start.
+      r(INK, 41, 39, 39, 29);
+      r(0x96a3b0, 42, 40, 37, 27);
+      r(CHALK, 43, 41, 35, 24);
+      const blue = 0x6091ad;
+      l(blue, 45, 43, 75, 43, 75, 63, 45, 63, 45, 43);
+      l(blue, 47, 43, 47, 48, 50, 53, 55, 56, 65, 56, 70, 53, 73, 48, 73, 43);
+      l(blue, 56, 43, 56, 51, 64, 51, 64, 43);
+      r(0xce5036, 58, 45, 5);
+      r(0xce5036, 59, 46, 3, 2);
+      r(0x344765, 56, 39, 9, 3);
+      r(0xf5ba73, 58, 39, 5);
+      const tap = g === 'tap';
+      arm(true, 30, 52, tap ? 49 : 42, tap ? 50 : 60);
+      if (tap) {
+        l(INK, 49, 50, 57, 48);
+        l(0xc22d36, 49, 49, 56, 47);
+      }
+    } else if (down) arm(true, 14, 26, 30, 11);
     else if (board || g === 'yes') arm(true, 20, 45, 32, 48);
     else arm(true, 38, 46, open ? 43 : 50, 34);
     b.outline(INK);
     return b;
-  });
+  };
+}
+
+export function paintHuddleCoach(side: Side, venue: Venue) {
+  const draw = coachPainter(side, venue);
+  return { hold: draw('brief'), point: draw('tap') };
+}
+
+export function paintCoach(side: Side, venue: Venue) {
+  const identity = venue.coaches?.[side];
+  const poses = gestures.map(coachPainter(side, venue));
   return {
     buf: poses[0]!, poses, scale: 0.5,
     pose: (r: Reaction | null, reduced: boolean) => gestures.indexOf(gesture(side, !!identity?.press, r, reduced)),

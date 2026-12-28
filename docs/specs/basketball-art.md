@@ -363,6 +363,27 @@ down. Only the block is called, not the shot.
   The player replaced walks back to that seat. `bench.ts` reads the substitutions
   to find the same people there after a seek.
 
+### Timeout huddle
+
+Implemented for [#227](https://github.com/ch-leon/big-coach-basketball/issues/227)
+on 28 December 2026 in `view/huddle.ts`. The first 3.6 seconds of the existing
+seven-second timeout show the bench just above the commentary. The picture follows
+the whistle on the scoreboard. A request waiting for a whistle, a live call and
+a quarter break leave the court alone.
+
+- Your five wear the same kit, faces and numbers as on court. An incoming reserve
+  rises and joins them. A guard below 60% legs bends over to catch his breath.
+  The coach holds a half-court board and points to it for a known set play on
+  your timeout. On their timeout the picture stays with your coach and gives
+  nothing away about theirs.
+- Read accepted changes at the table, then the actual substitutions since the
+  whistle. Omit the picture if there are fewer than five distinct eligible players.
+  Seeking or resuming rebuilds it from the same match. Reduced motion shows the five
+  already gathered. Leave the panel, clocks and restart untouched.
+- Try `#hooplab?seed=7&home=red.legs51&away=blue.coach.plays&tick=25&calls=0h.timeout.f0-6-2-3-4.rfeed,400a.timeout.rbackdoor`.
+  Watch #45 get up beside the bench, then #42 catch his breath. At tick 543
+  Blue have called time and Red’s coach holds the board still.
+
 ### Arena reactions
 
 Implemented for [#230](https://github.com/ch-leon/big-coach-basketball/issues/230)

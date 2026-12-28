@@ -152,6 +152,7 @@ export class HoopLabPanel {
 
     this.calls = p.reel || !ctrl.side ? null : new CallSheet({
       runner: ctrl.runner, side: ctrl.side, plan: () => ctrl.plan(), team: () => ctrl.team(), plays: () => ctrl.plays(), made: () => ctrl.made(),
+      huddle: () => ({ play: ctrl.requestedPlay() }),
       make: (call) => {
         ctrl.make(call);
         hooks.watch.called();
@@ -199,7 +200,7 @@ export class HoopLabPanel {
   sync(through?: number): HoopLabController['runner'] {
     const r = this.ctrl.runner;
     this.watchBar.sync();
-    this.calls?.sync();
+    this.calls?.sync(through);
     const label = r.playing ? '❚❚' : '▶';
     if (this.playBtn.textContent !== label) this.playBtn.textContent = label;
     for (const b of this.speedBtns) b.toggleAttribute('data-active', Number(b.getAttribute('data-speed')) === r.speed);

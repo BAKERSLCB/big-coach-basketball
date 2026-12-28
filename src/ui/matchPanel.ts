@@ -95,8 +95,8 @@ export class MatchPanel {
     this.calls.place(l);
   }
 
-  sync(v: MatchPanelView): void {
-    this.calls.sync();
+  sync(v: MatchPanelView, through: number): void {
+    this.calls.sync(through);
     this.watchBar.sync();
     const floor = v.men.filter((m) => m.place !== null).sort((a, b) => a.place! - b.place!)
       .map((m) => ({ name: m.name, pos: m.pos, fouls: m.fouls, trouble: m.trouble, legs: Math.round(m.legs / 5) * 5 }));
