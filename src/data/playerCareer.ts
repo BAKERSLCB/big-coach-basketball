@@ -1,5 +1,16 @@
 import type { Player } from '../core/state';
 
+// A field goal belongs to the club at the time. Season and round identify
+// a Classic game. League also records the exact competition and fixture.
+export interface FirstBasket {
+  season: number;
+  round: number;
+  teamId: string;
+  opponentId: string;
+  competitionId?: string;
+  fixtureId?: string;
+}
+
 export interface CareerDate { season: number; week: number }
 export type ClubArrival = 'opening' | 'observed' | 'signing' | 'transfer' | 'emergency';
 export type ClubDeparture = 'transfer' | 'release' | 'expiry' | 'retirement';
@@ -14,7 +25,7 @@ export interface ClubSpell {
 export interface PlayerCareerHistory { spells: ClubSpell[]; academyDiscountUsed: boolean }
 /** A final snapshot, without a live contract, fitness or morale. No second live registry. */
 export type RetiredPlayerRecord = Pick<Player,
-  'id' | 'catalogueId' | 'appearanceKey' | 'name' | 'age' | 'position' | 'heightCm' | 'learnedCentre' | 'career' | 'seasonStats' | 'stats' | 'ceilings' | 'traits'
+  'id' | 'catalogueId' | 'appearanceKey' | 'name' | 'age' | 'position' | 'heightCm' | 'learnedCentre' | 'career' | 'firstBasket' | 'seasonStats' | 'stats' | 'ceilings' | 'traits'
   | 'xp' | 'level' | 'unspentPoints' | 'joinedSeason'> & {
     retiredAt: CareerDate;
     clubHistory: PlayerCareerHistory;

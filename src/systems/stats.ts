@@ -9,6 +9,7 @@ import type { MatchResult, PlayerBox } from '../sim/events';
 import { hasTrait, withTrait } from '../data/traits';
 import { emptyTally, foldBox } from './matchEventStats';
 import { matchActors, type MatchSide } from '../sim/matchActors';
+import { withFirstBasket } from './careerBasket';
 import { nextFloor, startSeason, withBase } from './seasonStats';
 
 export { emptyTally, foldBox };
@@ -33,12 +34,14 @@ const add = (a: StatTally, b: StatTally): StatTally => ({
 
 /** Apply one match to the squad: a game and a line for everyone who got on the floor. */
 export function applyMatchStats(squad: readonly Player[], players: readonly PlayerBox[],
-  sheet: MatchSide, season: number): Player[] {
+  sheet: MatchSide, season: number, fixture?: Fixture): Player[] {
   const played = players.filter(p => p.seconds > 0);
   const byId = foldBox(played, sheet);
   const actor = matchActors(sheet);
   const boxes = new Map(played.map(box => [actor({ teamId: box.teamId, playerId: box.playerId, player: box.name })?.id, box] as const));
-  return squad.map((p) => {
+  return squad.map((player) => {
+    const p = fixture && player.firstBasket === null
+      ? withFirstBasket(player, sheet, players, season, fixture) : player;
     const tally = byId.get(p.id);
     if (!tally) return p;
     const delta = { ...tally, games: 1 };

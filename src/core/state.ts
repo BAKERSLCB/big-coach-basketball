@@ -3,7 +3,7 @@
 // instances in state (must JSON round-trip).
 
 import { awaitingCampReplay } from '../systems/parkedLeagueFixture';
-import type { PlayerCareerHistory, PlayerPopulation } from '../data/playerCareer';
+import type { FirstBasket, PlayerCareerHistory, PlayerPopulation } from '../data/playerCareer';
 import { initialPlayerPopulation, installPlayerHistory } from '../systems/playerCareer';
 import type { TeamTactics } from '../match/club/plans';
 import type { CompetitionCareerState } from '../data/competition';
@@ -104,6 +104,8 @@ export interface Player {
   emergencyForPlayerId?: string;
   junior?: boolean; // Academy prospect awaiting signing (default false) — #42
   departed?: boolean; // left the club (contract expired / released): survives free-agent re-rolls — #40
+  /** Missing means unknown history. Only new junior admissions start with a verified zero. */
+  firstBasket?: FirstBasket | null;
   career?: StatTally; // folded from match events — #46
   /** The All-Star contests he has won (systems/allStar.ts), oldest first. Absent: none. */
   allStarWins?: import('../data/allStar').AllStarWin[];

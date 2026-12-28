@@ -157,6 +157,7 @@ function retiredRecord(player: Player, date: CareerDate): RetiredPlayerRecord {
   return structuredClone({ id: p.id, ...(p.catalogueId ? { catalogueId: p.catalogueId } : {}),
     ...(p.appearanceKey ? { appearanceKey: p.appearanceKey } : {}), name: p.name, age: p.age, position: p.position, heightCm: p.heightCm, stats: p.stats, ceilings: p.ceilings, traits: p.traits,
     ...(p.learnedCentre ? {learnedCentre:p.learnedCentre} : {}),
+    ...(p.firstBasket ? { firstBasket: p.firstBasket } : {}),
     ...(p.career === undefined ? {} : { career: p.career }), ...(p.seasonStats === undefined ? {} : { seasonStats: p.seasonStats }),
     ...(p.xp === undefined ? {} : { xp: p.xp }), ...(p.level === undefined ? {} : { level: p.level }),
     ...(p.unspentPoints === undefined ? {} : { unspentPoints: p.unspentPoints }), ...(p.joinedSeason === undefined ? {} : { joinedSeason: p.joinedSeason }),
@@ -240,6 +241,14 @@ function validHistory(value: unknown, clubs: Set<string>, now: CareerDate, owner
   return openOwner === (owner === 'unsigned' ? undefined : owner);
 }
 
+function validFirstBasket(b: unknown, season: number): boolean {
+  if (b === undefined || b === null) return true;
+  const id = (x: unknown) => typeof x === 'string' && x.length > 0;
+  return record(b) && integer(b.season, 1, season) && integer(b.round, 1)
+    && id(b.teamId) && id(b.opponentId) && b.teamId !== b.opponentId
+    && ((b.fixtureId === undefined && b.competitionId === undefined) || (id(b.fixtureId) && id(b.competitionId)));
+}
+
 function validRetired(p: unknown): p is RetiredPlayerRecord {
   if (!record(p) || typeof p.id !== 'string' || !p.id || typeof p.name !== 'string' || !p.name || !integer(p.age, 1)
     || !POSITIONS.includes(p.position as Player['position']) || !record(p.stats) || !record(p.ceilings) || !Array.isArray(p.traits)
@@ -293,6 +302,7 @@ export function validatePlayerPopulation(state: GameState, historyUpperBound: Ca
     if (ids.has(player.id)) return 'Duplicate live player ownership';
     ids.add(player.id);
     if (owner === 'unsigned') unsigned.add(player.id);
+    if (!validFirstBasket(player.firstBasket, historyUpperBound.season)) return 'Invalid first basket record';
     if (!validHistory(player.clubHistory, clubs, historyUpperBound, owner)) return 'Invalid player club history or current owner';
     if ((player.emergencyDealEndSeason !== undefined || player.emergencyForPlayerId !== undefined) && (!integer(player.emergencyDealEndSeason, state.season) || !player.deal || player.deal.endSeason !== player.emergencyDealEndSeason || player.deal.startSeason !== player.deal.endSeason || typeof player.emergencyForPlayerId !== 'string' || !player.emergencyForPlayerId || owner === 'unsigned' || player.clubHistory?.spells.slice(-1)[0]?.arrival !== 'emergency')) return 'Invalid emergency scholarship';
     if (!player.clubHistory.academyDiscountUsed && (owner !== 'unsigned' || !player.junior || player.departed)) return 'Invalid unused Academy discount';
@@ -300,6 +310,7 @@ export function validatePlayerPopulation(state: GameState, historyUpperBound: Ca
   if (new Set(population.shortlistIds).size !== population.shortlistIds.length || population.shortlistIds.some(id => typeof id !== 'string' || !unsigned.has(id))) return 'Invalid unsigned shortlist';
   for (const player of population.retired) {
     if (!validRetired(player) || !validDate(player.retiredAt) || compareDates(player.retiredAt, state) > 0
+      || !validFirstBasket(player.firstBasket, player.retiredAt.season)
       || !validHistory(player.clubHistory, clubs, player.retiredAt, undefined)) return 'Invalid retired player record';
     if (!recordCatalogue(player)) return 'Invalid or duplicate player catalogue ownership';
     if (ids.has(player.id)) return 'Live/archive player collision';

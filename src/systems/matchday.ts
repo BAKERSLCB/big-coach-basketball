@@ -252,9 +252,9 @@ function applyPlayerResult(fixture: Fixture, home: TeamSheet, away: TeamSheet, s
   // The other club's men have a season on record too (#181).
   const theirSheet = ownSheet === home ? away : home;
   settled = { ...settled, league: { ...settled.league, clubs: settled.league.clubs.map(c => c.id !== theirSheet.clubId || !c.squad ? c
-    : { ...c, squad: applyMatchStats(c.squad, sim.players, theirSheet, before.season) }) } };
+    : { ...c, squad: applyMatchStats(c.squad, sim.players, theirSheet, before.season, fixture) }) } };
   const league = !structural || context?.instance.definition.format.kind === 'league';
-  const played = applyMatchStats(before.squad, sim.players, ownSheet, before.season);
+  const played = applyMatchStats(before.squad, sim.players, ownSheet, before.season, fixture);
   const squad = afterMatchLegs(league ? afterMatchMinutes(played, sim, PLAYER_ID, lineupAbsences(before)) : played, sim, PLAYER_ID, before);
   const seriesDecider = isChampionsSeries(context?.instance) && fixture.round === 3;
   commitMatchState(settled, {

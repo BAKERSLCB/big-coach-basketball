@@ -48,7 +48,8 @@ import { activePack } from '../../content';
 import { PLAYER_ID } from '../../systems/fixtures';
 import { DEFAULT_PLAYER_COLORS } from '../../config';
 import { kitFromColors, type Kit } from '../../art/match/kit';
-import { PORTRAIT_H, PORTRAIT_W, TRAINING_KIT, portraitDataUrl } from '../../art/portrait';
+import { drawBall } from '../../art/basketball';
+import { encodeCanvas, PORTRAIT_H, PORTRAIT_W, TRAINING_KIT, portraitDataUrl } from '../../art/portrait';
 import { RAIL_QUERY, ARMED_CLASS, activeScreen, armGuard, armedTap, backButton, button, closeModal, dialogOpen, el, onScreenChange, openModal, segmented, type SegItem } from '../dom';
 import { cardFace, ensureCardPartStyles } from '../cards';
 import { ensurePartsStyles, fitnessTone, skillIcon, starsEl, statTile, statusPill, type Tone } from '../parts';
@@ -503,6 +504,13 @@ ${RECRUIT_NEEDS_CSS}
 .nrl-player-why { display: flex; flex-direction: column; gap: 2px; font-size: 0.6875rem; line-height: 1.35; color: var(--nrl-muted); }
 .nrl-player-why .nrl-attn { color: var(--nrl-neg); }
 /* Record: the lines the first view leaves out (level, potential, condition, tallies, club history). */
+.nrl-first-basket {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 7px 10px;
+  border-inline-start: 3px solid #f69440; background: #312335; border-radius: 3px 7px 7px 3px;
+  color: #fff2d8; font-size: 0.8125rem; line-height: 1.35; overflow-wrap: anywhere;
+}
+.nrl-first-basket img { image-rendering: pixelated; }
+.nrl-first-basket b { font: 700 .85rem var(--nrl-f-label); text-transform: uppercase; color: #ffbf76; }
 .nrl-player-line { font-size: 0.8125rem; line-height: 1.45; color: var(--nrl-text-2); overflow-wrap: anywhere; }
 .nrl-player-line b { color: var(--nrl-muted); font-weight: 500; }
 .nrl-player [data-club-history] { flex: 0 0 auto; }
@@ -1001,11 +1009,21 @@ export function openPlayerPage(player: Player, opened: PlayerContext, opts: {
       const block = state.miniMissions.conditioning?.find(r => r.player.id === p.id);
       const signing = learned && state.miniMissions.results.find(r => r.terms.runKey === learned.runKey);
       const first = signing && formerClubStart(state,signing);
+      const basket = p.firstBasket;
+      const clubName = (id: string) => id === state.clubId ? state.clubName : state.league.clubs.find(c => c.id === id)?.name;
+      const scoringClub = basket && clubName(basket.teamId);
+      const opponent = basket && clubName(basket.opponentId);
+      const game = scoringClub && opponent ? `${scoringClub} v ${opponent}` : scoringClub;
       panel.append(
         ...(m.averages ? [el('div', { class: 'nrl-player-season', attrs: { 'data-season-averages': '' } },
           el('span', { class: 'nrl-label', text: 'This season, a game' }),
           el('dl', {}, ...averageCells(m.averages).map((c) => el('div', { attrs: { title: c.name } }, el('dt', { text: c.head, attrs: { 'aria-label': c.name } }), el('dd', { text: c.value })))))]
           : m.season ? [line('This season', 'No games yet')] : []),
+        ...(basket ? [el('div', { class: 'nrl-first-basket', attrs: {
+          'data-first-basket': '', title: 'First field goal in a competitive game' } },
+          el('img', { attrs: { src: encodeCanvas(drawBall()), width: '18', height: '18', alt: '' } }),
+          el('b', { text: 'First basket' }),
+          el('span', { text: `Season ${basket.season}${game ? ' · ' + game : ''}` }))] : []),
         ...role,
         ...(learned ? [line('At completion',
           `Centre ${effectiveRating(learned.before,'C')} → ${centreUpgrade(learned.before).rating} · ${centreGainText(learned.before)}`,
