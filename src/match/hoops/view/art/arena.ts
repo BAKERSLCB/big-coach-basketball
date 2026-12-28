@@ -19,7 +19,8 @@ import { drawText, textWidth } from '../../../../art/match/font';
 import { HOOPS } from '../../knobs';
 import { cornerDepth, hoopAt, type Dir } from '../../court';
 import { courtToWorld, TILES_PER_M, worldToCourt } from '../layout';
-import { at, bareFloor, farWalls, HALLS, HOUSE, nearFloor, queueSize, SEAT_Z, shedSign, sidings, type Venue } from './hall';
+import { at, bareFloor, CANTEEN, farWalls, HALLS, homeEnd, HOUSE, nearFloor, SEAT_Z, shedSign, sidings, visitorsFrom, type Venue } from './hall';
+import { apron, finishFloor } from './floorMarks';
 import { CHALK, INK, KIT_BASE, ramp, type Ramp } from './look';
 
 const L = (): number => HOOPS.court.length;
@@ -86,23 +87,6 @@ export function courtToTexel(a: ArenaMap, x: number, y: number): { i: number; j:
 export const WOOD = [0xd99a5c, 0xd29355, 0xdfa467, 0xcd8d4e] as const;
 const GRAIN = 0xc08049;
 const SEAM = 0xa86b3a;
-/** Visible at playing zoom, even when the roof and the back rows are out of frame. */
-function apron(x: number, y: number, base: number): number {
-  const end = Math.max(-x, x - L());
-  const side = Math.max(-y, y - W());
-  const out = Math.max(end, side);
-  const along = side > end ? x : y;
-  if (LEVEL === 2) {
-    // The Leisure Centre's teal rubber border with a line of woven chevrons.
-    const chevron = (along + Math.abs(out - 1.2) + 4) % 2;
-    if (out > 0.65 && out < 1.75 && chevron < 0.45) return 0x529994;
-    return mix(base, out < 0.4 ? 0x7ac5be : 0x1b6064, 0.93);
-  }
-  // Arena. Two fine inlaid gold edges, a dim row of diamonds between them.
-  if (out < 0.28 || (out > 1.95 && out < 2.08)) return 0xd4aa59;
-  if (Math.max(Math.abs(out - 1.1), Math.abs((along + 6) % 3 - 1.5)) < 0.29) return 0x495475;
-  return mix(base, 0x162443, 0.94);
-}
 const WALKWAY = 0x9a92a0;
 const WALKWAY_SEAM = 0x87808f;
 /** The rugby stand's concrete under arena light. */
@@ -260,12 +244,14 @@ function floorAt(x: number, y: number, i: number, j: number): number | null {
     const s = 1.2;
     return x - Math.floor(x / s) * s < 0.08 || y - Math.floor(y / s) * s < 0.08 ? WALKWAY_SEAM : WALKWAY;
   }
-  const base = wood(x, y, i, j);
+  // The Arena is laid in alternating parquet panels.
+  const cross = LEVEL === 3 && (Math.floor(x / 2.5) + Math.floor(y / 2.5)) % 2 === 1;
+  const base = cross ? shade(wood(y, x, i, j), 0.93) : wood(x, y, i, j);
   // The boundary: bold, on both sides of the edge.
   const inX = x >= -BOLD && x <= c.length + BOLD;
   const inY = y >= -BOLD && y <= c.width + BOLD;
   if ((inY && (Math.abs(x) < BOLD || Math.abs(x - c.length) < BOLD)) || (inX && (Math.abs(y) < BOLD || Math.abs(y - c.width) < BOLD))) return CHALK;
-  if (x < 0 || x > c.length || y < 0 || y > c.width) return apron(x, y, base);
+  if (x < 0 || x > c.length || y < 0 || y > c.width) return apron(LEVEL, x, y, base);
   const midX = c.length / 2;
   const mark = emblem(x, y, 1 / 14);
   if (mark !== null) return mark;
@@ -274,11 +260,11 @@ function floorAt(x: number, y: number, i: number, j: number): number | null {
   const hoop = hoopAt(dir);
   const depth = dir > 0 ? c.length - x : x;
   const across = Math.abs(y - c.width / 2);
-  // The key in the home colour; inside the three-point line a touch paler.
-  if (depth < c.freeThrowLine && across < c.keyWidth / 2) return mix(EMBLEM.key, base, 0.18);
+  // The key in the home colour. Inside the three-point line a touch paler.
+  if (depth < c.freeThrowLine && across < c.keyWidth / 2) return finishFloor(LEVEL, x, y, i, j, mix(EMBLEM.key, base, LEVEL === 2 ? 0.12 : 0.04));
   const inArc = depth <= cornerDepth() ? across < c.threeCorner : Math.hypot(x - hoop.x, y - hoop.y) < c.threeArc;
   const maple = inArc ? mix(base, 0xfff1da, 0.13) : base;
-  return LEVEL === 2 ? mix(maple, 0xf7edcd, 0.18) : maple;
+  return finishFloor(LEVEL, x, y, i, j, maple);
 }
 
 function put(b: PixelBuffer, i: number, j: number, c: number): void {
@@ -354,11 +340,16 @@ function hoarding(cv: Canvas3D, x: number, y: number, len: number, dir: 1 | -1, 
   const plot = (u: number, r: number, c: number, alpha = 1): void => cv.buf.set(Math.round(s.x) + u, Math.round(s.y) + dir * Math.floor(u / 2) - HOARD_H + r, c, alpha);
   for (let u = 0; u < len; u++) {
     const p = PANELS[(Math.floor(u / px) + seed) % PANELS.length]!;
-    for (let r = 0; r < HOARD_H; r++) plot(u, r, r === 0 || u % px === 0 ? FRAME : r === 1 ? mix(p.bg, 0xffffff, 0.25) : r === HOARD_H - 1 ? shade(p.bg, 0.7) : p.bg);
-    // Static LED edge lights in the Arena. Keep the five lettering rows clear.
-    if (LEVEL === 3 && u % px !== 0 && u % 3 !== 0) {
-      plot(u, 1, mix(p.bg, 0xffffff, 0.65));
-      plot(u, 8, mix(p.bg, 0xffffff, 0.42));
+    if (LEVEL === 3) {
+      // A fixed LED grille and a pair of lit rails. Lettering goes on last.
+      const dark = mix(0x0c1429, p.bg, 0.2);
+      const dot = mix(dark, p.bg, 0.25);
+      for (let r = 0; r < HOARD_H; r++) {
+        const edge = (r === 1 || r === 8) && u % 3 !== 0;
+        plot(u, r, u % px === 0 ? FRAME : edge ? mix(p.bg, CHALK, 0.29) : (r + u) % 2 ? dark : dot);
+      }
+    } else {
+      for (let r = 0; r < HOARD_H; r++) plot(u, r, r === 0 || u % px === 0 ? FRAME : r === 1 ? mix(p.bg, 0xffffff, 0.25) : r === HOARD_H - 1 ? shade(p.bg, 0.7) : p.bg);
     }
     plot(u, HOARD_H, 0x000000, 0.3);
     plot(u, HOARD_H + 1, 0x000000, 0.15);
@@ -367,7 +358,7 @@ function hoarding(cv: Canvas3D, x: number, y: number, len: number, dir: 1 | -1, 
     const p = PANELS[(k + seed) % PANELS.length]!;
     const from = k * px + Math.floor((px - textWidth(p.text)) / 2);
     drawText(p.text, (gx, gy) => {
-      if (from + gx < len) plot(from + gx, 2 + gy, p.fg);
+      if (from + gx < len) plot(from + gx, 2 + gy, LEVEL === 3 ? mix(p.bg, CHALK, 0.73) : p.fg);
     });
   }
 }
@@ -376,15 +367,25 @@ function hoarding(cv: Canvas3D, x: number, y: number, len: number, dir: 1 | -1, 
 function farStands(cv: Canvas3D, a: ArenaMap, rows: number, x1: number): void {
   const y1 = nearSide();
   const back0 = -(ROW_FROM + rows * ROW_D);
-  const top = ROW_BASE + (rows - 1) * ROW_RISE + WALL_H;
-  const wall = (dark: number) => (_u: number, v: number): number => {
-    if (v > top - 2) return shade(KIT_BASE.home.trim, dark);
-    if (v > top - 5) return shade(KIT_BASE.home.jersey, dark);
-    return shade(Math.floor(v) % 7 === 6 ? WALL_SEAM : WALL, dark);
-  };
+  const top = ROW_BASE + (rows - 1) * ROW_RISE + WALL_H + 23;
   if (rows === ROWS) {
-    cv.face(at(FAR, FAR), at(x1, FAR), 0, top, WALL, wall(1));
-    cv.face(at(FAR, y1), at(FAR, FAR), 0, top, WALL, wall(0.86));
+    // Fixed banks of lamps, with a dark mounting rail above the audience.
+    // Leave the panels under it blank for real banners and retired shirts.
+    const wall = (width: number, dark: number) => (u: number, v: number): number => {
+      const along = u * width;
+      const pod = Math.abs(along % 76 - 38);
+      const drop = top - v;
+      if (drop < 2) return 0x586889;
+      if (drop < 10) {
+        if (pod < 13 && drop > 3 && drop < 8) return Math.floor(pod) % 5 < 3 ? 0xdceef9 : 0x465573;
+        return 0x171d35;
+      }
+      const c = Math.floor(v) % 9 === 1 || along % 38 < 1 ? WALL_SEAM : WALL;
+      const light = Math.max(0, 1 - drop / 53) * Math.max(0, 1 - pod / (11 + drop * 0.5));
+      return shade(mix(c, 0x91bbfb, light * 0.46), dark);
+    };
+    cv.face(at(FAR, FAR), at(x1, FAR), 0, top, WALL, wall(courtToWorld(x1 - FAR, 0).x, 1));
+    cv.face(at(FAR, y1), at(FAR, FAR), 0, top, WALL, wall(courtToWorld(y1 - FAR, 0).x, 0.86));
   }
   const p = { x: 0, y: 0 };
   for (let k = rows - 1; k >= 0; k--) {
@@ -394,16 +395,16 @@ function farStands(cv: Canvas3D, a: ArenaMap, rows: number, x1: number): void {
     const step = (dark: number) => (_u: number, v: number): number => shade(v > z - 1.5 ? RISER_TOP : RISER, dark);
     cv.face(at(front, front), at(x1, front), 0, z, RISER, step(1));
     cv.face(at(front, y1), at(front, front), 0, z, RISER, step(0.84));
-    // The tread, with a row of seats along its back half: the home side's round the far end, the away side's at the other.
+    // Concrete below the individual chairs, with a lit step in the Arena.
     const tread = (i: number, j: number): number => {
       worldToCourt(a.x + i + 0.5, a.y + j + 0.5 + z, p);
       const t = (front - Math.min(p.x, p.y)) / ROW_D;
+      if (rows === ROWS) {
+        if (t < 0.12) return (i + k * 13) % 36 < 8 ? 0xa0bceb : 0x59648b;
+        return t < 0.46 ? 0x333b55 : 0x232b48;
+      }
       if (t < 0.12) return mix(TREAD, 0xffffff, 0.3);
-      if (t < 0.45) return TREAD;
-      const run = p.y < p.x ? p.x : p.y;
-      const colour = p.x > L() * 0.62 ? KIT_BASE.away.jersey : KIT_BASE.home.jersey;
-      const seat = shade(colour, k % 2 === 0 ? 0.8 : 0.66);
-      return (((run * 1.25) % 1) + 1) % 1 < 0.75 ? seat : shade(seat, 0.72);
+      return t < 0.46 ? TREAD : 0x615d70;
     };
     cv.poly([at(back, back, z), at(x1, back, z), at(x1, front, z), at(back, front, z)], TREAD, tread);
     cv.poly([at(back, back, z), at(front, back, z), at(front, y1, z), at(back, y1, z)], TREAD, tread);
@@ -440,6 +441,46 @@ function nearTerraces(cv: Canvas3D, rows: number): void {
   const top = NEAR_BASE + (rows - 1) * NEAR_RISE;
   cv.face(at(-ROW_FROM, y1), at(x1, y1), 0, top, RISER);
   cv.face(at(x1, y1), at(x1, -ROW_FROM), 0, top, shade(RISER, 0.85));
+}
+
+/** Backrests follow the same ticket positions, even when nobody turns up.
+ * On the near terraces we see the shell. On the far bank, the folded seat. */
+function mouldedSeats(cv: Canvas3D, venue: Venue): void {
+  const shell = [
+    '...hhhhhhhh...',
+    '..hlllllllld..',
+    '.hlllddddllld.',
+    '.hlllddddllld.',
+    '.hlllllllllld.',
+    '.hlbbbbbbbbld.',
+    '.dlbbbbbbbbld.',
+    '..dbbbbbbbbd..',
+    '..dddddddddd..',
+    '...k......k...',
+  ];
+  const cushion = [
+    '....hhhhhh....',
+    '...hllllllhb..',
+    '..hbbbbbbbblk.',
+    '..hbbbbbbbbdk.',
+    '..hbbbbbbbbdk.',
+    '.bhbbbbbbbbdk.',
+    'hlhddddddddlk.',
+    'hblllllllllbdk',
+    'hdbbbbbbbbbbdk',
+    '.kddddddddddk.',
+    '..kd......dk..',
+  ];
+  const centre = venue.level === 2;
+  const mixed = centre ? 0x33787d : 0x394d7d;
+  for (const s of arenaSeats({ ...venue, fill: 1 })) {
+    const near = s.view === 'back';
+    if (s.atCounter) continue;
+    const colour = s.bay === 'mixed' ? mixed : mix(KIT_BASE[s.bay].jersey, mixed, 0.33);
+    const b = shade(colour, (near ? 0.76 : 0.96) - s.row * 0.05);
+    const palette = { k: 0x232436, d: shade(b, 0.58), b, l: mix(b, CHALK, 0.15), h: mix(b, CHALK, centre ? 0.28 : 0.37) };
+    cv.buf.sprite(near ? shell : cushion, palette, s.x - cv.ox - 7, s.y - cv.oy - 7);
+  }
 }
 
 /** The scorer's table: a long low box at half-way, the two sides' colours along its front. */
@@ -483,7 +524,11 @@ export function paintArena(venue: Venue = HOUSE): { map: ArenaMap; buf: PixelBuf
   if (hall.rows > 0 && level > 1) farStands(cv, map, hall.rows, hall.standTo * place.x1);
   if (level !== 3) nearFloor(cv, level, place);
   paintFloor(map, cv.buf, level);
-  if (level !== 3) sidings(cv, level, place, queueSize(venue));
+  if (hall.nearRows > 0) {
+    nearTerraces(cv, hall.nearRows);
+    mouldedSeats(cv, venue);
+  }
+  if (level !== 3) sidings(cv, level, place, !!venue.neutral);
   shedSign(cv, level, place.wall);
   // The signs that are paid for go up first, along the far sideline and then the far baseline. The
   // bigger halls fill the rest with the house's own; the smaller ones have no hoardings but these.
@@ -498,7 +543,6 @@ export function paintArena(venue: Venue = HOUSE): { map: ArenaMap; buf: PixelBuf
   if (own || rest.length) hoarding(cv, -HOARD_OUT, nearSide(), own ? base : Math.min(base, rest.length * px), -1, rest.length ? 0 : 3, own ? [...rest, ...panels()] : rest, px);
   if (cups > 0) trophyStand(cv, cups);
   scorersTable(cv);
-  if (hall.nearRows > 0) nearTerraces(cv, hall.nearRows);
   return { map, buf: cv.buf };
 }
 
@@ -507,8 +551,10 @@ export interface ArenaSeat {
   /** World px, on the seat. */
   x: number;
   y: number;
-  /** Seen from the front (the far stands) or from behind (the near terraces). */
+  /** Seen from the front (the far stands) or from behind (the terraces and canteen). */
   view: 'front' | 'back';
+  /** A back-row ticket at the Leisure Centre's canteen rail. */
+  atCounter?: true;
   /** Zero is the row at the rail. */
   row: number;
   /** Whose fans mostly sit here: the home side's round the far baseline, the away side's at the other end. */
@@ -526,24 +572,34 @@ export function arenaSeats({ level, fill, neutral }: Venue = HOUSE): ArenaSeat[]
   const flat = level < 2;
   const seats: ArenaSeat[] = [];
   let id = 0;
-  const sit = (row: number, x: number, y: number, z: number, view: ArenaSeat['view'], bay: ArenaSeat['bay']): void => {
+  const sit = (row: number, x: number, y: number, z: number, view: ArenaSeat['view'] | 'counter', bay: ArenaSeat['bay']): void => {
     id++;
     if (noise2(id, 3, 77) < 1 - fill) return;
     const w = courtToWorld(x, y);
-    seats.push({ x: Math.round(w.x), y: Math.round(w.y - z), view, row, bay: neutral ? 'mixed' : bay, r: noise2(id, 7, 99) });
+    const place = view === 'counter' ? { view: 'back', atCounter: true } as const : { view };
+    seats.push({ x: Math.round(w.x), y: Math.round(w.y - z), ...place, row, bay: neutral ? 'mixed' : bay, r: noise2(id, 7, 99) });
   };
   const jitter = (): number => (noise2(id, 1, 5) - 0.5) * 0.2;
   for (let k = 0; k < hall.rows; k++) {
     const o = -(ROW_FROM + (k + 0.62) * ROW_D);
     const z = flat ? SEAT_Z + k * level * 5 : ROW_BASE + k * ROW_RISE;
-    for (let x = o + 0.4; x < nearEnd() * hall.standTo - 0.5; x += SEAT_M) sit(k, x + jitter(), o, z, 'front', x > L() * 0.62 ? 'away' : x < L() * 0.3 ? 'home' : 'mixed');
+    const end = nearEnd() * hall.standTo;
+    for (let x = o + 0.4; x < end - 0.5; x += SEAT_M) {
+      const bay = x > visitorsFrom() ? 'away' : x < homeEnd() ? 'home' : 'mixed';
+      // The last five back-row tickets at the Centre watch from the canteen
+      // rail. Keep their gate rolls, identities and sections, even on a seek.
+      const fromEnd = Math.floor((end - 0.5 - x) / SEAT_M);
+      if (level === 2 && k === hall.rows - 1 && fromEnd < CANTEEN.places) {
+        sit(k, nearEnd() - 0.3 - fromEnd * CANTEEN.spacing, CANTEEN.rail, SEAT_Z, 'counter', bay);
+      } else sit(k, x + jitter(), o, z, 'front', bay);
+    }
     for (let y = o + 0.4 + SEAT_M; hall.ends && y < nearSide() - 0.5; y += SEAT_M) sit(k, o, y + jitter(), z, 'front', 'home');
   }
   for (let k = 0; k < hall.nearRows; k++) {
     const z = NEAR_BASE + k * NEAR_RISE;
     const y = nearSide() + (k + 0.4) * ROW_D;
     const x = nearEnd() + (k + 0.4) * ROW_D;
-    for (let u = -ROW_FROM + 0.6; u < x; u += SEAT_M) sit(k, u + jitter(), y, z, 'back', u > L() * 0.62 ? 'away' : 'mixed');
+    for (let u = -ROW_FROM + 0.6; u < x; u += SEAT_M) sit(k, u + jitter(), y, z, 'back', u > visitorsFrom() ? 'away' : 'mixed');
     for (let v = -ROW_FROM + 0.6; v < y - 0.8; v += SEAT_M) sit(k, x, v + jitter(), z, 'back', v < W() * 0.24 ? 'away' : 'home');
   }
   return seats.sort((p, q) => p.y - q.y || p.x - q.x);

@@ -1,13 +1,16 @@
 // tests/match/hoops/hall.test.ts — the four home courts a club match is played in: a picture and
-// a crowd for each level, a fuller house for a bigger gate, and the lab's arena left as it was.
+// a crowd for each level, a fuller house for a bigger gate, and the lab playing in the Arena.
 import { describe, expect, it } from 'vitest';
+import { labSides } from '../../../src/match/hoops/sheets';
+import { HoopsSim } from '../../../src/match/hoops/sim';
 import { HOOPS } from '../../../src/match/hoops/knobs';
-import { textWidth } from '../../../src/art/match/font';
+import { CROWD_BASE, CROWD_FW, POSE_LIFT } from '../../../src/art/match/crowd';
+import { drawText, textWidth } from '../../../src/art/match/font';
 import { COURTSIDE_SIGNS } from '../../../src/data/sponsors';
 import { arenaMap, arenaSeats, FAR_SIGNS, farStrip, paintArena, SIGN_PX } from '../../../src/match/hoops/view/art/arena';
-import { crowd } from '../../../src/match/hoops/view/art/crowd';
+import { crowd, paintCourtside } from '../../../src/match/hoops/view/art/crowd';
 import { HOUSE } from '../../../src/match/hoops/view/art/hall';
-import { courtToWorld, worldToCourt } from '../../../src/match/hoops/view/layout';
+import { cameraTarget, courtToWorld, hoopsLayout, TICKER_H, worldToCourt } from '../../../src/match/hoops/view/layout';
 import { lamp, spotlight } from '../../../src/match/hoops/view/lights';
 
 const LEVELS = [0, 1, 2, 3] as const;
@@ -29,22 +32,103 @@ describe('the four home courts', () => {
     expect(new Set(colours).size).toBe(4);
   });
 
-  it('removes the canteen queue at a closed gate without repainting the court or signs', () => {
-    const empty = paintArena({ level: 2, fill: 0 });
-    const full = paintArena({ level: 2, fill: 1 });
-    const { map, buf } = empty;
-    const canteen = courtToWorld(HOOPS.court.length, 0);
-    let changed = 0;
-    for (let i = 0; i < buf.data.length; i += 4) {
-      if (buf.data[i] === full.buf.data[i] && buf.data[i + 1] === full.buf.data[i + 1] && buf.data[i + 2] === full.buf.data[i + 2]) continue;
-      const x = (i / 4) % buf.w + map.x;
-      const y = Math.floor(i / 4 / buf.w) + map.y;
-      expect(x).toBeGreaterThan(canteen.x);
-      expect(y).toBeLessThan(canteen.y);
-      changed++;
+  it('queues real supporters at the Leisure Centre, with room for each face and no people baked into the floor', () => {
+    for (const level of LEVELS) {
+      const venue = { level, fill: 1 };
+      const fans = crowd(venue);
+      const queue = fans.filter(f => f.atCounter);
+      expect(fans).toHaveLength([23, 47, 145, 287][level]!);
+      expect(queue).toHaveLength(level === 2 ? 5 : 0);
+      expect(same(paintArena(venue).buf.data, paintArena({ level, fill: 0 }).buf.data)).toBe(true);
+      if (level !== 2) continue;
+      const sparse = crowd({ level, fill: 0.17 });
+      expect(queue.filter(q => sparse.some(f => f.r === q.r))).toHaveLength(1);
+      for (const [i, fan] of queue.entries()) {
+        expect(fan.view).toBe('back');
+        if (i) expect(fan.x - queue[i - 1]!.x).toBeGreaterThanOrEqual(CROWD_FW);
+        // Even at the low edge of a back, leave the front sponsor hoarding clear.
+        expect(worldToCourt(fan.x - CROWD_FW / 2, fan.y + 1).y).toBeLessThan(-3.3);
+      }
     }
-    expect(changed).toBeGreaterThan(100);
-    expect(same(paintArena({ level: 2, fill: 0 }).buf.data, buf.data)).toBe(true);
+  });
+
+  it('gives each near supporter a seat back, visible even when the gate is closed', () => {
+    for (const level of [2, 3] as const) {
+      const { buf, map } = arts[level]!;
+      const terraces = arenaSeats({ level, fill: 1 }).filter(f => f.view === 'back' && !f.atCounter);
+      for (const seat of terraces) {
+        const swatch = new Set<number>();
+        for (let dy = -6; dy <= 2; dy++) swatch.add(buf.get(seat.x - map.x, seat.y + dy - map.y).color);
+        expect(swatch.size, `seat at ${seat.x}, ${seat.y}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('puts every sponsor on in full, even under the Arena lights', () => {
+    const signs = Object.values(COURTSIDE_SIGNS);
+    for (const level of LEVELS) {
+      const lit = paintArena({ level, fill: 1, signs });
+      const blank = paintArena({ level, fill: 1, signs: signs.map(() => '') });
+      let shown = 0;
+      for (let i = 0; i < lit.buf.data.length; i += 4) {
+        if (lit.buf.data[i] !== blank.buf.data[i] || lit.buf.data[i + 1] !== blank.buf.data[i + 1] || lit.buf.data[i + 2] !== blank.buf.data[i + 2]) shown++;
+      }
+      let letters = 0;
+      for (const sign of signs) drawText(sign, () => letters++);
+      expect(shown).toEqual(letters);
+    }
+  });
+
+  it('marks both keys differently at playing zoom, even under the same two shirts', () => {
+    for (const x of [3, HOOPS.court.length - 3]) {
+      const p = courtToWorld(x, HOOPS.court.width / 2 - 1.3);
+      const finishes = arts.map(({ map, buf }) => buf.get(p.x - map.x, p.y - map.y).color);
+      expect(new Set(finishes).size).toBe(4);
+    }
+  });
+
+  it('shows the entire Shed message in each hall during the same passage at 1x', () => {
+    const { home, away } = labSides('red', 'blue');
+    const match = new HoopsSim(home, away, 7);
+    const layout = hoopsLayout({ w: 667, h: 375 });
+    const { w, h } = layout.view;
+    const shots: { x: number; y: number }[] = [];
+    for (let tick = 1; tick <= 774; tick++) {
+      match.step();
+      if (tick >= 475) shots.push(cameraTarget(layout, match.snapshot()));
+    }
+    for (const level of LEVELS) {
+      const { map, buf } = arts[level]!;
+      const ink: { x: number; y: number }[] = [];
+      for (let j = 0; j < buf.h; j++) for (let i = 0; i < buf.w; i++) {
+        if (buf.get(i, j).color === 0x9d3f2c) ink.push({ x: map.x + i, y: map.y + j });
+      }
+      expect(ink.length).toBeGreaterThan(100);
+      const visible = shots.some(c => ink.every(p => Math.abs(p.x - c.x) < w / 2 && p.y > c.y - h / 2 && p.y < c.y + h / 2 - TICKER_H / layout.artPx));
+      expect(visible, `level ${level}`).toBe(true);
+    }
+  });
+
+  it('puts the old lettering above the back row even during a full-house cheer', () => {
+    for (const level of LEVELS) {
+      const venue = { level, fill: 1, signs: Object.values(COURTSIDE_SIGNS) };
+      const { buf, map } = paintArena(venue);
+      const fans = crowd(venue);
+      const high = CROWD_BASE + Math.max(...Object.values(POSE_LIFT));
+      const check = (x: number, y: number) => {
+        if (buf.get(x - map.x, y - map.y).color === 0x9d3f2c) throw new Error(`Covered letter in level ${level} at ${x}, ${y}`);
+      };
+      for (const f of fans) {
+        for (let y = f.y - high; y <= f.y; y++) {
+          for (let x = f.x - CROWD_FW / 2; x < f.x + CROWD_FW / 2; x++) check(x, y);
+        }
+      }
+      for (const prop of paintCourtside(venue, fans).filter(c => c.stand)) {
+        for (const pose of prop.poses!) for (let y = 0; y < pose.h; y++) for (let x = 0; x < pose.w; x++) {
+          if (pose.get(x, y).alpha) check(x + prop.x, y + prop.y);
+        }
+      }
+    }
   });
 
   it('keeps the original sign intact when the hall changes or sponsors buy the boards', () => {
