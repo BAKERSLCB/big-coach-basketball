@@ -6,6 +6,8 @@ import { Stage } from '../../../src/match/hoops/view/stage';
 import { HoopsSim, hoopsFactory } from '../../../src/match/hoops/sim';
 import { HOOPS } from '../../../src/match/hoops/knobs';
 import type { HoopsEvent } from '../../../src/match/hoops/snapshot';
+import { emptyMoments } from '../../../src/match/hoops/view/anim';
+import { TableWalk } from '../../../src/match/hoops/view/tableWalk';
 import { BenchView } from '../../../src/match/hoops/view/bench';
 import { benchRush, frameRush, rushPose } from '../../../src/match/hoops/view/ending';
 import { clearHeight, courtToWorld, hoopsLayout, worldToCourt } from '../../../src/match/hoops/view/layout';
@@ -23,7 +25,10 @@ function ending(side: 'home' | 'away' = 'home') {
   const make: HoopsEvent = { kind: 'make', tick: horn - 1, side, man: id, points: 2, text: '' };
   s.goAhead = { tick: make.tick, game: TICK_S };
   const end: HoopsEvent = { kind: 'end', tick: horn, side, quarter: 4, text: '' };
-  const bench = new BenchView(s);
+  const table = new TableWalk();
+  table.read(s, s, []);
+  const bench = new BenchView(table, s);
+  bench.update(s, horn, [], emptyMoments());
   for (const [i, t] of bench.seats.entries()) {
     const start = courtToWorld(i < 5 ? 10 - 2 * i : 18 + 2 * (i - 5), 17.7);
     t.x = start.x;

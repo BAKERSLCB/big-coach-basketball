@@ -367,8 +367,29 @@ down. Only the block is called, not the shot.
 - **Benches.** The scorer’s table sits at halfway. Each coach stands between the
   inside pair and the outer three on their own bench. The match’s five real reserves
   have their own faces and numbers. A player sent for gets up and waits at the table.
-  The player replaced walks back to that seat. `bench.ts` reads the substitutions
-  to find the same people there after a seek.
+  The player replaced walks back to that seat.
+
+### At the scorer’s table
+
+Implemented for [#158](https://github.com/ch-leon/big-coach-basketball/issues/158)
+on 28 December 2026. Try Red v Blue, seed 29 at tick 4390 and again at 11250.
+Five Red players and four Blue players change at the later whistle.
+
+- `tableWalk.ts` follows each player at the match’s fixed step. Reserves line up
+  in seat order. Those coming off aim for separate spots from the whistle, take
+  a step around one another and file back along the inside lane. If a timeout
+  calls more players over before the first group sits down, the two groups can
+  pass in front of the seats. They leave a gap for the next reserve to run on.
+  No step exceeds the match’s sprint speed. The substitution still happens on
+  its recorded tick, even if someone has farther to walk. A seek retraces those
+  same steps.
+- In `bench.ts` a routine change earns a breath. An injured player trudges back.
+  Only a confirmed foul-out substitution draws a look back, open hands and
+  dropped shoulders over the first 1.25 seconds of the walk. The replacement
+  runs on independently. Watch Blue #24 and #36 in seed 18 at 11337.
+- Reduced motion keeps the shirt numbers and the reason above the pair, skips
+  the gesture and holds the seated pose. Injured and disqualified players stay
+  seated through a later celebration.
 
 ### Timeout huddle
 

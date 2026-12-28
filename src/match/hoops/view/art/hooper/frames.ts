@@ -26,7 +26,7 @@ export function pictureKey(p: HooperPicture): string {
   const r = p.response;
   const response = r ? `/${r.kind}${r.beat}${r.hand ?? ''}${r.faceOnly ? 'f' : ''}${r.tired ? 't' : ''}` : '';
   const s = p.signal;
-  const signal = s ? `/${s.kind}${s.beat}${s.near ? '-' : '+'}${s.gaze}${s.pitch ?? ''}` : '';
+  const signal = p.exit ? '/exit-' + p.exit : s ? `/${s.kind}${s.beat}${s.near ? '-' : '+'}${s.gaze}${s.pitch ?? ''}` : '';
   const contact = p.contact ? `@${p.contact.x},${p.contact.up}` : '';
   const loose = p.anim === 'dribble' || p.anim === 'defend' || screenAction(p.anim);
   const swat = p.anim === 'contest' && p.swat ? `/${p.swat.angle}/${p.swat.bend}` : '';

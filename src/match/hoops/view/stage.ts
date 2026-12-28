@@ -24,7 +24,7 @@ import { CENTRE, FLOOR, hooperPose, WIDTH } from './art/hooper/poses';
 import { swatTarget } from './art/hooper/swat';
 import { FRAMES, GATHERED, holding, PICKUP, RELEASED, type HoopsAnim, type HooperPicture, type View, type Weight } from './art/hooper/picture';
 import { RIM_RX } from './art/hoop';
-import { BENCH, BenchView, changeNo, offAt } from './bench';
+import { BenchView, walkPose } from './bench';
 import { courtToWorld, headingToScreen, keepInWindow, LIFT_PX, worldToCourt } from './layout';
 import { guardSlide } from './guardSlide';
 import { FINISH, SHOW, ringBend, turnAt, yawAt, type Show } from './show/choreo';
@@ -97,8 +97,7 @@ export interface StageBody {
   /** How far he still is from the sim's spot, once whatever had him elsewhere is over: it closes quickly. */
   slip: { x: number; ground: number };
   slipping: boolean;
-  /** How far a man just on still is behind the match, world px: he runs on from where he was waiting. */
-  late: { x: number; ground: number };
+  atTable: boolean;
   /** Where a dunk put him: the floor under a man knocked down by it, or where the dunker was as it went in, and the tick it did. */
   fell: { x: number; ground: number; up: number; tick: number };
   /** The tick (with fraction) his gather began, or NaN. */
@@ -229,7 +228,7 @@ export class Stage {
   constructor(s: HoopsSnapshot, lookFor?: LookFor, readonly offBall = new OffBall(), private readonly calm = false) {
     this.men = hooperMen(s.men, lookFor);
     this.dunks = { preferred: this.men.map(h => h.look.motion?.dunk), chosen: new WeakMap() };
-    this.bench = new BenchView(s);
+    this.bench = new BenchView(this.offBall.table, s);
     this.bench.reducedMotion = this.calm;
     this.dribbles = s.players.map(() => new Dribble());
     this.bodies = s.players.map((p) => this.men[p.man]!).map((hooper, i) => ({
@@ -246,7 +245,7 @@ export class Stage {
       airborne: false,
       slip: { x: 0, ground: 0 },
       slipping: false,
-      late: { x: 0, ground: 0 },
+      atTable: false,
       fell: { x: 0, ground: 0, up: 0, tick: NaN },
       gatherFrom: NaN,
     }));
@@ -278,14 +277,12 @@ export class Stage {
         && chase.kind === 'loose') {
       this.ctx.lateRebound = 'floor';
     }
-    // Play picks up from the snapshot before the one a seek or a step stopped on: a tick back is a jump to the bench.
-    const again = jumped || this.ctx.snap.tick < this.lastTick;
     // The lab's single-tick button has zero elapsed play time. Keep the dribble
     // across consecutive steps, but discard any unfinished transfer on a seek.
     const step = jumped && dt === 0 && this.lastTick >= 0 && this.ctx.snap.tick === this.lastTick + 1;
     this.lastTick = this.ctx.snap.tick;
-    this.changeOver(again);
-    this.bench.update(this.ctx.snap, this.ctx.time, history, dt, again, this.moments, (place) => ({ x: this.bodies[place]!.x, y: this.bodies[place]!.ground }));
+    this.offBall.read(prev, cur, history);
+    this.bench.update(this.ctx.snap, this.ctx.time, history, this.moments);
     const move = driveMove(this.ctx.snap, this.ctx.time, this.men);
     for (let i = 0; i < this.bodies.length; i++) this.body(i, prev, cur, alpha, dt, jumped, step, move, history);
     if (this.ctx.snap.impact) meetLob(this.ctx.snap, this.ctx.time, this.bodies);
@@ -300,7 +297,6 @@ export class Stage {
       if (thief.picture.swipe === 'tip' && thief.picture.frame === 2) this.reach(thief, true);
     }
     this.swat();
-    this.offBall.read(prev, cur);
     this.offBall.show(this.ctx.snap, this.ctx.time, this.bodies, this.ball, this.calm);
   }
 
@@ -326,48 +322,6 @@ export class Stage {
     this.flight = dunk ? t0 : NaN;
   }
 
-  /** Whoever has just taken a place runs on from where he was waiting for it. */
-  private changeOver(jumped: boolean): void {
-    this.bodies.forEach((b, i) => {
-      const man = this.ctx.snap.players[i]!.man;
-      if (jumped) b.late.x = b.late.ground = 0;
-      else if (this.men[man] !== b.hooper) {
-        const from = this.bench.where(man, this.pt);
-        // (Against the sim's own spot, which `body` puts him on.)
-        const at = courtToWorld(this.ctx.snap.players[i]!.at.x, this.ctx.snap.players[i]!.at.y, 0, this.vec);
-        b.late.x = from ? from.x - at.x : 0;
-        b.late.ground = from ? from.y - at.y : 0;
-        b.motion.lift = 0;
-        b.away = b.slipping = false;
-      }
-    });
-  }
-
-  /** Coming off, he makes for his own spot at the table, clear of the next man; just on, he runs in from his. */
-  private atTable(i: number, now: HoopsSnapshot, dt: number): boolean {
-    const b = this.bodies[i]!;
-    const c = now.changes.find((q) => q.player === i);
-    if (c) {
-      const p = now.players[i]!;
-      const to = offAt(p.side, changeNo(c));
-      const w = smooth(1 - (Math.hypot(p.at.x - c.at.x, p.at.y - c.at.y) - HOOPS.subs.reach) / BENCH.ease);
-      courtToWorld((to.x - c.at.x) * w, (to.y - c.at.y) * w, 0, this.pt);
-      b.x += this.pt.x;
-      b.ground += this.pt.y;
-      return w > 0;
-    }
-    const far = Math.hypot(b.late.x, b.late.ground);
-    if (far === 0) return false;
-    // A metre is the same number of px along the court as across it.
-    courtToWorld(BENCH.catchUp * dt, 0, 0, this.pt);
-    const left = Math.max(0, 1 - Math.hypot(this.pt.x, this.pt.y) / far);
-    b.late.x *= left;
-    b.late.ground *= left;
-    b.x += b.late.x;
-    b.ground += b.late.ground;
-    return left > 0;
-  }
-
   private body(i: number, prev: HoopsSnapshot, cur: HoopsSnapshot, alpha: number, dt: number, jumped: boolean, step: boolean, move: DriveMove | undefined, history: readonly HoopsEvent[]): void {
     const { pick, ctx, vec } = this;
     const b = this.bodies[i]!;
@@ -379,7 +333,11 @@ export class Stage {
     const p = spot(cur);
     const q = spot(prev);
     // The new man is seen from the tick he takes the place, where the old one left it.
-    b.hooper = this.men[now.players[i]!.man]!;
+    if (b.hooper !== this.men[man]) {
+      b.motion.lift = 0;
+      b.away = b.slipping = false;
+    }
+    b.hooper = this.men[man]!;
     const span = (cur.tick - prev.tick) * TICK_S;
     const speed = span > 0 ? Math.hypot(p.at.x - q.at.x, p.at.y - q.at.y) / span : 0;
     b.motion.travelSpeed = speed;
@@ -571,7 +529,7 @@ export class Stage {
     if (jumped || f.swipe !== 'strip' || f.frame >= 2) f.contact = undefined;
     courtToWorld(mix(q.at.x, p.at.x, alpha), mix(q.at.y, p.at.y, alpha), 0, this.pt);
     // The lateral reach in a block has its own easing back to the floor point.
-    const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away && !wasCharge && f.anim !== 'contest' && !blocked && !pick.landing && !reaching];
+    const [wasX, wasGround, wasAway] = [b.x, b.ground, b.away && !b.atTable && !wasCharge && f.anim !== 'contest' && !blocked && !pick.landing && !reaching];
     f.swat = undefined;
     b.x = this.pt.x;
     b.ground = this.pt.y;
@@ -615,12 +573,21 @@ export class Stage {
     // The rim can pull him well below the scripted apex. Ease from the
     // height the last frame showed if a whistle cuts the flight short.
     b.motion.lift = b.up / LIFT_PX;
+    const walk = this.offBall.table.walk(now, ctx.time, man);
     if (pick.weight?.move === 'charge') {
       b.away = true;
-      chargeSlide(now, ctx.time, b);
+      if (!walk) chargeSlide(now, ctx.time, b);
     }
-    if (this.atTable(i, now, dt)) {
-      b.away = true;
+    b.atTable = !!walk;
+    if (walk) {
+      if (!pick.ball && !pick.weight && (f.anim === 'run' || f.anim === 'trudge' || f.anim === 'idle' || f.anim === 'spent')) {
+        const m = now.men[man]!;
+        walkPose(f, walk, m.legs < ANIM.tired || m.hurt, ctx.time);
+      }
+      courtToWorld(walk.at.x, walk.at.y, 0, this.pt);
+      b.away ||= b.x !== this.pt.x || b.ground !== this.pt.y;
+      b.x = this.pt.x;
+      b.ground = this.pt.y;
       b.slip.x = b.slip.ground = 0;
       b.slipping = false;
       if (pick.ball) this.ball.by = i;
