@@ -30,5 +30,13 @@ it.each(['au'] as const)('preserves the complete %s developer world during sched
   expect(competitionRewards).toEqual([]);
   expect(clubLoop).toEqual(openClubLoop(1));
   expect(miniMissions).toEqual(openMiniMissions(1));
-  expect(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex')).toBe(baseline[pack]);
+  // #199 adds a shirt to each live player. Keep the original world witness
+  // for every other field, including the order of the draft and the RNG.
+  const beforeShirts = structuredClone(unchanged);
+  for (const squad of [beforeShirts.squad, ...beforeShirts.league.clubs.map(c => c.squad ?? [])]) {
+    expect(squad.every(p => p.shirt && p.shirt > 0 && p.shirt <= 55)).toBe(true);
+    expect(new Set(squad.map(p => p.shirt)).size).toBe(squad.length);
+    for (const player of squad) delete player.shirt;
+  }
+  expect(createHash('sha256').update(JSON.stringify(beforeShirts)).digest('hex')).toBe(baseline[pack]);
 });

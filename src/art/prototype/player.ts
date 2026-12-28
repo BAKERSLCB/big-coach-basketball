@@ -157,10 +157,10 @@ export function plainAppearance(id: string, position?: Position): Appearance & {
 
 /** One match's cast: who (squad id, or name for a generated rival) → his look, by his own position. */
 export function castLooks(sheets: readonly { roster?: readonly CastEntry[]; bench?: readonly CastEntry[] }[]): (who: string) => Appearance {
-  // Nothing in a save carries a jersey number: starters wear their slot's number, the bench follows on.
+  // Older sheets have no shirt recorded. Only those fall back to the slot.
   const cast = new Map<string, { position: Position; appearanceKey: string | undefined; number: number }>();
   for (const sheet of sheets) [...sheet.roster ?? [], ...sheet.bench ?? []].forEach((entry, i) => {
-    cast.set(entry.id ?? entry.name, { position: entry.position, appearanceKey: entry.appearanceKey, number: i + 1 });
+    cast.set(entry.id ?? entry.name, { position: entry.position, appearanceKey: entry.appearanceKey, number: entry.shirt ?? i + 1 });
   });
   const looks = new Map<string, Appearance>();
   return who => {
@@ -173,7 +173,7 @@ export function castLooks(sheets: readonly { roster?: readonly CastEntry[]; benc
     return look;
   };
 }
-interface CastEntry { id?: string; appearanceKey?: string; name: string; position: Position }
+interface CastEntry { id?: string; shirt?: number; appearanceKey?: string; name: string; position: Position }
 
 /** A small rugby ball with a dark edge and white central panel. */
 export function ballPixels(): PixelBuffer {

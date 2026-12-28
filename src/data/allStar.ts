@@ -1,6 +1,7 @@
 // src/data/allStar.ts — the All-Star weekend as the save keeps it (docs/specs/basketball-all-star.md):
 // who went, what the coach has picked, and where our man came. The whole field is kept as it was
 // on entry, so a contest left half way is the same one when he comes back.
+import { validShirt } from './shirts';
 import type { StarPicks } from '../match/hoops/allstar/contest';
 import { ALLSTAR, type Pace, type Tier } from '../match/hoops/allstar/knobs';
 import type { StarEvent } from '../match/hoops/allstar/words';
@@ -20,6 +21,7 @@ export interface AllStarMan {
   heightCm: number;
   stats: { speed: number; strength: number; stamina: number; shooting: number };
   appearanceKey?: string;
+  shirt?: number;
 }
 export interface AllStarEntry {
   seed: number;
@@ -51,6 +53,7 @@ function validMan(v: unknown): boolean {
   if (!record(v) || !text(v.id) || !text(v.clubId) || !text(v.name) || !oneOf(v.position, POSITIONS) || !whole(v.heightCm, 150, 240)) return false;
   const { stats } = v;
   return record(stats) && ['speed', 'strength', 'stamina', 'shooting'].every((k) => within(stats[k], 1, 100))
+    && (v.shirt === undefined || validShirt(v.shirt))
     && (v.appearanceKey === undefined || validAppearanceKey(v.appearanceKey));
 }
 function validPicks(v: unknown, event: StarEvent): boolean {

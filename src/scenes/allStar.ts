@@ -28,9 +28,10 @@ export function allStarNight(event: StarEvent): ClubNight | null {
   const entry = allStarEntry(state, event);
   if (!entry || entry.place !== undefined) return null;
   const { field, seed, picks } = entry;
-  const taken = new Set<number>();
+  // Contestants represent different clubs and may share a number.
+  const taken = new Set(field.flatMap(m => m.shirt === undefined ? [] : [m.shirt]));
   const men = field.map((m): HoopsPlayerSheet => ({
-    name: shortName(m.name), num: shirtNumber(m.id, taken), pos: m.position, heightCm: m.heightCm,
+    name: shortName(m.name), num: m.shirt ?? shirtNumber(m.id, taken), pos: m.position, heightCm: m.heightCm,
     // Only the first four decide anything in a contest.
     stats: { ...m.stats, handling: 60, iq: 60 },
   }));

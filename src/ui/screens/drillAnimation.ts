@@ -19,9 +19,9 @@ function drillStage({ players }: DrillPreview, state: GameState) {
   stage.style.setProperty('--nrl-drill-cast', String(players.length));
   const kit = kitFromColors(state.league.clubs.find(c => c.id === PLAYER_ID)?.colors ?? DEFAULT_PLAYER_COLORS, PLAYER_ID);
   const actors = players.map(({ playerId, name }): SceneActor => {
-    const label = el('span', { text: name, attrs: { 'data-drill-actor': playerId } });
-    stage.append(label);
     const look = drillPlayerAppearance(playerId, state.squad.find(player => player.id === playerId));
+    const label = el('span', { text: look.number === undefined ? name : `#${look.number} ${name}`, attrs: { 'data-drill-actor': playerId } });
+    stage.append(label);
     return context ? createDrillSceneActor(context, look, kit, x => {
       // Keep the names in the same left-to-right order as the players on the canvas.
       label.style.order = String(x);

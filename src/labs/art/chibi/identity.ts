@@ -16,6 +16,7 @@ export interface Subject {
   appearanceKey?: string;
   position: Position;
   heightCm?: number;
+  shirt?: number;
 }
 
 /**
@@ -26,7 +27,7 @@ export interface Subject {
 export function chibiLook(player: Subject, cast?: ReturnType<typeof castLooks>): ChibiLook {
   const who = player.id ?? player.name;
   const look = playerFigure(player.appearanceKey ?? who, player.heightCm);
-  const number = cast?.(who).number;
+  const number = cast?.(who).number ?? player.shirt;
   return number === undefined ? look : { ...look, number };
 }
 

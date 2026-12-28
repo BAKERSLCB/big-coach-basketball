@@ -16,6 +16,8 @@ export interface RosterStats {
 
 /** One named player on a team sheet (commentary + playback + actor rolls). */
 export interface RosterEntry {
+  /** The actual shirt at tip-off. Absent on matches saved before club shirts. */
+  shirt?: number;
   name: string;
   position: Position;
   /** When present, weights outcome-tied actor selection (BAK-206 phase 4). */
@@ -75,6 +77,8 @@ export interface TeamSheet {
   roster?: RosterEntry[];
   /** Starters the club could not find: volunteers make up the five. Absent for a full side. */
   shortHanded?: number;
+  /** On a short side, keep absent teammates' shirts free of volunteers. */
+  reservedShirts?: number[];
   /** What the side runs; Balanced and Man when absent. */
   tactics?: import('../match/club/plans').TeamTactics;
   /** The set plays in its book, up to three; none when absent. */

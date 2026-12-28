@@ -10,7 +10,7 @@ import { sideRoles } from './screens/player';
 import { el } from './dom';
 
 export interface HonourCaptain {
-  player: Pick<Player, 'position' | 'name'> & Pick<RosterEntry, 'appearanceKey' | 'id' | 'heightCm'>;
+  player: Pick<Player, 'position' | 'name'> & Pick<RosterEntry, 'appearanceKey' | 'id' | 'heightCm' | 'shirt'>;
   kit: Kit;
 }
 
@@ -64,7 +64,8 @@ export function honourStage(kind: HonourArt, captain?: HonourCaptain): HTMLEleme
   const figures: HTMLElement[] = [];
   if (captain) {
     const { player, kit } = captain;
-    const look = playerFigure(player.appearanceKey ?? player.id ?? player.name, player.heightCm);
+    const figure = playerFigure(player.appearanceKey ?? player.id ?? player.name, player.heightCm);
+    const look = player.shirt === undefined ? figure : { ...figure, number: player.shirt };
     const image = (up: boolean) => {
       const pixels = renderCaptain(look, kit, up);
       return el('img', { attrs: {
@@ -74,6 +75,7 @@ export function honourStage(kind: HonourArt, captain?: HonourCaptain): HTMLEleme
     };
     figures.push(el('div', { class: 'nrl-honour-captain', attrs: {
       'data-honour-captain': player.id ?? player.name,
+      ...(player.shirt === undefined ? {} : { 'data-honour-shirt': String(player.shirt) }),
     } }, image(false), image(true)));
   }
   const stage = el('div', {

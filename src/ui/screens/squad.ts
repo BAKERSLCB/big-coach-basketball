@@ -17,7 +17,7 @@ import { DEFAULT_PLAYER_COLORS } from '../../config';
 import { playersWithSpendablePoints } from '../../systems/training';
 import { ensurePlayerTableStyles, fitChips, posShort, tableRow, traitChips, importChip, whoCell } from '../playerTable';
 import { openRecruitScreen } from './recruit';
-import { fitnessPct, openPlayerPage, positionLabel, squadNumbers } from './player';
+import { fitnessPct, openPlayerPage, positionLabel, matchdayShirts } from './player';
 import { capTotals, contractActionView } from '../../systems/cap';
 import { careerActionClock } from '../../core/season';
 import { importCountShort, importCountText } from '../../data/imports';
@@ -292,9 +292,8 @@ function openSquadRoster(view: 'cards' | 'list', pointsOnly = false): void {
       fitted = list.clientWidth;
       return;
     }
-    const numbers = squadNumbers(s);
+    const { numbers, starters } = matchdayShirts(s);
     const trips = clubReservations(s);
-    const onBench = new Set(s.lineup.bench.filter((id): id is string => id !== null));
     const focus = s.training?.focus ?? 'balanced';
     const kit = kitFromColors(s.league.clubs.find((c) => c.id === PLAYER_ID)?.colors ?? DEFAULT_PLAYER_COLORS, PLAYER_ID);
     // The dock's red dot leads here (#369): the same dot on each of those names.
@@ -316,7 +315,7 @@ function openSquadRoster(view: 'cards' | 'list', pointsOnly = false): void {
         const no = numbers.get(p.id);
         const absence = reservationText(trips, p.id);
         const trip = nextReservation(trips, p.id);
-        const inSide = no && no <= 9 ? `#${no}` : no || onBench.has(p.id) ? 'Bench' : '—';
+        const inSide = !no ? '—' : starters.has(p.id) ? `#${no}` : 'Bench';
         const gear = wornGear(s, p.id);
         const contract = ending.has(p.id) ? `contract ${endsInTag(p)}` : undefined;
         const portrait = portraitDataUrl(p, kit);
@@ -352,7 +351,7 @@ function openSquadRoster(view: 'cards' | 'list', pointsOnly = false): void {
           el('span', { class: 'nrl-squad-fit', attrs: { title: injured ? `Injured: out ${p.injuredWeeks} wk` : `Fitness ${pct}%: 100 less his injury risk (${p.injuryRisk})` } },
             statusDot(injured ? 'alert' : fitnessTone(pct), injured ? 'Injured' : `Fitness ${pct}%`),
             el('span', { class: 'nrl-num', text: injured ? 'OUT' : `${pct}%` })),
-          el('span', { class: 'nrl-num nrl-squad-inside', text: trip ? tripShort(trip) : inSide, attrs: { title: no ? (no <= 9 ? 'Starting this week' : 'On the bench this week') : 'Not in the side this week' } }),
+          el('span', { class: 'nrl-num nrl-squad-inside', text: trip ? tripShort(trip) : inSide, attrs: { title: no ? (starters.has(p.id) ? 'Starting this week' : `On the bench this week · #${no}`) : 'Not in the side this week' } }),
         ], inspect);
         if (absence || gear || pointBadge) {
           const label = [p.name, absence, gear ? `wearing ${gear.item.name}` : null, pointBadge?.title].filter(Boolean).join(', ');

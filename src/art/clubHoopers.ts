@@ -33,7 +33,7 @@ export function installClubHoopers(): void {
   setKitPreviewArt((look, kit, number, facing) => encodeCanvas(paintClubPlayer(look, kit, number, { view: facing })));
   setTitlePlayerArt((p, kit, stance) => {
     const look = chibiLook(p);
-    return paintClubPlayer(look, kit, look.number ?? 7, STANCE[stance]);
+    return paintClubPlayer(look, kit, p.shirt ?? look.number ?? 7, STANCE[stance]);
   });
-  setHonoursCaptainRenderer((look, kit, up) => paintClubPlayer(look, kit, 7, up ? { anim: 'celebrate', frame: 2 } : { anim: 'idle' }));
+  setHonoursCaptainRenderer((look, kit, up) => paintClubPlayer(look, kit, look.number ?? 7, up ? { anim: 'celebrate', frame: 2 } : { anim: 'idle' }));
 }

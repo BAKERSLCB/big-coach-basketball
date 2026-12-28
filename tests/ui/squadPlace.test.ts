@@ -228,6 +228,17 @@ describe('a row’s trait chips (#614)', () => {
     expect(more(two).hidden).toBe(true);
     expect(traitChips(man([]))).toEqual([]);
   });
+  it('reads the starting five from the lineup even if a starter wears 42 and a reserve wears 2', () => {
+    const state = getState();
+    const start = state.lineup.starters.find(Boolean)!;
+    const reserve = state.lineup.bench.find(Boolean)!;
+    state.squad.forEach((p, i) => { p.shirt = p.id === start ? 42 : p.id === reserve ? 2 : 10 + i; });
+    openSquadScreen('list');
+    const shirts = body().querySelectorAll('.nrl-squad-inside');
+    expect(shirts.find(x => x.textContent === '#42')?.attrs.title).toBe('Starting this week');
+    expect(shirts.some(x => x.textContent === '#2')).toBe(false);
+    expect(shirts.filter(x => x.attrs.title === 'Starting this week')).toHaveLength(5);
+  });
   it('the Squad list builds every row with its name first and its chips after', () => {
     getState().squad[0]!.traits = TRAITS4;
     openSquadScreen('list'); // SuperCOOKED 31: the list view (the pitch is the default)

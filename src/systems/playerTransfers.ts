@@ -1,3 +1,4 @@
+import { numberSquad } from '../data/shirts';
 import { careerActionClock } from '../core/season';
 // Real club-to-club transfers: quote without writes, then revalidate and commit once.
 import { getState, setState, stateInstallation, type GameState, type Player } from '../core/state';
@@ -145,7 +146,7 @@ export function transferBetweenClubs(state: GameState, sellerId: string, buyerId
   if (buyerId === state.clubId) moved = { ...moved, joinedSeason: clock.season };
   const leaving = seller.squad.filter(x => x.id !== playerId);
   const room = roomFor(state, buyerId, p)!;
-  const arriving = [...room.squad, moved];
+  const arriving = numberSquad([...room.squad, moved]);
   let released: Player[] = [];
   if (room.released) {
     const { deal: _ended, ...free } = closeClubSpell(room.released, clock, 'release');
