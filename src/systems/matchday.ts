@@ -1,3 +1,4 @@
+import { finalPhotoPatch } from './finalPhoto';
 import { homeEdge } from './homeCourt';
 import { coachsOfficeLevel, playerMatchSheet } from './playerMatchSheet';
 import { OFFICE_CALLS } from '../match/club/plans';
@@ -258,6 +259,7 @@ function applyPlayerResult(fixture: Fixture, home: TeamSheet, away: TeamSheet, s
   const squad = afterMatchLegs(league ? afterMatchMinutes(played, sim, PLAYER_ID, lineupAbsences(before)) : played, sim, PLAYER_ID, before);
   const seriesDecider = isChampionsSeries(context?.instance) && fixture.round === 3;
   commitMatchState(settled, {
+    ...finalPhotoPatch(settled, fixture, home, away, sim),
     squad: seriesDecider ? squad : applyMatchXp(squad,
       ownSheet, sim, xpBonusFacilities(before), before.training.focus, spendsPointsMyself(before), hasStaff(before, 'assistantCoach')),
   });

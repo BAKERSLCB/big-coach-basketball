@@ -5,7 +5,9 @@ import { gearDef } from '../data/gear';
 import { animateCardUi, cardMotionAvailable } from './cardMotion';
 import { gearIcon } from './clubLoop';
 import { button, closeModal, el, openModal } from './dom';
-import { clubHonourCaptain, honourStage } from './honoursArt';
+import { fixturePhoto } from '../systems/finalPhoto';
+import { isChampionsSeries } from '../data/championsSeries';
+import { clubHonourCaptain, finalCaption, finalStage, honourStage } from './honoursArt';
 import { whenNoMatch } from './updatePrompt';
 import './seasonCelebration.css';
 
@@ -71,6 +73,9 @@ export function initCareerCelebration(): () => void {
       const state = getState();
       if (installation !== stateInstallation() || state.careerCompletion !== completion) return;
       const result = completion;
+      const series = state.competitions?.instances.find(i => i.season === result.season && isChampionsSeries(i));
+      const clincher = series?.fixtures.find(f => f.slot === result.week);
+      const photo = series && clincher && fixturePhoto(state, series, clincher);
       const rival = state.league.clubs.find(club => club.id === result.rivalId)?.name ?? result.rivalId;
       const difficulty = result.difficulty[0].toUpperCase() + result.difficulty.slice(1);
       const points = (value: number) => value.toLocaleString('en-AU');
@@ -83,7 +88,8 @@ export function initCareerCelebration(): () => void {
         attrs: { 'data-career-result': '', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'career-title' } },
         el('p', { class: 'nrl-season-moment-kicker', text: 'Champions Series winners' }),
         el('h2', { text: 'Career complete!', attrs: { id: 'career-title' } }),
-        honourStage('series'),
+        photo?.award === 'series' ? finalStage(photo, true) : honourStage('series'),
+        ...(photo?.captainId ? finalCaption(photo) : []),
         el('p', { text: `Won 2–${result.seriesLosses} against ${rival} · Season ${result.season}, Week ${result.week}` }),
         el('strong', { text: `Career score ${points(result.score)}` }),
         el('p', { text: `Season score ${points(result.base)} · Sweep +${result.sweep}` }),

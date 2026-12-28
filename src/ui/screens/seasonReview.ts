@@ -29,7 +29,8 @@ import { LEAGUE_TITLE_REWARDS, titleRewardsEarnedIn } from '../../systems/league
 import { gearIcon } from '../clubLoop';
 import { gearDef } from '../../data/gear';
 import { clubAwards, openAwardsNight } from './awardsNight';
-import { honourIcon, premiershipArtwork } from '../honoursArt';
+import { reviewPhotos } from '../../systems/finalPhoto';
+import { finalCaption, finalStage, honourIcon, premiershipArtwork } from '../honoursArt';
 
 // ── Pure builders ───────────────────────────────────────────────────────────
 
@@ -166,11 +167,14 @@ export function openSeasonReview(entry: SeasonRecord, opts: {
     el('span', { class: 'nrl-review-place', text: minor ? 'Top of the ladder · Best regular season' : `${pos} on the regular-season ladder`,
       attrs: minor ? { 'data-season-honour': 'minor-premiership' } : {} }),
     ...(choosing ? [el('span', { class: 'nrl-review-place', attrs: { 'data-review-career-next': '' }, text: decision })] : []));
+  const pictures = reviewPhotos(state, entry);
   const medals = [
-    ...(entry.premiership ? [honourIcon(premiershipArtwork(state, entry.league?.leagueId))] : []),
+    ...(entry.premiership && !pictures.league ? [honourIcon(premiershipArtwork(state, entry.league?.leagueId))] : []),
     ...(minor ? [honourIcon('shield')] : []),
   ];
   const head = el('div', { class: `nrl-review-head${entry.premiership ? ' nrl-review-premiers' : ''}` },
+    ...(pictures.league ? [el('div', { class: 'nrl-review-final' },
+      finalStage(pictures.league), ...finalCaption(pictures.league))] : []),
     ...(medals.length ? [el('div', { class: 'nrl-review-medals', attrs: { 'aria-hidden': 'true' } }, ...medals)] : []),
     what,
     el('div', { class: 'nrl-review-tools' }, history, ...(opts.back ? [] : [done])));
@@ -187,6 +191,10 @@ export function openSeasonReview(entry: SeasonRecord, opts: {
       const name = (id: string): string => getState().league.clubs.find(c => c.id === id)?.name ?? id;
       season.append(line('Grand Final', `${name(final.homeId)} ${final.result.homeScore}–${final.result.awayScore} ${name(final.awayId)} · ${name(final.result.winnerId!)} won${final.result.decider === 'score' ? '' : ` by ${final.result.decider.replace(/-/g, ' ')}`}`));
     }
+    if (pictures.cup) {
+      season.append(line('Open Cup', pictures.cup.award ? 'Winners' : 'Runners-up'),
+        finalStage(pictures.cup), ...finalCaption(pictures.cup));
+    }
     const access = getState().competitions?.leagueCareer?.access.filter(a => a.earnedFrom?.season === entry.season && a.earnedFrom.instanceId === entry.league!.instanceId) ?? [];
     for (const a of access) {
       const name = getState().competitions?.world?.divisions.find(d => d.id === a.leagueId)?.name ?? a.leagueId;
@@ -196,6 +204,7 @@ export function openSeasonReview(entry: SeasonRecord, opts: {
     if (series) {
       const rival = getState().league.clubs.find(c => c.id === series.rivalId)?.name ?? series.rivalId;
       season.append(line('Champions Series', `${series.wins === 2 ? 'Won' : 'Lost'} ${series.wins}–${series.losses} against ${rival}`));
+      if (pictures.series) season.append(finalStage(pictures.series), ...finalCaption(pictures.series));
     }
     if (seriesDecision && !choosing) season.append(line('Champions Series invitation', seriesDecision));
     const prize = entry.league.titlePrize;
@@ -203,7 +212,8 @@ export function openSeasonReview(entry: SeasonRecord, opts: {
       `+${fmtMoney(prize.amount)}${prize.reason === 'repeat-title' ? ' · repeat title (25%)' : prize.reason === 'lower-title' ? ' · below a title already won (50%)' : ''}`));
   }
   for (const reward of titleRewardsEarnedIn(state, entry.season)) {
-    const art = reward === LEAGUE_TITLE_REWARDS[0] ? gearIcon('scrumCap')
+    const art = reward === LEAGUE_TITLE_REWARDS[2] && pictures.league?.award === 'lid' ? ''
+      : reward === LEAGUE_TITLE_REWARDS[0] ? gearIcon('scrumCap')
       : honourIcon(reward === LEAGUE_TITLE_REWARDS[1] ? 'pennant' : 'lid');
     const row = line('Title reward', [el('span', { class: 'nrl-review-reward' }, art, `${reward.name}. ${reward.earned}`)]);
     row.setAttribute('data-nrl-title-reward-earned', '');

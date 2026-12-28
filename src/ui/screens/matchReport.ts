@@ -42,8 +42,8 @@ import { fmtPotmShort } from './potm';
 import { ensurePartsStyles, infoPill, starsEl } from '../parts';
 import { playerStars } from '../../data/player';
 import { portraitDataUrl } from '../../art/portrait';
+import { finalKind, fixturePhoto, type FinalPhoto } from '../../systems/finalPhoto';
 import type { HonourArt } from '../../art/honours';
-import { matchKits } from '../../match/club/kits';
 import { BACK_PAGE_CSS, backPageEl, type Printed } from '../../match/hoops/view/backPage';
 import { SHOT_CHART_CSS, shotChartEl } from '../../match/hoops/view/shotChart';
 import { kitFromColors } from '../../art/match/kit';
@@ -56,7 +56,7 @@ import { frontPage } from '../frontPage';
 import { mainRivalId, scoreBetween, scoreBetweenText } from '../../systems/rivalry';
 import { supporterChangeText, supportersText } from '../../systems/supporters';
 import { REP_MAX } from '../../systems/league';
-import { honourIcon, honourStage, premiershipArtwork, type HonourCaptain } from '../honoursArt';
+import { finalCaption, finalStage, honourIcon, honourStage, premiershipArtwork } from '../honoursArt';
 import { revealSeasonMoment } from '../seasonCelebration';
 import { miniMissionFixture, miniMissionReport, type MissionFixture } from '../miniMissionReceipt';
 
@@ -87,7 +87,9 @@ export interface MatchReport {
   /** Saved stage decides whether this result can move the regular ladder. */
   regularLeagueMatch?: boolean;
   finals?: { round: string; outcome: string; won: boolean; endsSeason: boolean };
-  premiership?: { season: number; league: string; art: HonourArt; captain?: HonourCaptain };
+  premiership?: { season: number; league: string; art: HonourArt };
+  photo?: FinalPhoto;
+  seriesCompletion?: true;
   title: string;
   payments?: MatchReportIncome;
   /** "Round 3", "Grand Final": the full-time card's head. */
@@ -225,7 +227,11 @@ export function buildMatchReport(
   const bracket = saved ? leagueFinalsRound(saved.instance, saved.fixture) : classicFinal
     ? { name: roundLabel(fixture.round), next: fixture.round < FINALS_ROUNDS.GF ? roundLabel(fixture.round + 1) : undefined } : undefined;
   const won = winner === PLAYER_ID;
-  const finals = bracket && headline && winner ? {
+  const kind = saved && finalKind(saved.instance, saved.fixture);
+  const other = kind === 'cup' ? 'Open Cup final' : kind === 'series' ? 'Champions Series' : undefined;
+  const finals = other && headline && winner ? {
+    round: other, won, outcome: won ? 'Title won!' : 'Runners-up', endsSeason: false,
+  } : bracket && headline && winner ? {
     round: bracket.name, won,
     outcome: won
       ? bracket.next ? `Through to the ${bracket.next}` : 'Title won!'
@@ -503,6 +509,7 @@ export function showFullTime(r: MatchReport, result: MatchResult, fixture: Fixtu
   };
   const navigation = { label: exitLabel, run: leaveFullTime };
   const report = button('Report', () => {
+    finals?.classList.remove('nrl-season-reveal');
     wrap.hidden = true;
     const box = openMatchReport(r, opts, readIncome, navigation);
     // It takes this card's place over the same dim: a swap, with no dialog's entrance (#606).
@@ -519,7 +526,7 @@ export function showFullTime(r: MatchReport, result: MatchResult, fixture: Fixtu
   report.setAttribute('data-report', '');
   const back = button(exitLabel(), leaveFullTime, { class: 'nrl-btn-primary' });
   back.setAttribute('data-back-to-club', '');
-  const finals = r.finals ? finalsReceipt(r.finals, r.premiership) : undefined;
+  const finals = r.finals ? finalsReceipt(r, true) : undefined;
   const mission = miniMissionReport(r.miniMission, backToClubThen);
   const card = el('div', { class: 'nrl-ft-card nrl-potm-modal' }, head, score, ...(finals ? [finals] : []),
     ...(!finals && line ? [line] : []), chips, ...(mission ? [mission.row] : []), ...(potm ? [potm] : []), el('div', { class: 'nrl-ft-actions' }, report, back));
@@ -588,16 +595,17 @@ export function showFullTime(r: MatchReport, result: MatchResult, fixture: Fixtu
 /** "The numbers" shows these first (SuperCOOKED 44); All stats ▸ the rest. */
 export const REPORT_FIRST_STATS: readonly string[] = ['Shooting', 'Threes', 'Free throws', 'Rebounds', 'Assists', 'Turnovers'];
 
-function finalsReceipt(finals: NonNullable<MatchReport['finals']>, win?: MatchReport['premiership']): HTMLElement {
-  const title = finals.won && finals.round === 'Grand Final';
-  const captain = win?.captain;
+function finalsReceipt(r: MatchReport, live = false): HTMLElement {
+  const finals = r.finals!;
+  const win = r.premiership;
+  const photo = live && r.seriesCompletion ? undefined : r.photo;
+  const stage = photo ? finalStage(photo, live) : win ? honourStage(win.art) : undefined;
   return el('section', { class: 'nrl-season-moment', attrs: { 'data-finals-result': '', ...(finals.won ? { 'data-won': '' } : {}) } },
-    ...(finals.won && !title ? [el('div', { class: 'nrl-ft-confetti', attrs: { 'aria-hidden': 'true' } },
+    ...(finals.won && !stage && !r.seriesCompletion ? [el('div', { class: 'nrl-ft-confetti', attrs: { 'aria-hidden': 'true' } },
       el('div', { class: 'nrl-season-confetti', attrs: { 'data-season-confetti': '' } }))] : []),
     el('p', { class: 'nrl-season-moment-kicker', text: win ? `${win.league} · Season ${win.season}` : finals.round }),
     el('h2', { text: finals.outcome }),
-    ...(title ? [honourStage(win?.art ?? 'cup', captain)] : []),
-    ...(captain ? [el('p', { class: 'nrl-season-honour-caption' }, el('span', {}, 'Captain ', el('bdi', { text: captain.player.name })))] : []));
+    ...(stage ? [stage] : []), ...(photo ? finalCaption(photo) : []));
 }
 
 /** The report's rows in two: the first ones, in that order, and the rest in the report's order. Pure. */
@@ -645,7 +653,7 @@ export interface ReportOpts {
   onReason?: (screen: ReasonScreen) => void;
 }
 
-function paymentSections({ ordinary, bootDeal = 0, sponsors, cup }: MatchReportIncome): HTMLElement[] {
+function paymentSections({ ordinary, bootDeal = 0, sponsors, cup }: MatchReportIncome, cupShown = false): HTMLElement[] {
   const line = (label: string, value: string, art?: HTMLElement) => el('li', {},
     el('span', {}, ...(art ? [art, ' '] : []), label), el('strong', { class: 'nrl-num', text: value }));
   const section = (title: string, kind: string, ...rows: HTMLElement[]) =>
@@ -664,7 +672,7 @@ function paymentSections({ ordinary, bootDeal = 0, sponsors, cup }: MatchReportI
   if (cup) result.push(section('Extra Open Cup prize', 'cup',
     line('Cash received', fmtMoney(cup.cash)),
     ...(cup.advertisedReputation ? [line('Supporters gained', `${supporterChangeText(cup.reputation)}${cup.reputation < cup.advertisedReputation ? ` (capped at ${supportersText(REP_MAX)})` : ''}`)] : []),
-    ...(cup.title ? [line('Trophy', cup.title, honourIcon('cup'))] : []),
+    ...(cup.title ? [line('Trophy', cup.title, cupShown ? undefined : honourIcon('cup'))] : []),
     line('Base payment for this match', fmtMoney(cup.matchBase)),
     line('Win prize offered', fmtMoney(cup.quotedCash))));
   return result;
@@ -692,14 +700,14 @@ export function openMatchReport(r: MatchReport, opts: ReportOpts = {},
     ...(r.page ? [backPageEl(r.page)] : []),
     sideBlock(r.home, colours.home, r.home.score >= r.away.score, r.home.id === PLAYER_ID),
     sideBlock(r.away, colours.away, r.away.score >= r.home.score, r.away.id === PLAYER_ID),
-    ...(r.finals ? [finalsReceipt(r.finals, r.premiership)] : []),
+    ...(r.finals ? [finalsReceipt(r)] : []),
     ...(r.note ? [el('p', { class: 'nrl-report-note', text: r.note })] : []),
     ...(!r.page && r.summary.length ? [el('p', { class: 'nrl-report-summary', text: r.summary.join(' ') })] : []),
     ...(r.rival ? [el('p', { class: 'nrl-report-summary', text: `${r.rival.coach}, ${clubNickname(r.home.id === PLAYER_ID ? r.away.name : r.home.name)} coach: “${r.rival.line}”`, attrs: { 'data-rival-coach': '' } })] : []),
     ...(r.rivalry ? [el('p', { class: 'nrl-report-summary', text: r.rivalry, attrs: { 'data-main-rival': '' } })] : []),
     boxScoreEl(r.result.players, r.home, r.away),
     ...(r.result.shots ? [shotChart(r)] : []),
-    ...(payments ? paymentSections(payments) : []),
+    ...(payments ? paymentSections(payments, r.photo?.kind === 'cup' && !!r.photo.award) : []),
     // #368: on a loss, "Why did I lose?" folds at the foot, so the scorers stay above the fold.
     ...(r.reasons.length ? [whyLost(r.reasons, opts.onReason)] : []),
   );
@@ -815,24 +823,20 @@ export function initMatchReport(opts: ReportOpts = {}): () => void {
     // The isolated calendar keeps its existing report copy, but its Cup
     // rounds still have a saved stage and must never use the legacy round fallback.
     if (matching && !accepted) report.regularLeagueMatch = regularLeagueResult(matching);
-    if (report.finals?.won && report.finals.round === 'Grand Final') {
+    if (accepted && report.finals) {
+      const photo = fixturePhoto(state, accepted.instance, accepted.fixture);
+      if (photo) report.photo = photo;
+      // The first Series lift belongs to the existing career-completion card.
+      // The event can reach us before or after settlement in this interval.
+      if (report.finals.won && finalKind(accepted.instance, accepted.fixture) === 'series'
+        && (!state.careerCompletion || state.careerCompletion.season === accepted.instance.season)) report.seriesCompletion = true;
+    }
+    if (report.finals?.won && report.finals.round === 'Grand Final'
+      && (!accepted || finalKind(accepted.instance, accepted.fixture) === 'league')) {
       const league = competitions?.world?.divisions.find(division => division.instanceId === fixture.competitionId);
-      let captain: HonourCaptain | undefined;
-      if (sheets) {
-        const which = sheets.home.clubId === state.clubId ? 'home' : 'away';
-        const { roster, captain: captainId } = sheets[which];
-        const starter = captainId && roster?.find(player => player.id === captainId);
-        if (starter) {
-          // Keep the winning shirt even if the captain has moved clubs.
-          const shirt = result.players.find(p => p.teamId === state.clubId && p.playerId === captainId)?.num ?? starter.shirt;
-          const player = shirt === undefined ? starter : { ...starter, shirt };
-          const kit = matchKits(sheets.home, sheets.away)[which];
-          captain = { player, kit };
-        }
-      }
       report.premiership = {
         season: accepted?.instance.season ?? state.season, league: league?.name ?? report.finals.round,
-        art: premiershipArtwork(state, league?.id), ...(captain ? { captain } : {}),
+        art: premiershipArtwork(state, league?.id),
       };
       bus.emit('match:premiership', { fixture });
     }

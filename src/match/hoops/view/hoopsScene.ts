@@ -35,6 +35,7 @@ import { HallLights } from './lights';
 import { paintRing, paintShadow } from './art/floorMarks';
 import { crowd, CROWD_HZ, fanPose, paintCourtside, standShirts, type Courtside, type Fan } from './art/crowd';
 import { standBeat } from './atmosphere';
+import { benchRush, frameRush, rushPose, type Rush } from './ending';
 import { paintHoop, type HoopPart } from './art/hoop';
 import { BALL_CELL, BALL_TURNS, FRAME_H, FRAME_W, ORIGIN_X, ORIGIN_Y, hooperAnchors, paintBasketball, type Hooper } from './art/hooper/body';
 import type { HooperPicture } from './art/hooper/picture';
@@ -48,6 +49,8 @@ export interface HoopsSceneData {
   controller: { readonly runner: Runner<HoopsSnapshot> };
   /** The players' own looks, when they have them. */
   lookFor?: LookFor;
+  /** A short club side can have unregistered stand-ins. */
+  canJoinBench?: (man: number) => boolean;
   /** The lab can already have stepped through a seek before the scene opens. */
   offBall?: OffBall;
   /** The home court it is played in, for a club match. It changes the picture only. */
@@ -178,6 +181,9 @@ export class HoopsScene extends Phaser.Scene {
   private readonly scratch = new ImageData(FRAME_W, FRAME_H);
   /** The ten off the court, by their seats. */
   private bench: Body[] = [];
+  private canJoinBench: HoopsSceneData['canJoinBench'];
+  private rush: Rush | null | undefined;
+  private rushAge = 0;
   /** How to play what was on screen last frame, and the point the camera leans in on. */
   private how: Direction = { pace: 1, focus: 0 };
   private readonly aim = { x: 0, y: 0 };
@@ -224,6 +230,8 @@ export class HoopsScene extends Phaser.Scene {
     this.ctrl = data.controller;
     this.offBall = data.offBall ?? new OffBall();
     this.lookFor = data.lookFor;
+    this.canJoinBench = data.canJoinBench;
+    this.rush = undefined;
     // Individual All-Star contests have no home team.
     const venue = data.venue ?? HOUSE;
     this.venue = this.ctrl.runner.cur.exhibition ? { ...venue, neutral: true } : venue;
@@ -446,6 +454,12 @@ export class HoopsScene extends Phaser.Scene {
       this.lastShow = null;
     }
     if (jumped) this.headroom = 0;
+    if (!r.finished) this.rush = undefined;
+    else if (this.rush === undefined) {
+      this.rush = benchRush(cur, r.history, this.stage.bench.seats, this.canJoinBench);
+      // A cut straight to the result or a saved final tick is already over.
+      this.rushAge = this.calm || jumped ? 1.6 : 0;
+    } else if (this.rush) this.rushAge += delta / 1000;
     this.placeCamera(dt);
     this.hallLights?.update(time, clock, r.playing);
     this.drawHoops(cur, time);
@@ -473,7 +487,7 @@ export class HoopsScene extends Phaser.Scene {
     const { lean, shake } = this.fx;
     // Leaning in on a dunk, to a whole zoom where there is one, so the art is square again once it is there.
     const close = Math.max(l.zoom, Math.min(l.zoom * LEAN.most, (l.view.h * l.zoom) / LEAN.tall));
-    const zoom = l.zoom + (Math.max(Math.floor(close), Math.min(close, l.zoom + 0.5)) - l.zoom) * lean;
+    let zoom = l.zoom + (Math.max(Math.floor(close), Math.min(close, l.zoom + 0.5)) - l.zoom) * lean;
     w.w = (l.view.w * l.zoom) / zoom;
     w.h = (l.view.h * l.zoom) / zoom;
     const { aim } = this;
@@ -490,6 +504,10 @@ export class HoopsScene extends Phaser.Scene {
     const defender = contest?.defender ?? (duel ? snap.recovery?.defender : undefined);
     guardBall(l, w, ball, player === undefined ? undefined : bodies[player], defender === undefined ? undefined : bodies[defender]);
     this.headroom = Math.max(0, top - w.y);
+    if (this.rush) {
+      frameRush(l, w, this.rush, this.rushAge, { x: ball.x, y: ball.ground - ball.height });
+      zoom = l.view.w * l.zoom / w.w;
+    }
     w.x = snapPx(l, w.x);
     w.y = snapPx(l, w.y);
     this.cameras.main.setZoom(zoom).setScroll(w.x, w.y);
@@ -623,12 +641,14 @@ export class HoopsScene extends Phaser.Scene {
       const man = this.stage.men[t.man];
       b.sprite.setVisible(!!man);
       // Seated, the plank is what he is on.
-      b.shadow.setVisible(!!man && t.doing !== 'sat');
+      const runner = this.rush?.runners.find(r => r.man === t.man);
+      b.shadow.setVisible(!!man && (!!runner || t.doing !== 'sat'));
       if (!man) return;
-      this.dress(b, man, t.picture);
-      this.uploadBody(b, false);
-      const [x, y] = [snapPx(l, t.x), snapPx(l, t.ground)];
-      b.sprite.setPosition(x, y).setDepth(t.ground + i * 1e-3);
+      const at = runner ? rushPose(runner, this.rushAge) : t;
+      this.dress(b, man, at.picture);
+      if (!runner) this.uploadBody(b, false);
+      const [x, y] = [snapPx(l, at.x), snapPx(l, at.ground)];
+      b.sprite.setPosition(x, y).setDepth(at.ground + i * 1e-3);
       b.shadow.setPosition(x, y);
     });
   }
@@ -671,6 +691,11 @@ export class HoopsScene extends Phaser.Scene {
     for (const b of this.bodies) {
       this.uploadBody(b, throughPlayer(ball, b.sprite, b.image.data, this.scratch.data, b.anchors));
     }
+    if (this.rush) this.stage.bench.seats.forEach((t, i) => {
+      if (!this.rush?.runners.some(r => r.man === t.man)) return;
+      const b = this.bench[i]!;
+      this.uploadBody(b, throughPlayer(ball, b.sprite, b.image.data, this.scratch.data, b.anchors));
+    });
   }
 
   private drawRings(): void {

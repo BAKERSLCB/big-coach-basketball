@@ -522,6 +522,8 @@ export interface GameState {
     /** SuperCOOKED §7 #1: level points bank on the player page for the coach to spend; off (unset), the training focus spends them as they are earned. */
     spendPointsMyself?: boolean };
   history: SeasonRecord[];
+  /** Optional pictures from played finals. Results and honours stay in their own records. */
+  finalPhotos?: import('../systems/finalPhoto').FinalPhoto[];
   careerCompletion?: CareerCompletion;
   boardPatience: number; // 0..BOARD.MAX_PATIENCE; zero = sacked (#47)
   objectives: Objective[]; // this season's board objectives (#47)

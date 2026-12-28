@@ -121,6 +121,8 @@ function behindShirt(out: PixelBuffer, at: P, turning = false): () => void {
 const GAZE = { front: -26, side: -23, back: -28 } as const;
 
 export interface PaintOptions {
+  /** A pose solved for an object off the court, such as a trophy. */
+  pose?: Pose;
   blink?: boolean;
   /** Reuse of a head painted before (frames.ts keeps them). */
   face?: PixelBuffer;
@@ -137,9 +139,8 @@ function colours(h: Hooper): Colour {
   return h.look.skin === 0x6d4334 ? { ...c, skin: DEEP } : c;
 }
 
-export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face }: PaintOptions = {}): PixelBuffer {
+export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face, pose = hooperPose(h.look, p) }: PaintOptions = {}): PixelBuffer {
   const a = h.look;
-  const pose = hooperPose(a, p);
   const c = colours(h);
   const dim = distant(c);
   const out = new PixelBuffer(WIDTH, HEIGHT);
