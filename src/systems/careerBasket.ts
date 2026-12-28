@@ -5,7 +5,11 @@ import type { PlayerBox } from '../sim/events';
 import type { MatchSide } from '../sim/matchActors';
 
 export function canEarnFirstBasket(p: Pick<Player, 'firstBasket'>, teamId: string, fixture: Fixture): boolean {
-  return p.firstBasket === null && fixture.round > 0 && fixture.stageId !== 'trial'
+  // A Classic fixture has no stage. The preseason Champions Series also
+  // has positive rounds, so require a known competitive stage when present.
+  const stage = fixture.stageId;
+  return p.firstBasket === null && fixture.round > 0
+    && (stage === undefined || stage === 'regular' || stage === 'finals' || stage === 'cup')
     && !fixture.unplayed && fixture.homeId !== fixture.awayId
     && (fixture.homeId === teamId || fixture.awayId === teamId);
 }

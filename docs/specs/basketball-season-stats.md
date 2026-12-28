@@ -19,7 +19,9 @@ makes better choices. None of this changes a match: the same seed plays the same
 
 Count a made field goal, including an and-one or three, in a competitive fixture.
 League games, finals and cups qualify. The season averages above still include
-trials. Trials, forfeits, free throws and All-Star contests cannot earn this record.
+trials. Trials, the preseason Champions Series, forfeits, free throws and All-Star
+contests cannot earn this record. A positive round is sufficient in Classic.
+In the competition calendar only regular, finals and cup stages qualify.
 
 Only an Academy or emergency junior generated with a complete record starts with
 `firstBasket: null`. An absent field means unknown. That includes earlier saves,

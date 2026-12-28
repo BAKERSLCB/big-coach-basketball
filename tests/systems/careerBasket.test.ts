@@ -40,6 +40,15 @@ describe('the first verified official field goal (#121, #234)', () => {
     expect(transferred.seasonStats).toMatchObject({ season: 3, points: 2, games: 1 });
     expect(frees.firstBasket).toBeNull();
   });
+  it('saves the first for the league after a scoring preseason Champions Series', () => {
+    const series = score(kid(), { ...league, slot: 1, stageId: 'series' }, 2);
+    expect(series.firstBasket).toBeNull();
+    expect(series.career).toMatchObject({ games: 1, points: 2 });
+    const made = score(series, { ...league, slot: 5, stageId: 'regular', id: 'l1', competitionId: 'premier' }, 2);
+    expect(made.firstBasket).toMatchObject({ fixtureId: 'l1', season: 2 });
+    expect(score(kid(), { ...league, stageId: 'finals' }, 2).firstBasket).toMatchObject({ season: 2 });
+    expect(score(kid(), { ...league, stageId: 'exhibition' }, 2).firstBasket).toBeNull();
+  });
   it('never infers a debut from age, new club, old career or a blank season', () => {
     const { firstBasket: _unknown, ...old } = kid();
     expect(score({ ...old, junior: true }, league, 1).firstBasket).toBeUndefined();
