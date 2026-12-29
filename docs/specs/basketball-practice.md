@@ -21,7 +21,8 @@ always on show.
 | 90 and over | Second nature |
 
 - **Where.** Training ▸ Practice. It is free: the cost is everything else he could have practised.
-- **It stays as he left it.** The choice carries on every week until he changes it. He can't change it while a match is on or parked.
+- **It stays as he left it.** The choice carries on every week until he changes it. He can't change the pick while a match is on or parked.
+  (The game plan itself still can be under a parked match, and practice left alone follows it: [#295](https://github.com/ch-leon/big-coach-basketball/issues/295).)
 - **Left alone, the team works through the game plan.** It practises whichever thing in his plan is least sharp. That is the
   setting a career starts on, so nobody who ignores the screen falls behind.
 - **It counts this week.** Practice happens before the match, trials included.
@@ -35,7 +36,7 @@ Sharpness only ever helps, and nothing at 0 plays exactly as it did before pract
 | What is sharp | What happens |
 |---|---|
 | The offence being run | Better looks: a little more make % on every shot from the floor. Safer passes. |
-| The defence being run | The same, against the other side: worse looks, and more passes picked off |
+| The defence being run | The other way for the side with the ball, and a little stronger: worse looks, and more passes picked off |
 | A set play | The shot it makes goes in more often |
 
 It follows the plan. Change offence at a break and the side has whatever sharpness it has in the new one, often none.
@@ -57,7 +58,7 @@ A career saved before practice existed starts with everything at 0 on both sides
 
 ## 5. Size
 
-60 v 60, against the same side with no practice, shot luck out. The runs are in the [tuning reference](basketball-tuning.md#practice).
+60 v 60, against the same side with no practice, shot luck out, ± one standard error. The runs are in the [tuning reference](basketball-tuning.md#practice).
 
 | | Wanted | Measured |
 |---|---|---|

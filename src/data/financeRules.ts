@@ -46,16 +46,16 @@ export const SALARY_RATE = 1.6;
 /** A player's yearly worth on ability, age and potential, in fixed units: never multiply by weeks, fixtures or current
  * cash. Ability owns the price shape; age and potential make small bounded changes. The opening draw compares
  * players on it, so moving SALARY_RATE does not reshuffle who starts where. */
-export function annualWorthQuote(rating: number, age: number, potentialHeadroom = 0, welfare = false): number {
+export function annualWorthQuote(rating: number, age: number, potentialHeadroom = 0): number {
   finite(rating, 0, 100, 'rating'); finite(age, 1, 100, 'age'); finite(potentialHeadroom, 0, 100, 'potential headroom');
   const ageFactor = age <= 21 ? 1.02 : age <= 29 ? 1 : age <= 33 ? 0.98 : 0.95;
   const potentialFactor = 1 + Math.min(0.05, Math.max(0, potentialHeadroom - 10) * 0.002);
-  return money(Math.round(20 * wageForOverall(rating) * ageFactor * potentialFactor * (welfare ? 0.97 : 1) / 100) * 100);
+  return money(Math.round(20 * wageForOverall(rating) * ageFactor * potentialFactor / 100) * 100);
 }
 
 /** The salary he asks for a season: his worth at SALARY_RATE. */
-export function annualSalaryQuote(rating: number, age: number, potentialHeadroom = 0, welfare = false): number {
-  return money(Math.round(annualWorthQuote(rating, age, potentialHeadroom, welfare) * SALARY_RATE / 100) * 100);
+export function annualSalaryQuote(rating: number, age: number, potentialHeadroom = 0): number {
+  return money(Math.round(annualWorthQuote(rating, age, potentialHeadroom) * SALARY_RATE / 100) * 100);
 }
 
 /** The one-off fee to sign a man, as a share of his season's salary: half, so with SALARY_RATE he costs 80% of
@@ -153,7 +153,8 @@ export function matchCashQuote(input: MatchCashInput): MatchCashQuote {
 /** The new upfront grandstand prices; other facility costs retain their current
  * catalogue values for the first comparison. No upkeep is charged. */
 export const GRANDSTAND_PURCHASE_PRICES = [30_000, 60_000, 90_000] as const;
-export const STAFF_APPOINTMENT_PRICES = {
-  assistantCoach: 16_000, analyst: 12_000, welfare: 14_000,
-  direct: 16_000, width: 19_000, kicking: 18_000, razzle: 25_000,
-} as const;
+/** Staff (docs/specs/basketball-staff.md): the fee to hire each, once; his wage for each paid game, before
+ * difficulty; and how many a club has room for. All the wages together stay under the smallest match payment. */
+export const STAFF_APPOINTMENT_PRICES = { assistantCoach: 8_000, analyst: 6_000, welfare: 7_000 } as const;
+export const STAFF_WAGES = { assistantCoach: 500, analyst: 300, welfare: 400 } as const;
+export const STAFF_ROOM: Readonly<Record<FinanceTier, number>> = { local: 2, championship: 3, premier: 4 };

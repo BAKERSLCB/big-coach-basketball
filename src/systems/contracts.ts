@@ -15,7 +15,6 @@ import { fmtMoney } from '../utils/money';
 import { REP_BASELINE, REP_MAX } from './league';
 import type { SignResult } from './freeagency';
 import { forgetMinutes, ROLE_NAMES, type Role } from '../data/promises';
-import { hasStaff, WELFARE_RENEWAL_CUT } from './staff';
 import { confirmPlayerSale, type SaleOffer } from './playerTransfers';
 
 /** Warning text when `weeks` is a warning threshold, else null. */
@@ -35,8 +34,8 @@ export function notifyContractWarning(text: string): void {
 /** Market wage for a player's overall: data/player.ts owns it (#146); kept here for existing imports. */
 export { marketWage };
 
-/** The club a renewal is priced for (N6, #167): its reputation and the season, and its staff (N14.5). */
-export type RenewalClub = Pick<GameState, 'reputation' | 'season'> & Partial<Pick<GameState, 'staff'>>;
+/** The club a renewal is priced for (N6, #167): its reputation and the season. */
+export type RenewalClub = Pick<GameState, 'reputation' | 'season'>;
 
 /**
  * What a club's standing adds to a renewal ask: +RENEW_REP_PREMIUM at reputation
@@ -58,9 +57,7 @@ export function clubWageFactor(club: RenewalClub): number {
  */
 export function renewalWage(p: Player, club: RenewalClub): number {
   const t = Math.max(-1, Math.min(1, (MORALE.NEUTRAL - p.morale) / MORALE.NEUTRAL));
-  // A Welfare Manager (N14.5) takes a tenth off the ask.
-  const welfare = hasStaff(club, 'welfare') ? 1 - WELFARE_RENEWAL_CUT : 1;
-  return Math.round(marketWage(p) * (1 + t * CONTRACTS.RENEW_MORALE_SWING) * clubWageFactor(club) * welfare);
+  return Math.round(marketWage(p) * (1 + t * CONTRACTS.RENEW_MORALE_SWING) * clubWageFactor(club));
 }
 
 /** What the player asks, as paid per week (difficulty-scaled). */
@@ -132,7 +129,7 @@ export function renewalRefusal(state: GameState, p: Player, role?: Role): { reas
       message: `A renewal can be queued in season ${p.deal.endSeason}, the last season of his deal.`,
     };
   }
-  const ask = renewalAsk(p, hasStaff(state, 'welfare'), role);
+  const ask = renewalAsk(p, role);
   const start = p.deal && p.deal.endSeason >= clock.season ? p.deal.endSeason + 1 : clock.season;
   const used = commitment(state.squad, start) - activeSalary(p, start);
   const cap = publishedCap(state.capAccount);
@@ -159,7 +156,7 @@ export function renewEarly(state: GameState, playerId: string, role?: Role): Sig
   const blocked = renewalRefusal(state, p, role);
   if (blocked) return { ok: false, reason: blocked.reason, message: blocked.message };
   const view = contractActionView(state, p);
-  const ask = renewalAsk(view, hasStaff(state, 'welfare'), role);
+  const ask = renewalAsk(view, role);
   const deal = renewedAgreement(view.deal, careerActionClock(state).season, ask.salary, role);
   const start = deal.renewal?.startSeason ?? deal.startSeason;
   const changed = p.deal !== undefined && ask.salary !== p.deal.salary;

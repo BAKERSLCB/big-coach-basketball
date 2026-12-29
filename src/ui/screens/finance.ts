@@ -14,6 +14,8 @@ import {
   weeklyWages, weeklyUpkeep, weeklyOverhead, weeklyIncome, groundCapacity, homeGate, nextStandGate, financeNet, fixtureCashQuote,
   classifyReason, stampMovement, type StandProjection,
 } from '../../systems/economy';
+import { fixtureIncomeKind } from '../../systems/matchIncome';
+import { staffWages } from '../../systems/staffWages';
 import { runwayWeeks } from '../../systems/runway';
 import { leagueSeasonView } from '../../systems/leagueSeasonView';
 import { captureCapUpgradePreview, confirmCapUpgrade } from '../../systems/capUpgrade';
@@ -66,7 +68,9 @@ export interface FinanceSummary {
    * games left, e.g. in the off-season stretch of the finals.
    */
   gateWeekly: number;
-  /** Weekly income plus the projected home gate average. */
+  /** Staff wages, as a cost, averaged the same way over the paid games left. */
+  staffWeekly: number;
+  /** Weekly income, match payments and home gates, less the staff. */
   netWeekly: number;
   /** Weekly cash drain from recurring costs, currently zero. */
   burnWeekly: number;
@@ -136,7 +140,8 @@ export function financeSummary(state: GameState): FinanceSummary {
 
   const gateWeekly = averageGateWeekly(state, nextHome?.projectedGate ?? 0);
   const matchPaymentWeekly = averageMatchPaymentWeekly(state);
-  // Salaries, upkeep and overhead no longer leave the bank. Cash net is income only.
+  const staffWeekly = averageStaffWagesWeekly(state);
+  // Salaries and upkeep never leave the bank. Staff are paid out of each game's money, so they are not a burn.
   const burnWeekly = 0;
   const cap = capTotals(state.squad, state.capAccount, careerActionClock(state).season);
 
@@ -154,7 +159,8 @@ export function financeSummary(state: GameState): FinanceSummary {
     incomeWeekly,
     matchPaymentWeekly,
     gateWeekly,
-    netWeekly: incomeWeekly + matchPaymentWeekly + gateWeekly,
+    staffWeekly,
+    netWeekly: incomeWeekly + matchPaymentWeekly + gateWeekly - staffWeekly,
     burnWeekly,
     runwayWeeks: runwayWeeks(state),
     weeksToFloor: null,
@@ -204,6 +210,14 @@ export function averageMatchPaymentWeekly(state: GameState): number {
   if (inTrials(state)) return Math.round(pay / (SEASON_ROUNDS + 3 - state.preseason!));
   const end = state.week <= SEASON_ROUNDS ? SEASON_ROUNDS : WEEKS_PER_SEASON;
   return Math.round(pay / Math.max(1, end - state.week + 1));
+}
+
+/** The staff's wages for the paid games left, spread over the weeks left as match payments are. A trial pays none. */
+export function averageStaffWagesWeekly(state: GameState): number {
+  const view = leagueSeasonView(state);
+  if (!view) return 0;
+  const games = futureClubFixtures(state).filter(f => fixtureCashQuote(state, f.bridge).base > 0 && fixtureIncomeKind(f.instance, f.bridge) === 'played').length;
+  return Math.round(games * staffWages(state) / Math.max(1, view.calendar.slots.length - state.week + 1));
 }
 
 export function averageGateWeekly(state: GameState, projectedGate: number): number {
@@ -318,7 +332,7 @@ export function initFinanceLedger(ledger: FinanceLedger = financeLedger): () => 
 
 /** What each line of the books is called on the screen. */
 export const FINANCE_LINE_LABELS: Record<FinanceLine, string> = {
-  wages: 'Wages', upkeep: 'Upkeep', overhead: 'Running costs', sponsor: 'Sponsor', grant: 'Match payments', gate: 'Gates', prize: 'Prize money',
+  wages: 'Wages', upkeep: 'Upkeep', overhead: 'Staff', sponsor: 'Sponsor', grant: 'Match payments', gate: 'Gates', prize: 'Prize money',
   boardGrant: 'Board grants', events: 'Events', transfers: 'Transfers', contracts: 'Contracts', facilities: 'Facilities', other: 'Other',
 };
 
@@ -484,11 +498,6 @@ export function fmtExpiring(n: number): string {
 
 // ── DOM screen ─────────────────────────────────────────────────────────────────
 
-/** The legacy running-cost line includes staff in its label once any are hired. */
-export function overheadLabel(state: Pick<GameState, 'staff'>): string {
-  return state.staff.length > 0 ? 'Running costs and staff' : FINANCE_LINE_LABELS.overhead;
-}
-
 /** The board's row's note while a loan is owed (N14.3). */
 export function boardLoanNote(owed: number): string {
   return `↳ incl. board loan ${fmtMoneyCompact(owed)}, repaid at the season's end`;
@@ -529,13 +538,14 @@ function buildThisWeek(s: FinanceSummary): HTMLElement {
     ...(s.protectedExcess > 0 ? [lineItem('Protected over cap', s.protectedExcess, { signed: false })] : []),
     lineItem('Sponsor', s.sponsorWeekly),
     lineItem('Match payments (avg/wk)', s.matchPaymentWeekly),
-    lineItem('Home gates (avg/wk)', s.gateWeekly));
+    lineItem('Home gates (avg/wk)', s.gateWeekly),
+    ...(s.staffWeekly ? [lineItem('Staff wages (avg/wk)', -s.staffWeekly)] : []));
   // Where the seven do not fit (a hint over the sheet, Larger text), the foot fades: a line hidden whole made the Net look wrong (#610).
   hintScroll(lines);
-  // SuperCOOKED 51: where cash and the cap part ways, said as the game runs them (no facility has upkeep;
-  // staff and buildings are paid for once, in cash). Shown where there is room for it.
+  // SuperCOOKED 51: where cash and the cap part ways, said as the game runs them (no facility has upkeep,
+  // and buildings are paid for once, in cash). Shown where there is room for it.
   return el('div', { class: 'nrl-finance-weekly' }, lines, lineItem('Net', s.netWeekly, { cls: 'nrl-finance-net' }),
-    el('p', { class: 'nrl-finance-cashnote', text: 'Player wages sit on the salary cap, not your cash. Cash pays for signing fees, staff and buildings.' }));
+    el('p', { class: 'nrl-finance-cashnote', text: 'Player wages sit on the salary cap, not your cash. Cash pays for signing fees, buildings and staff, who are paid out of each match.' }));
 }
 
 /** A Mono money cell, red when negative; a dash for no season. */
@@ -560,7 +570,7 @@ function buildSeasonPnl(state: GameState): HTMLElement {
     el('th', { class: 'nrl-num', text: pnl.lastSeason !== null ? `S${pnl.lastSeason}` : 'Last' }))));
   const tbody = el('tbody');
   for (const r of pnl.rows) {
-    tbody.append(el('tr', {}, el('td', { text: r.line === 'overhead' ? overheadLabel(state) : r.label }), moneyCell(r.thisSeason), moneyCell(r.lastSeason)));
+    tbody.append(el('tr', {}, el('td', { text: r.label }), moneyCell(r.thisSeason), moneyCell(r.lastSeason)));
     if (r.line === 'prize') {
       const title = (season: number | null): number | null =>
         state.history.find(h => h.season === season)?.league?.titlePrize?.amount || null;
@@ -591,7 +601,7 @@ function buildLedger(ledgerRows: LedgerWeek[]): HTMLElement {
   }
   const table = el('table', { class: 'nrl-table nrl-finance-table' });
   const head = el('tr');
-  ['Wk', 'Wages', 'Upkeep', 'Running', 'Income', 'Gate', 'Other', 'Net'].forEach((h, i) => head.append(el('th', { class: i > 0 ? 'nrl-num' : '', text: h })));
+  ['Wk', 'Wages', 'Upkeep', 'Staff', 'Income', 'Gate', 'Other', 'Net'].forEach((h, i) => head.append(el('th', { class: i > 0 ? 'nrl-num' : '', text: h })));
   table.append(el('thead', {}, head));
   const tbody = el('tbody');
   for (const r of ledgerRows) {

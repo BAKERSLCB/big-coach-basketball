@@ -24,7 +24,6 @@ import { promiseWords, startsPromise } from '../../systems/miniMissions/promises
 import { contractRows, renewEarly, renewalRefusal } from '../../systems/contracts';
 import { quotePlayerSale } from '../../systems/playerTransfers';
 import { saleConfirmation } from '../saleConfirmation';
-import { hasStaff } from '../../systems/staff';
 import { moraleWord } from '../mood';
 import { openRolePicker } from '../rolePicker';
 import { fmtMoneyShort } from '../../utils/money';
@@ -143,7 +142,7 @@ function render(sub: HTMLElement, tbody: HTMLElement, saleHost: HTMLElement): vo
     }
     const p = row.player;
     const weeks = p.contractWeeks;
-    const ask = renewalAsk(p, hasStaff(s, 'welfare'));
+    const ask = renewalAsk(p);
     const queued = p.deal?.renewal;
     const start = queued?.startSeason ?? (p.deal && p.deal.endSeason >= careerActionClock(s).season ? p.deal.endSeason + 1 : careerActionClock(s).season);
     const changed = p.deal && ask.salary !== p.deal.salary ? ` ${ask.why}.` : '';

@@ -9,7 +9,7 @@ import {
   styleTable, styleMixOf, levelWinRates, fieldedTable, offTheLevelMean, type SeasonSample, type SoakResult, type StyleGame,
 } from '../../src/qa/soak';
 import { earnMoney } from '../../src/data/club';
-import { FINANCE_STARTING_CASH, STAFF_APPOINTMENT_PRICES } from '../../src/data/financeRules';
+import { FINANCE_STARTING_CASH } from '../../src/data/financeRules';
 import { SEASON_ROUNDS, SQUAD_CAP } from '../../src/config';
 import { getState, setState, type Fixture, type GameState } from '../../src/core/state';
 import { initLeague, PLAYER_ID } from '../../src/systems/fixtures';
@@ -124,9 +124,10 @@ describe('soak', () => {
           expect(s.finance.grant).toBeGreaterThan(0);
           expect(s.finance.sponsor).toBe(0); // the soak manager never builds a Sponsor Board
           expect(s.finance.gate).toBeGreaterThan(0);
-          // Other includes modest performance bonuses and the managed club's one-off staff appointments.
-          const appointments = mode === 'managed' ? STAFF_APPOINTMENT_PRICES.assistantCoach + STAFF_APPOINTMENT_PRICES.analyst + STAFF_APPOINTMENT_PRICES.welfare : 0;
-          expect(s.finance.other).toBeGreaterThanOrEqual(-appointments);
+          // Other is modest performance bonuses; the staff's fees and wages have their own line.
+          expect(s.finance.other).toBeGreaterThanOrEqual(0);
+          if (mode === 'idle') expect(s.finance.overhead).toBe(0);
+          else expect(s.finance.overhead).toBeLessThanOrEqual(0);
           if (mode === 'idle') {
             expect(s.finance.transfers).toBe(0);
             expect(s.finance.facilities).toBe(0);

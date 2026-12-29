@@ -126,7 +126,7 @@ describe('a renewal is free and does not touch this deal', () => {
   it('fills the season the renewal starts in exactly, and refuses one dollar over', () => {
     const s = getState();
     const player = s.squad[0]!;
-    const ask = renewalAsk(player, false).salary;
+    const ask = renewalAsk(player).salary;
     const cap = publishedCap(s.capAccount);
     const others = s.squad.filter(p => p.id !== player.id);
     const fill = (over: number) => {
@@ -161,7 +161,7 @@ describe('a renewal is free and does not touch this deal', () => {
         : p),
     });
     const who = getState().squad.find(p => p.id === player.id)!;
-    const ask = renewalAsk(who, false).salary;
+    const ask = renewalAsk(who).salary;
     expect(renewEarly(getState(), player.id).ok).toBe(true);
     expect(getState().squad.find(p => p.id === player.id)!.deal!.renewal!.salary).toBe(ask);
     loadState({ ...getState(), week: WEEKS_PER_SEASON, preseason: 0 });

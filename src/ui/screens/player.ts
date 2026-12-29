@@ -43,7 +43,6 @@ import { moodReasons, moodText, moraleWord, promiseText, resultRun } from '../mo
 import { rolePicker } from '../rolePicker';
 import { RECRUIT_NEEDS_CSS, effectView } from '../recruitNeedsView';
 import { signingEffect } from '../../systems/recruitNeeds';
-import { hasStaff } from '../../systems/staff';
 import { signWithUndo } from '../../systems/undo';
 import { activePack } from '../../content';
 import { PLAYER_ID } from '../../systems/fixtures';
@@ -200,7 +199,7 @@ export function playerActions(p: Player, ctx: PlayerContext, state: GameState): 
         : {}),
     }];
   }
-  const ask = renewalAsk(p, hasStaff(state, 'welfare'));
+  const ask = renewalAsk(p);
   const queued = p.deal?.renewal;
   const start = queued?.startSeason ?? (p.deal && p.deal.endSeason >= clock.season ? p.deal.endSeason + 1 : clock.season);
   const changed = p.deal && ask.salary !== p.deal.salary ? ` ${ask.why}.` : '';

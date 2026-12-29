@@ -28,6 +28,9 @@ What comes next is on the [roadmap](roadmap.md).
 - **Recruiting, contracts, the salary cap, staff, the board and club finances.** Salaries are set so a squad
   of 12 presses against the cap. Signing a free agent costs half a year's wage up front. A new career on
   Normal opens with $90,000.
+- **Coaching staff** with one job each: the Skills Coach doubles match XP, the Analyst says who should guard their
+  star, and the Welfare Manager halves the trouble. Each costs a fee and a wage out of every paid match, and a Local club has
+  room for two. [Staff](../specs/basketball-staff.md).
 - **The Open Cup**, open to all 24 clubs. The club from the lower league hosts, so Arena sides have to visit the Tin
   Shed. Beat a club from a higher league and it is a giant-killing: 60 more supporters and the front page. Cups you
   win stand in the corner of your home court.

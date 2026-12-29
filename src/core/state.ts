@@ -314,7 +314,6 @@ export const SAVE_VERSION = 1;
 
 /** The hires the facilities don't cover (N14.5). */
 export type StaffRole = 'assistantCoach' | 'analyst' | 'welfare';
-export type StaffCardSource = StaffRole;
 export interface StaffMember {
   role: StaffRole;
   name: string;

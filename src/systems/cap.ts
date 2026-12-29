@@ -93,11 +93,10 @@ export function playerWorth(player: Priced): number {
 /** The least he signs for: a Starter's price. What decides if the cap can hold him at all. */
 export const leastSalaryDemand = (player: Priced): number => salaryDemand(player, 'starter');
 
-/** A new agreement, priced on ability now. Age and potential only nudge it. Welfare trims 3%.
+/** A new agreement, priced on ability now. Age and potential only nudge it.
  * A role moves it, and so does a promise the club is breaking (data/promises.ts). */
 export function renewalAsk(
   player: Priced & Pick<Player, 'deal' | 'recentMinutes'>,
-  welfare: boolean,
   role?: Role,
 ): { salary: number; why: string } {
   const rating = overallRating(player);
@@ -105,7 +104,7 @@ export function renewalAsk(
   const ceiling = keys.reduce((sum, key) => sum + (player.ceilings?.[key] ?? player.stats[key]), 0) / keys.length;
   const headroom = Math.max(0, ceiling - rating);
   const broken = promiseState(player)?.state === 'broken';
-  const quote = importSalary(player, annualSalaryQuote(rating, player.age, headroom, welfare));
+  const quote = importSalary(player, annualSalaryQuote(rating, player.age, headroom));
   const salary = roleSalary(broken ? Math.round(quote * PROMISES.brokenAsk / 100) * 100 : quote, player.age, role);
   const why = [`ability ${Math.round(rating)}`];
   if (player.import) why.push('an import, so 15% dearer');
@@ -113,7 +112,6 @@ export function renewalAsk(
   else if (player.age >= 34) why.push('34 or older, so cheaper');
   else if (player.age >= 30) why.push('30 or older, so a little cheaper');
   if (headroom > 10) why.push('room to improve');
-  if (welfare) why.push('Welfare trims 3%');
   if (broken) why.push('dearer for a broken promise');
   return { salary, why: why.join('; ') };
 }

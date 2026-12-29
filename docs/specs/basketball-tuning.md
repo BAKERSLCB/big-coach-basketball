@@ -928,8 +928,9 @@ Only a side with `sharp` on its sheet uses these, and they add no dice.
 
 What a week adds and takes is the club's, not the match's: `PRACTICE` in `src/data/practice.ts` (25 on what they practise, a tenth off the rest).
 
-Measured on 29 December 2026 with `npm run balance -- --plan src/match/hoops/balance/practice.json`, 4,000 matches a row, 60 v 60 with
-three set plays each, shot luck out:
+Measured on 29 December 2026 with the scenarios in `src/match/hoops/balance/practice.json`, 4,000 matches a row, 60 v 60 with three set plays
+each, shot luck out. The rows come from three runs while the knobs were being set, each with the knobs its row uses at the values above. ± is one
+standard error, so a difference is clear of luck past two of them:
 
 | | Home wins | Against no practice |
 |---|---|---|

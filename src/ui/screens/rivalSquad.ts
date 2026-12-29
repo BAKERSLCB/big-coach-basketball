@@ -101,7 +101,7 @@ const RIVAL_CSS = `
   padding: 10px 14px;
 }
 .nrl-rival-squad { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-/* The header row: the club, how it plays (and, with an Analyst, when behind), beside the ✕. */
+/* The header row: the club, how it plays (and what the Film Room and the Analyst have on them), beside the ✕. */
 .nrl-rival-head { flex: 0 0 auto; min-height: 44px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; padding-right: 48px; min-width: 0; }
 .nrl-rival-head h2 { flex: 0 1 170px; margin: 0; font-family: var(--nrl-f-label); font-size: 1.1875rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1.1; }
 .nrl-rival-lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
@@ -330,7 +330,7 @@ export function openRivalSquad(opened: RivalClub): HTMLElement {
     const rows = rivalSquadRows(club);
     const plays = knownStyle(getState(), club);
     const coach = rivalClubStyle(club.id)?.coach;
-    // What the Analyst has on them, against the side we would send out today.
+    // What the Film Room and the Analyst have on them, against the side we would send out today.
     const scout = scoutRead(getState(), club);
     const line = (text: string, attrs: Record<string, string>): HTMLElement => el('p', { text, attrs: { title: text, ...attrs } });
     // Their kit beside the name (the editor shows the draft's).

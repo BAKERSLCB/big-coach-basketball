@@ -1,9 +1,10 @@
+import { bus } from '../../src/core/events';
 import { FinanceLedger, initFinanceLedger } from '../../src/ui/screens/finance';
 import { homeGate, registerFinanceSystem, sponsorIncome } from '../../src/systems/economy';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createNewGame, getState, loadState, type Fixture, type GameState } from '../../src/core/state';
 import { initLeague, applyResult } from '../../src/systems/fixtures';
-import { freezeMatchIncome, reconcileMatchIncome, validMatchIncome, commitMatchState } from '../../src/systems/matchIncome';
+import { freezeMatchIncome, reconcileMatchIncome, staffWagesPaid, validMatchIncome, commitMatchState } from '../../src/systems/matchIncome';
 import { freshCapAccount } from '../../src/systems/cap';
 import { setCareerNamespace } from '../../src/core/storage/local';
 import { DEV_TEST_PREFIX } from '../../src/core/storageKeys';
@@ -43,6 +44,53 @@ describe('receipt-backed ordinary match income', () => {
     const changed = { ...frozen, capAccount: freshCapAccount('premier'), facilities: [{ id: 'g', defId: 'grandstand' as const, level: 3 as const, x: 0, y: 0 }] };
     const next = applyResult(changed, f, { homeScore: 10, awayScore: 0 });
     expect(next.money - changed.money).toBe(12_800);
+  });
+  describe('staff wages', () => {
+    const staff: GameState['staff'] = [{ role: 'assistantCoach', name: 'Pat Doyle', wage: 800, hiredSeason: 1 }, { role: 'welfare', name: 'Jo Ray', wage: 700, hiredSeason: 1 }];
+    it('come out of a played game, win or lose, home or away, and go on the staff line', () => {
+      for (const [home, expected] of [[true, 12_000], [false, 8_800]] as const) {
+        const { s, f } = career(home);
+        const next = applyResult({ ...s, staff }, f, { homeScore: 0, awayScore: 10 });
+        expect(next.money - s.money).toBe(expected - 900);
+        expect(next.finance.find(b => b.season === s.season)!.overhead).toBe(-900);
+        expect(staffWagesPaid(next.matchIncome[0]!)).toBe(900);
+        expect(validMatchIncome(next.matchIncome, next)).toBe(true);
+        expect(reconcileMatchIncome(JSON.parse(JSON.stringify(next)) as GameState)).toEqual(next);
+      }
+    });
+    it('are not paid for a trial or a forfeit', () => {
+      const trial = career(true, -1);
+      expect(applyResult({ ...trial.s, staff }, trial.f, { homeScore: 20, awayScore: 0 }).money - trial.s.money).toBe(2_000);
+      const { s, f } = career();
+      const forfeit = applyResult({ ...s, staff }, { ...f, unplayed: true }, { homeScore: 0, awayScore: 20 });
+      expect(forfeit.money).toBe(s.money);
+      expect(staffWagesPaid(forfeit.matchIncome[0]!)).toBe(0);
+    });
+    it('are fixed at tip-off: letting a man go before the result does not dodge his wage', () => {
+      const { s, f } = career();
+      const frozen = freezeMatchIncome({ ...s, staff }, f);
+      expect(applyResult({ ...frozen, staff: [] }, f, { homeScore: 0, awayScore: 10 }).money - s.money).toBe(12_000 - 900);
+    });
+    it('are told to the ledger once, so its week adds up to the bank', () => {
+      const { s, f } = career();
+      const before = { ...s, staff };
+      loadState(before);
+      const seen: [string, number][] = [];
+      const off = bus.on('money:changed', ({ reason, delta }) => { seen.push([reason, delta]); });
+      const next = applyResult(before, f, { homeScore: 0, awayScore: 10 });
+      commitMatchState(next);
+      commitMatchState(next);
+      off();
+      expect(seen).toContainEqual(['staff wages', -900]);
+      expect(seen.reduce((n, [, d]) => n + d, 0)).toBe(next.money - s.money);
+    });
+    it('a saved wage no staff could earn is refused', () => {
+      const { s, f } = career();
+      const next = applyResult({ ...s, staff }, f, { homeScore: 0, awayScore: 10 });
+      for (const staffWages of [0, -900, 1.5, 1_000_000, '900']) {
+        expect(validMatchIncome([{ ...next.matchIncome[0]!, staffWages }], next)).toBe(false);
+      }
+    });
   });
   it('credits both wallets exactly once across repeated result/reload/reconcile', () => {
     const { s, f } = career();

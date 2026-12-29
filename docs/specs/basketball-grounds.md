@@ -126,7 +126,9 @@ for their own features: live calls, imports and growing juniors. The 3x3 is
   Office, where it was round 8: Shooting could be trained from there before the drill moved.
 - **Morale**: the Canteen and the Coach's Office each give 1, 2 and 3 morale a week by level. They gave 1, 1.6
   and 2.2, which rounding made the same at levels 2 and 3 for most players.
-- **The Analyst's read** of a rival has the main scorer without a Film Room, and the rest as the Film Room grows.
+- **The Film Room's part of the scout report** shows in the club as soon as it is built, on the next-match card and the
+  rival's page. The Analyst adds only what the Film Room does not: the matchup, and who should guard their star
+  ([staff](basketball-staff.md) §2).
 - **Legs** (`src/systems/legs.ts`): a player who plays 80% of a match or more starts his next one, within a
   week, at 91 instead of 100. The Physio Centre gives back 3, 6 or 9. Over 120 matches each, 51% of
   starters pass 80% on a tight rotation, 26% on standard and 2% on deep. A whole five at 91 won 44.9% of 2,000

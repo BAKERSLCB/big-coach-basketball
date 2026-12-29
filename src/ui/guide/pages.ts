@@ -15,7 +15,7 @@ import { BOARD, DIFFICULTY, ECON, GROUNDS, LEAGUE, PRIZE, PROGRESSION, SQUAD_CAP
 import { activePack } from '../../content';
 import { AU_CAREER_PROFILE } from '../../content/career/au';
 import { INITIAL_CALENDAR, INITIAL_TRIAL_SLOTS } from '../../content/career/calendar';
-import { STAFF } from '../../systems/staff';
+import { STAFF, STAFF_ROLES } from '../../systems/staff';
 import { sponsorReturn } from '../../systems/economy';
 import { matchIncomeTier } from '../../systems/matchIncome';
 import { leagueSeasonView } from '../../systems/leagueSeasonView';
@@ -38,7 +38,7 @@ import { LOWER_LEAGUE_TITLE_REP_BONUS, PREMIERSHIP_REP_BONUS } from '../../syste
 import { REFRESH_NEW_FACES, REFRESH_PRICE_STEP } from '../../systems/recruitRefresh';
 import { PROMISES } from '../../data/promises';
 import { MISSION_OFFER_RULES, MISSIONS } from '../../data/missions';
-import { FINANCE_TIERS, GRANDSTAND_PURCHASE_PRICES, matchCashQuote, STAFF_APPOINTMENT_PRICES } from '../../data/financeRules';
+import { FINANCE_TIERS, GRANDSTAND_PURCHASE_PRICES, matchCashQuote, STAFF_APPOINTMENT_PRICES, STAFF_ROOM, STAFF_WAGES } from '../../data/financeRules';
 
 const percent = (x: number): string => `${Math.round(x * 100)}%`;
 const titleCashRule = `First League titles pay ${fmtMoney(LEAGUE_TITLE_CASH[0]!)} in Local, ${fmtMoney(LEAGUE_TITLE_CASH[1]!)} in Championship and ${fmtMoney(LEAGUE_TITLE_CASH[2]!)} in Premier League. A title the club has already won pays 25%. A title below one the club has already won pays 50%.`;
@@ -228,10 +228,9 @@ export const CLUB_PAGES: readonly GuidePage[] = [
       {
         heading: 'Staff',
         bullets: [
-          'Hire staff on Staff & Board in Club. You pay a one-off appointment fee, and they stay until you let them go.',
-          `${STAFF.assistantCoach.title} (${fmtMoney(STAFF_APPOINTMENT_PRICES.assistantCoach)} upfront): doubles the XP players earn for what they do in a match.`,
-          `${STAFF.analyst.title} (${fmtMoney(STAFF_APPOINTMENT_PRICES.analyst)} upfront): on the next-match card and the rival’s squad page, reads the matchup against your side: who to watch, who shoots, and who is bigger or quicker.`,
-          `${STAFF.welfare.title} (${fmtMoney(STAFF_APPOINTMENT_PRICES.welfare)} upfront): halves the odds of a player’s grievance card (the first one out the door, a star with loud shoes, a nan in hospital) and takes 3% off a new agreement.`,
+          `Hire staff on Staff & Board in Club. Each costs a fee once, then a wage out of every paid match. Trials and forfeits pay none. The wages here are for Normal: a tenth less on Easy, 15% more on Hard. Let one go for nothing, but hiring again costs the fee again.`,
+          `There is room for ${STAFF_ROOM.local} in Local, ${STAFF_ROOM.championship} in Championship and ${STAFF_ROOM.premier} in Premier. Go down a league and you keep whoever you have.`,
+          ...STAFF_ROLES.map((role) => `${STAFF[role].title} (${fmtMoney(STAFF_APPOINTMENT_PRICES[role])} upfront, ${fmtMoney(STAFF_WAGES[role])} a match): ${STAFF[role].blurb}`),
         ],
       },
       {
@@ -299,7 +298,7 @@ export const CLUB_PAGES: readonly GuidePage[] = [
         bullets: [
           'Every rival has its own way of playing and sticks to it all season. Its squad is picked to suit.',
           'Once you have played a club, the next-match card and its squad page say how it plays for the rest of the season. A level 2 Film Room shows it before you meet.',
-          'Hire an Analyst and both read the matchup against your side too.',
+          'The Film Room’s report shows on both too. Hire an Analyst and they add the matchup against your side: who is bigger, quicker and stronger, and who of yours should guard their star.',
           'Lose a finals match, or a close one, and that club can become your main rival. The next-match card keeps the score between you.',
         ],
       },
