@@ -53,6 +53,13 @@ describe('defensive arms through the turn', () => {
     }
   });
 
+  it.each([[18, 5, 3296, 'run'], [7, 26, 5429, 'defend']] as const)(
+    'keeps the stride when actual speed reverses first in seed %i, #%i at %i', (seed, number, tick, stride) => {
+      const steps = watch(seed, number, tick - 1, tick + 1);
+      for (const { p, time } of steps) expect(p.anim, String(time)).toBe(stride);
+    },
+  );
+
   it('keeps the arms up on the approach and braces on the first tick of the box-out', () => {
     const steps = watch(1, 54, 13269, 13273, clubs);
     for (const { p, time } of steps) {

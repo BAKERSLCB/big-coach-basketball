@@ -1026,9 +1026,10 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   const face = guarding && !running ? false : null;
   const travel = motion.travelSpeed ?? motion.speed;
   if (guarding) {
-    // The post and the rebound contact own the defender's feet.
-    const close = s.pressureMark !== i && Math.abs(motion.speed - ANIM.slideTo) < ANIM.slideMargin &&
-      Math.abs(travel - ANIM.slideTo) < ANIM.travelMargin;
+    // A burst or a hard stop only confirms a change in the same direction.
+    // His smoothed speed can still be catching up after he cuts back.
+    const committed = running ? travel >= ANIM.slideTo + ANIM.travelMargin : travel <= ANIM.slideTo - ANIM.travelMargin;
+    const close = s.pressureMark !== i && !committed && Math.abs(motion.speed - ANIM.slideTo) < ANIM.slideMargin;
     out.chasing = close ? motion.chasing ?? running : running;
   }
   if (guarding ? out.chasing : faster(ANIM.runSpeed)) return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, face);
