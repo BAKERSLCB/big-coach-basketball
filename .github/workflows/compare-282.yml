@@ -1,0 +1,71 @@
+name: 'Opening tip evidence for #282'
+on:
+  push:
+    branches: [codex/hoops-evidence-282]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 95bb6ddc7fbe092cfac12ee49703537cc79a2504
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 73b59034062e9f373a9fd2a18f90c845c559831b
+          path: game
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build both recorded revisions
+        run: |
+          mkdir results
+          git -C base rev-parse HEAD > results/before.txt
+          git -C game rev-parse HEAD > results/after.txt
+          test "$(cat results/before.txt)" = "95bb6ddc7fbe092cfac12ee49703537cc79a2504"
+          test "$(cat results/after.txt)" = "73b59034062e9f373a9fd2a18f90c845c559831b"
+          cmp base/package-lock.json game/package-lock.json
+          for build in base game; do
+            (cd "$build" && npm ci --no-audit --no-fund && npm run build)
+          done
+          (cd game && npx playwright-core install --with-deps chromium webkit)
+      - name: Compare match playback at both phone sizes
+        run: |
+          (cd base && exec node node_modules/vite/bin/vite.js preview --strictPort --host 127.0.0.1 --port 52950) > before.log 2>&1 &
+          (cd game && exec node node_modules/vite/bin/vite.js preview --strictPort --host 127.0.0.1 --port 52951) > after.log 2>&1 &
+          for port in 52950 52951; do
+            curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:$port/ >/dev/null
+          done
+          export TOSS=1
+          node capture.mjs chromium &
+          chromium_pid=$!
+          node capture.mjs webkit
+          wait "$chromium_pid"
+          node score.mjs results tip
+          base/node_modules/.bin/esbuild roster.ts --bundle --platform=node --format=esm --outfile=roster.mjs
+          node roster.mjs > cast.json
+          bash pack base rig
+          bash pack game after
+          node make-viewer.mjs results results/motion-review.html results tip
+          # Compare both tips at normal and slow speeds with the ticker covered
+          command -v ffmpeg || (sudo apt-get -q update && sudo apt-get -y -q install ffmpeg)
+          (cd film && node audit.mjs before chromium 844 no-preference film)
+          (cd film && node audit.mjs after chromium 844 no-preference film)
+          node tip-film.mjs film/evidence results/movies
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: opening-tip-282
+          path: results
+          retention-days: 90
+          compression-level: 9
+          if-no-files-found: error

@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+target="$1"
+name="$2"
+sed "s|\./base/src|./$target/src|g" runtime.ts > "$name-runtime.ts"
+./base/node_modules/.bin/esbuild "$name-runtime.ts" --bundle --platform=browser --global-name=Rig --format=iife --outfile="$name.js" --minify
