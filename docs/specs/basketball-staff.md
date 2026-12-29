@@ -1,6 +1,6 @@
 # Coaching staff
 
-**29 December 2026 · Being built for [#116](https://github.com/ch-leon/big-coach-basketball/issues/116).**
+**29 December 2026 · Built, but for the Practice Coach, for [#116](https://github.com/ch-leon/big-coach-basketball/issues/116).**
 [Whole game plan](../plans/2026-12-basketball-whole-game.md) · [Grounds](basketball-grounds.md) ·
 [Money for 12](../status/2026-12-basketball-money.md)
 
@@ -58,11 +58,11 @@ hire until it is under.
 
 ## 5. Done when
 
-- [ ] Each role has a basketball job, a name, a fee and a wage, and its card says the one thing it does before he is hired.
-- [ ] No role repeats a building, and nothing is left of a role from a removed mode.
-- [ ] Wages reach the bank, the books, the match report and the Finance forecast, each paid once, and a save with a wage no staff could
+- [x] Each role has a basketball job, a name, a fee and a wage, and its card says the one thing it does before he is hired.
+- [x] No role repeats a building, and nothing is left of a role from a removed mode.
+- [x] Wages reach the bank, the books, the match report and the Finance forecast, each paid once, and a save with a wage no staff could
       earn is refused. (A careful edit of a career file can still lower one, as it can the cash itself.)
-- [ ] Old saves open.
-- [ ] The five spending coaches play five seasons on fresh seeds before and after: no club stuck, no runaway cash, and
-      building first no further behind than luck explains.
+- [x] Old saves open.
+- [x] The five spending coaches play five seasons on fresh seeds before and after: no club stuck, no runaway cash, and
+      building first no further behind than luck explains. [They hold](../status/2026-12-staff-money.md).
 - [ ] The Practice Coach is measured on the balance harness and lands after weekly practice.
