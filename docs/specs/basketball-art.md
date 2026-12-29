@@ -155,8 +155,14 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   Bend the knees for a low pickup and let the elbows follow the ball down from a board.
   Keep the shooting arm visible beside the head in profile. On defence, the high and
   low hands keep their roles through the slide. When a player changes reach, swing
-  the elbow around the shoulder instead of folding the arm through itself. Include
+  the elbow around the shoulder instead of folding the arm through itself. Watch
+  the low elbow as the defender comes around a screen to contest. On a reverse or
+  a windmill, keep the bend as the ball comes in against the chest. Include
   the turn, grip and hand choice in the frame key when they change the drawing.
+- **Coming to rest.** Finish the pass back to the free thrower before resting
+  hands on hips. Let a guard keep his stance through a brief change of pace.
+  A substitute who checks his step behind a teammate holds that stride until
+  the gap opens. Give him his resting pose as soon as he reaches the table.
 - **Feet.** A stride covers the ground he covers (`ANIM.strideM`), so a planted foot stays
   put. He is always drawn on the sim's own spot, except during a dunk, a fall or a charge,
   as he runs on for another man, and at the scorer's table, where men the sim has waiting on one

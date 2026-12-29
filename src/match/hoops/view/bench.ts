@@ -16,9 +16,11 @@ export { BENCH, seatAt } from './tableWalk';
 
 /** Keep looking down the aisle through short stops and sidesteps around a teammate. */
 export function walkPose(f: HooperPicture, trip: Walk, tired: boolean, time: number): void {
-  const moving = trip.heading.x || trip.heading.y;
+  // Hold this stride through a one- or two-tick jam in the aisle. The
+  // stride follows distance, so the feet stay planted while he waits.
+  const moving = trip.lastStep !== undefined && time - trip.lastStep < 3;
   const arrived = !trip.via.length && trip.kind !== 'on';
-  if (arrived || (!moving && trip.since < Math.floor(time))) {
+  if (arrived || !moving) {
     f.anim = tired ? 'spent' : 'idle';
     f.frame = Math.floor(time * TICK_S * ANIM.breathe) % FRAMES.idle;
     f.view = trip.kind === 'off' ? 'front' : 'back';

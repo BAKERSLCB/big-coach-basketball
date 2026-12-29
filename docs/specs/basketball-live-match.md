@@ -1179,7 +1179,10 @@ seed 1, watch #19 slide at tick 957, hang from a reverse finish at 2869 and brin
 down the board at 6735. In seed 5, follow #13's throw to the right at 8939. Start
 about 20 ticks early to see the approach. The previous grip, planted shoulder and
 stage of the turn affect the drawing between actions. The ball still changes hands
-on the match clock.
+on the match clock. For the tight change of grip, watch #9 bring the ball in on
+the reverse in seed 3 at 6913. Follow #42 out of a screen in seed 7 at 8174 and
+#52 off the floor in the same match at 10369. In Big Prawns v Blowflies seed 1,
+watch #15 finish the pass back to the free thrower at 2696.
 
 For comparison, open `/src/match/hoops/view/review.html?player=2&frame=3`. The final label
 is the favourite dunk. Before that, the selector

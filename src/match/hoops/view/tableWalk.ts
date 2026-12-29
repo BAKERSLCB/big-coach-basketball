@@ -31,6 +31,8 @@ export interface Walk {
   pace: number;
   gone: number;
   since: number;
+  /** Start of the latest moving step. Absent while still waiting to set off. */
+  lastStep: number | undefined;
   heading: Vec;
   /** Where he is looking, independent of the avoidance step he just took. */
   aim: Vec;
@@ -78,7 +80,7 @@ function open(s: Snap, history: readonly HoopsEvent[]): Frame {
 function trip(kind: Walk['kind'], at: Vec, via: Vec[], pace: number, since: number): Walk {
   const goal = via[0];
   const aim = goal ? { x: goal.x - at.x, y: goal.y - at.y } : { x: 0, y: -1 };
-  return { kind, at, via, pace, since, gone: 0, heading: { x: 0, y: 0 }, aim };
+  return { kind, at, via, pace, since, gone: 0, lastStep: undefined, heading: { x: 0, y: 0 }, aim };
 }
 
 /** Assign the waiting places in chair order once per whistle. Reserves file
@@ -201,7 +203,9 @@ function step(w: Walk, walks: Map<number, Walk>, goal: Vec, tick: number, inboun
   // The lane is single file. When it jams, keep the chair and approach
   // it through the space in front of the bench, still one stride at a time.
   if (to === w.at && w.kind === 'back' && w.via.length > 1 && !crossingNow(w, walks, tick)) w.via = w.via.slice(-1);
-  w.gone += dist(w.at, to);
+  const distance = dist(w.at, to);
+  if (distance > 0) w.lastStep = tick - 1;
+  w.gone += distance;
   w.heading = { x: to.x - w.at.x, y: to.y - w.at.y };
   w.at = to;
   if (to === w.via[0]) w.via = w.via.slice(1);
@@ -298,6 +302,7 @@ export class TableWalk {
       ? seatAt(m.side, next.seats.indexOf(man) % BENCH.seats)
       : next.snap.players[m.place]!.at);
     const t = time - s.tick;
-    return { ...w, at: lerp(w.at, to, t), gone: w.gone + t * dist(w.at, to) };
+    const distance = dist(w.at, to);
+    return { ...w, at: lerp(w.at, to, t), gone: w.gone + t * distance, lastStep: distance > 0 ? s.tick : w.lastStep };
   }
 }

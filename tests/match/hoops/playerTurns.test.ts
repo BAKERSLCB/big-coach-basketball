@@ -41,6 +41,23 @@ function watch(seed: number, first: number, last: number, slot: number, { bench 
 }
 
 describe('upper body through a turn', () => {
+  it('keeps a short check behind another substitute from dropping both hands to the knees', () => {
+    const check = watch(7, 10367, 10371, 7, { lead: 55 });
+    expect(check.every(s => s.number === 52 && s.p.anim === 'trudge' && s.p.view === 'front')).toBe(true);
+    // Hold the planted foot until the gap opens.
+    expect(check[3]!.p.frame).toBe(check[6]!.p.frame);
+    expect(check[9]!.p.frame).not.toBe(check[6]!.p.frame);
+    const blocked = watch(4, 5295, 5300, 7, { lead: 55 });
+    expect(blocked.slice(0, 9).every(s => s.p.anim === 'spent')).toBe(true);
+    expect(blocked[12]!.p.anim).toBe('trudge');
+  });
+
+  it('finishes the last step up to the table before standing still', () => {
+    const walk = watch(13, 7776, 7780, 1, { lead: 55 });
+    expect(walk.slice(0, 9).every(s => s.number === 45 && s.p.anim === 'run')).toBe(true);
+    expect(walk.slice(9).every(s => s.p.anim === 'idle')).toBe(true);
+  });
+
   it('keeps the tired arm swing through a short step on the way to the lane', () => {
     const front = watch(18, 10741, 10763, 3);
     expect(front.slice(0, 9).every(s => s.number === 31 && s.p.anim === 'trudge' && s.p.view === 'front')).toBe(true);
