@@ -61,6 +61,7 @@ export class MatchPanel {
   private readonly pause: HTMLButtonElement;
   private readonly speed: HTMLButtonElement;
   private readonly skip: HTMLButtonElement;
+  private readonly other: HTMLButtonElement;
   private readonly on: HTMLButtonElement;
   private readonly plans: { offence: HTMLButtonElement; defence: HTMLButtonElement }[] = [];
   private readonly sound: HTMLButtonElement;
@@ -103,8 +104,11 @@ export class MatchPanel {
     });
     this.skip.setAttribute('data-match-skip', '');
     this.unsure();
+    // Standing still for another reason than pause, he still gets to the options.
+    this.other = button('⋯', () => this.open('Match options', this.paused, this.other), {});
+    this.other.setAttribute('aria-label', 'Match options');
     this.hud = el('div', { class: 'nrl-mp-hud' }, this.calls.button,
-      el('div', { class: 'nrl-mp-controls', attrs: { role: 'group', 'aria-label': 'Match controls' } }, this.pause, this.speed, this.skip));
+      el('div', { class: 'nrl-mp-controls', attrs: { role: 'group', 'aria-label': 'Match controls' } }, this.pause, this.speed, this.skip, this.other));
 
     this.five = el('div', { class: 'nrl-mp-five' });
     this.on = button('▶ Play on', () => hooks.toggle(), { class: 'nrl-btn-primary' });
@@ -257,6 +261,7 @@ export class MatchPanel {
     // While a page holds the match it still says pause: that is what he comes back to.
     const stop = v.playing || this.shut !== null;
     this.pause.toggleAttribute('data-stop', stop);
+    this.other.hidden = stop;
     this.pause.textContent = stop ? '❚❚' : v.go === 'Play' ? '▶' : `▶ ${v.go}`;
     this.pause.setAttribute('aria-label', stop ? 'Pause' : v.go === 'Result' ? 'See the result' : v.go);
     this.pause.toggleAttribute('data-waiting', waiting === 'run');

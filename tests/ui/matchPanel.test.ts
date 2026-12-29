@@ -34,7 +34,7 @@ function panel(over: Partial<MatchPanelView> = {}, waiting: 'break' | 'run' | nu
 it('has four buttons on the court while it plays, and no plan', () => {
   const { hud, sheet } = panel();
   expect(hud.hidden).toBe(false);
-  expect(hud.querySelectorAll('button')).toHaveLength(4);
+  expect(hud.querySelectorAll('button').filter((b) => !b.hidden)).toHaveLength(4);
   expect(sheet.hidden).toBe(true);
 });
 
@@ -62,7 +62,9 @@ it('at a break shows his five and the plan, with Play on, until the match goes o
 });
 
 it('on a run only the play button asks: no sheet comes up', () => {
-  const { sheet, at, all, hooks } = panel({}, 'run');
+  const { sheet, at, all, hooks, hud } = panel({}, 'run');
+  // The options are a button of their own while pause is Play on.
+  expect(hud.querySelectorAll('button').filter((b) => !b.hidden)).toHaveLength(5);
   expect(sheet.hidden).toBe(true);
   expect(all('[data-waiting]')).toHaveLength(1);
   at('.nrl-mp-play').click();

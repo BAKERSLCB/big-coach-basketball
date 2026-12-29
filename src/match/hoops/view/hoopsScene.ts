@@ -18,7 +18,7 @@ import { fineBlitter } from '../../../scenes/fineBlitter';
 import { hoopAt, type Dir } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { cameraTarget, clearHeight, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
+import { cameraTarget, clearHeight, clearTop, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
 import { dunkLine, exchangeLabel, livePopup, popupTick, takesCaption } from './popups';
 import { PlayMarks } from './playMarks';
 import { blockContact, netFrame, readMoments, rimBend, rimShake } from './anim';
@@ -524,7 +524,7 @@ export class HoopsScene extends Phaser.Scene {
     this.cameras.main.setZoom(zoom).setScroll(w.x - left / zoom, w.y - above / zoom);
     const captions = this.captionWindow;
     captions.x = w.x;
-    captions.y = w.y;
+    captions.y = w.y + clearTop(l, w);
     captions.w = w.w;
     captions.h = clearHeight(l, w);
   }

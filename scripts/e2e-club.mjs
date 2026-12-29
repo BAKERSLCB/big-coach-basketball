@@ -239,10 +239,13 @@ async function watchMatch() {
     if (on) {
       // At the first break he closes the game instead: the match comes back at the same stop.
       if (await page.locator('[data-match-hint]').count()) hints++;
-      if (!left && await page.locator('[data-match-options]').isVisible()) {
+      if (!left && await page.locator('.nrl-mp-sheet [data-match-options]').isVisible()) {
         left = true;
         if (await page.locator('.nrl-mp-sheet [data-plan="offence"] b').textContent() !== 'Motion') throw new Error('the offence picked before the tip was not kept');
-        await tap('[data-match-options]');
+        // The plan set here is still there when he comes back, and so is the break.
+        await tap('.nrl-mp-sheet [data-plan="defence"]');
+        await tap('[data-pick="zone"]');
+        await tap('.nrl-mp-sheet [data-match-options]');
         await tap('[data-match-exit]');
         await page.locator('[data-match-panel]').waitFor({ state: 'detached' });
         await page.goto(BASE, { waitUntil: 'load' });
@@ -250,6 +253,7 @@ async function watchMatch() {
         await tap('[data-nrl-continue-1]', { timeout: 30_000 });
         await page.locator('[data-match-panel] [data-waiting]').waitFor({ timeout: 30_000 });
         await page.waitForTimeout(500);
+        if (await page.locator('.nrl-mp-sheet [data-plan="defence"] b').textContent() !== 'Zone') throw new Error('the defence picked at the break was not kept');
         // Mick has said it: the hint does not come back with the match.
         if (await page.locator('[data-match-hint]').count()) hints++;
       }

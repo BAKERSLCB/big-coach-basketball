@@ -682,7 +682,7 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
   Fenmore’s rebound at 8417. Seed 53 shows 14–18 at the break at 5826.
 - **Return to a club match** after Save and exit or a closed tab. If you made a call
   or changed the plan, Highlights plays the rest of that passage from the saved tick.
-  A break you answered stays answered. A later break still waits for you, even if
+  Setting the plan at a break does not answer it: Play on or a call does, so you come back to the same sheet. A break you answered stays answered. A later break still waits for you, even if
   the previous change came just before it. Pressing Play on dismisses that break
   even if you leave before the next tick. At the tip the scout card still comes first.
 - In the lab you coach the home side. A Flag code and the address carry its calls, so they open on the same match.

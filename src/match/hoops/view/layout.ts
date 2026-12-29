@@ -105,6 +105,9 @@ export interface HoopsLayout {
 /** The commentary strip covers this much of the court, CSS px. */
 export const TICKER_H = 30;
 
+/** World px of the window the commentary covers at its top: over a whole-screen court it is under the score, not along the foot. */
+export const clearTop = (l: HoopsLayout, win: Rect): number => (l.full ? win.h - clearHeight(l, win) : 0);
+
 /** The court under the commentary strip is visible through it, but a
  * ball or caption there would be hard to read. Use the current zoom. */
 export function clearHeight(l: HoopsLayout, win: Rect): number {
@@ -221,6 +224,8 @@ export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 
   const { w } = l.view;
   const strip = Math.min(l.view.h, TICKER_H / l.artPx);
   const h = l.view.h - strip;
+  // Half the strip, towards the side it is on.
+  const nudge = (l.full ? -strip : strip) / 2;
   const running = s.phase === 'fast-break' || s.phase === 'bring-up' || s.phase === 'inbound';
   const hoop = hoopAt(s.dir);
   const ahead = running ? LEAD_M / Math.max(LEAD_M, Math.abs(hoop.x - s.ballAt.x)) : 1;
@@ -259,14 +264,14 @@ export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 
     out.y = within(out.y, pt.y - FIGURE_ART_PX / 2, Math.max(0, (h - FIGURE_ART_PX) / 2 - AIR));
   }
   out.x = within(out.x, ball.x, w / 2 - Math.min(BALL_ROOM.px, w * BALL_ROOM.share));
-  out.y = within(out.y, ball.y - BALL_UP, h / 2 - Math.min(BALL_ROOM.px, h * BALL_ROOM.share)) + strip / 2;
+  out.y = within(out.y, ball.y - BALL_UP, h / 2 - Math.min(BALL_ROOM.px, h * BALL_ROOM.share)) + nudge;
   // Frame both jumpers at centre court. Move towards the guard on the
   // pass clock so even single steps stay on the hands at contact.
   if (s.ball.kind === 'toss' || (s.ball.kind === 'pass' && openingTap(s))) {
     const u = s.ball.kind === 'toss' ? 0 : progress(s.ball, time);
     courtToWorld(HOOPS.court.length / 2, HOOPS.court.width / 2, HOOPS.tip.peak / 2, pt);
     out.x = pt.x + (out.x - pt.x) * u;
-    const y = pt.y + strip / 2;
+    const y = pt.y + nudge;
     out.y = y + (out.y - y) * u;
   }
   return out;
@@ -278,6 +283,8 @@ interface InFrame { x: number; ground: number; up: number }
  * The hand or flight can be well away from the snapshot's floor point. */
 export function guardBall(l: HoopsLayout, win: Rect, ball: { x: number; ground: number; height: number }, player?: InFrame, defender?: InFrame): void {
   const height = clearHeight(l, win);
+  const above = clearTop(l, win);
+  win.y += above;
   // A swat or windmill can put a player's head well above the ball.
   // Frame both players when possible, giving the live hand the final say.
   if (player) {
@@ -292,7 +299,7 @@ export function guardBall(l: HoopsLayout, win: Rect, ball: { x: number; ground: 
   // Leave at least 20 screen pixels around the airborne ball after pixel snap.
   const air = player ? Math.max(10, 22 / l.artPx) : 10;
   win.x = within(win.x, ball.x - win.w / 2, Math.max(0, win.w / 2 - air));
-  win.y = within(win.y, ball.ground - ball.height - height / 2, Math.max(0, height / 2 - air));
+  win.y = within(win.y, ball.ground - ball.height - height / 2, Math.max(0, height / 2 - air)) - above;
 }
 
 /** How fast the window eases to its target, per second of play. */

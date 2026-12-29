@@ -164,3 +164,15 @@ it('Skip goes to the result this once, and keeps how he watches', () => {
   m.club.skip();
   expect([m.runner.finished, m.results.length, m.club.mode, m.kept]).toEqual([true, 1, 'highlights', []]);
 });
+
+it('another way to watch, picked at a break, still waits for Play on', () => {
+  const m = match('full');
+  m.club.start();
+  const at = m.toStop();
+  for (const mode of ['highlights', 'full'] as const) {
+    m.club.choose(mode);
+    expect([m.club.mode, m.club.waiting, m.runner.playing, m.runner.tick]).toEqual([mode, 'break', false, at]);
+  }
+  m.club.toggle();
+  expect(m.runner.playing).toBe(true);
+});

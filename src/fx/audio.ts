@@ -27,6 +27,7 @@ import { getState, setState, setMatchSettings, type GameState } from '../core/st
 import { el, button, openModal, closeModal, screenKey, segmented } from '../ui/dom';
 import { TEXT_SIZES, textSizeOf } from '../ui/textSize';
 import { haptic, hapticsAvailable } from '../ui/haptics';
+import { setLiveMatchWatch } from '../systems/liveMatchRecord';
 import { WATCH_FIRST } from '../match/club/watching';
 import { WATCH_NAMES } from '../match/hoops/highlights/bar';
 import type { WatchMode } from '../match/hoops/highlights/watch';
@@ -672,6 +673,7 @@ export function initAudioUi(): () => void {
   const watchAs = segmented<WatchMode>((Object.keys(WATCH_NAMES) as WatchMode[]).map((id) => ({ id, label: WATCH_NAMES[id] })), getState().settings.watch ?? WATCH_FIRST, (id) => {
     watchAs.set(id);
     setSetting({ watch: id });
+    setLiveMatchWatch(id);
   }, { class: 'nrl-settings-seg nrl-settings-watch', label: 'How to watch matches' });
   const watchRow = el('div', { class: 'nrl-audio-row nrl-settings-textsize' }, watchAs.el);
   const slow = toggle('Slow motion', 'Slow down the big moments in a match.', () => slowMotion.on, (on) => { if (on !== slowMotion.on) slowMotion.toggle(); });

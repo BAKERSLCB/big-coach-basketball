@@ -89,8 +89,8 @@ export class Watch {
     }
     if (mode === 'highlights') {
       // A saved break is still waiting unless the coach already
-      // answered it. A choice before the break cannot answer it.
-      this.stopped = Math.max(r.tick - again, this.calledAt ?? -1);
+      // answered it, which whoever picks the match up knows.
+      this.stopped = r.tick - again;
       if (this.calledAt !== null) this.cut(this.calledAt);
       else if (!this.clips) this.cut();
       r.play();

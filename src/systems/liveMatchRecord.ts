@@ -169,6 +169,12 @@ export function clearLiveMatch(slot: number = getActiveSlot()): void {
   }
 }
 
+/** How matches are watched, changed in Settings with a match parked: that match opens the new way too. */
+export function setLiveMatchWatch(watch: NonNullable<LiveMatchRecord['watch']>): void {
+  const record = readLiveMatch();
+  if (record) writeLiveMatch({ ...record, watch });
+}
+
 let matchWriter: symbol | undefined;
 
 /** Progress and deferred cleanup belong to the career that kicked off the match. */

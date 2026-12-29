@@ -26,6 +26,8 @@ export class ClubWatch {
   /** The break a full match is waiting at. */
   private breakAt: number | null = null;
   private playedOnAt: number | null = null;
+  /** The tick of the last call on our side: made at a stop, it is the answer to it. A plan is not, since he may still be at the break. */
+  private calledAt: number | null = null;
   private readonly fresh: boolean;
 
   /** `chosen` hears each choice, to keep it. */
@@ -45,6 +47,7 @@ export class ClubWatch {
     for (const input of [...(prior?.calls ?? []), ...(prior?.plans ?? [])]) {
       if (input.side === on.side && input.tick <= at && (last === null || input.tick > last)) last = input.tick;
     }
+    for (const c of prior?.calls ?? []) if (c.side === on.side && c.tick === at) this.calledAt = at;
     watch.open(on, last);
   }
 
@@ -85,9 +88,22 @@ export class ClubWatch {
   choose(mode: WatchMode): void {
     if (this.on.runner.finished && mode !== 'result') return;
     const tip = this.atTip;
+    // At a quarter break he may still be setting his plan: it is only a choice there too.
+    const held = this.waiting === 'break' && mode !== 'result';
     this.want = mode;
     this.chosen(mode);
+    if (held) return this.holdBreak();
     if (!tip || mode === 'result') this.start();
+  }
+
+  /** Watched the way he wants, and waiting at the break it stands at. */
+  private holdBreak(): void {
+    const { runner } = this.on;
+    if (this.want === 'highlights') this.watch.choose('highlights', 1);
+    else {
+      this.watch.choose('full');
+      this.breakAt = runner.tick;
+    }
   }
 
   /** Straight to the result, this once: the next match is watched as he has it set. */
@@ -127,11 +143,9 @@ export class ClubWatch {
     if (this.want === 'result') this.want = WATCH_FIRST;
     // Watch.stepped now holds the exact tick, even at high speed.
     // Earlier stops have already been answered.
-    if (this.want === 'highlights') this.watch.choose('highlights', this.playedOn ? 0 : 1);
-    else if (justEnded(runner.cur) && !this.playedOn) {
-      this.watch.choose('full');
-      this.breakAt = runner.tick;
-    }
+    const answered = this.playedOn || this.calledAt === runner.tick;
+    if (this.want === 'highlights') this.watch.choose('highlights', answered ? 0 : 1);
+    else if (justEnded(runner.cur) && !answered) this.holdBreak();
     else this.start();
   }
 }

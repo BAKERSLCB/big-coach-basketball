@@ -293,7 +293,7 @@ export class ClubMatchScene extends HoopsScene {
   private readonly saveProgress = (): boolean => {
     if (this.reported) return true;
     this.savedTick = this.runner.tick;
-    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, this.watching.mode, callHinted(), this.watching.playedOn) ?? false;
+    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, getState().settings.watch ?? WATCH_FIRST, callHinted(), this.watching.playedOn) ?? false;
   };
 
   private saveAndExit(): void {

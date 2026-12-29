@@ -52,7 +52,10 @@ describe('the coached play after a return', () => {
     // The resumed match starts at the saved tick even inside the old
     // two-second stop tolerance. It never reopens the answered break.
     for (const at of exits) {
-      const { runner, club, step } = start(at);
+      // A plan set at the break does not answer it: Play on does. A call plays on by itself.
+      const planned = at === 2466 && 'plans' in inputs;
+      if (planned) expect(start(at).club.waiting).toBe('break');
+      const { runner, club, step } = start(at, 'highlights', false, planned || undefined);
       expect([runner.tick, club.waiting, runner.playing], String(at)).toEqual([at, null, true]);
       while (runner.tick < outcome + 31) {
         const previous = runner.tick;

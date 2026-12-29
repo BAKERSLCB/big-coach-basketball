@@ -6,7 +6,7 @@ import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { ANIM, cycleFrame, faceToward } from './anim';
 import type { HooperPicture } from './art/hooper/picture';
 import { BENCH, type Sitter } from './bench';
-import { clearHeight, courtToWorld, worldToCourt, type HoopsLayout, type Point, type Rect } from './layout';
+import { clearHeight, clearTop, courtToWorld, worldToCourt, type HoopsLayout, type Point, type Rect } from './layout';
 
 interface Runner { man: number; x: number; ground: number; dx: number; dy: number; distance: number; delay: number; left: boolean }
 export interface Rush { scorer: number; aim: Point; runners: Runner[] }
@@ -106,7 +106,7 @@ export function frameRush(l: HoopsLayout, win: Rect, rush: Rush, seconds: number
   }
   const scale = Math.max(1, (right - left) / win.w, (bottom - top) / h);
   win.x += ease * ((left + right - win.w * scale) / 2 - win.x);
-  win.y += ease * ((top + bottom - h * scale) / 2 - win.y);
+  win.y += ease * ((top + bottom - h * scale) / 2 - clearTop(l, win) * scale - win.y);
   win.w *= 1 + (scale - 1) * ease;
   win.h *= 1 + (scale - 1) * ease;
 }
