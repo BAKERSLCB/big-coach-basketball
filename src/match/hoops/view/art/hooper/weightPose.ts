@@ -185,9 +185,8 @@ export function cradleElbow(arm: Arm, side: number): void {
 
 /** When the body folds under a fixed grip, keep both segments at
  * least as long as the arm is wide. The wrist and shoulder stay put. */
-function keepFold(arm: Arm): void {
+export function keepFold(arm: Arm, width = 10): void {
   const { shoulder, elbow, wrist } = arm;
-  const width = 10;
   const gap = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const upper = gap(shoulder, elbow), lower = gap(wrist, elbow);
   const short = Math.min(upper, lower);
@@ -291,6 +290,8 @@ export function weightPose(a: ChibiLook, p: HooperPicture, base: Pose, solve: So
       if (beat < 2) {
         const q = brace(base, 5, 4, beat === 0 ? -14 : -9);
         keepFold(q.nearArm);
+        // A reverse can tuck both hands against the chest before contact.
+        if (p.tuck) keepFold(q.farArm);
         q.near.ankle = sum(q.near.ankle, 11, -9);
         q.far.ankle = sum(q.far.ankle, -12, -6);
         return q;

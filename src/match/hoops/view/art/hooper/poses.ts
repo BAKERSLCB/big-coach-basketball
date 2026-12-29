@@ -7,7 +7,7 @@
 // Units are drawing texels, four to a match pixel; y down; he faces right. The body is
 // the rugby build: hips 50 up, collar 39 above them, a 60-texel head above that.
 import { bitePose, chestGrip, driveKey, driveReach, liftArc, raiseShot, runnerFinish, shotKey } from './offensiveStyle';
-import { cradleElbow, weightPose } from './weightPose';
+import { cradleElbow, keepFold, weightPose } from './weightPose';
 import type { Brows } from '../../../../../art/playerExpression';
 import { gestureFor } from '../../../../../art/playerResponse';
 import { actionPose } from './actionStyle';
@@ -1028,6 +1028,22 @@ function moveWrist(arm: Arm, dx: number, dy: number): void {
   arm.elbow = joint(arm.shoulder, arm.wrist, 20.5, bend);
 }
 
+/** Carry the grip's elbow arc through a turn. Solving the joint anew as
+ * the wrist crosses the shoulder can put the elbow on the opposite side. */
+function tuckWrist(arm: Arm, dx: number): void {
+  const { shoulder, wrist, elbow } = arm;
+  const bend = elbow[0] - (shoulder[0] + wrist[0]) / 2;
+  arm.wrist = sum(wrist, dx, 0);
+  const x = arm.wrist[0] - shoulder[0], y = arm.wrist[1] - shoulder[1];
+  // Follow the midpoint. At full reach (two 20.5-texel segments) project
+  // along the arm to keep the lengths balanced. Ease off as the wrist
+  // folds into the body, where rotating around the shoulder is unstable.
+  const reach2 = x * x + y * y;
+  const slide = dx * bend * reach2 / Math.max(41 * 41, reach2) ** 2;
+  arm.elbow = sum(elbow, dx / 2 - slide * x, -slide * y);
+  keepFold(arm, 9);
+}
+
 /** Keep the underlying feet, even when turning to get back on defence. A
  * rejected shooter can wince on the way down, but his landing owns both arms. */
 function respond(a: ChibiLook, p: HooperPicture, base: Pose): Pose {
@@ -1153,7 +1169,7 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
     const dx = (CENTRE - base.ball[0]) * p.tuck / 6;
     for (const arm of [base.nearArm, base.farArm]) {
       // Leave a balancing arm free. Only a hand on the ball follows it.
-      if (Math.hypot(arm.wrist[0] - base.ball[0], arm.wrist[1] - base.ball[1]) <= 20) moveWrist(arm, dx, 0);
+      if (Math.hypot(arm.wrist[0] - base.ball[0], arm.wrist[1] - base.ball[1]) <= 20) tuckWrist(arm, dx);
     }
     base.ball = sum(base.ball, dx, 0);
   }

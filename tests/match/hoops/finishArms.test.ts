@@ -7,7 +7,7 @@ import type { HoopsSnapshot } from '../../../src/match/hoops/snapshot';
 import { readMoments } from '../../../src/match/hoops/view/anim';
 import { hooperLook } from '../../../src/match/hoops/view/art/hooper/cast';
 import { FRAMES, holding, VIEWS, type HooperPicture } from '../../../src/match/hoops/view/art/hooper/picture';
-import { hooperPose, type Arm } from '../../../src/match/hoops/view/art/hooper/poses';
+import { CENTRE, hooperPose, type Arm } from '../../../src/match/hoops/view/art/hooper/poses';
 import { reelFactory, reelItems } from '../../../src/match/hoops/view/show/reel';
 import { Stage } from '../../../src/match/hoops/view/stage';
 
@@ -16,6 +16,58 @@ const look = hooperLook({ side: 'home', name: 'Test', num: 19, pos: 'C', heightC
 const still = { view: 'front', left: false, moving: false, ball: true } as const;
 
 describe('elbows at the ring', () => {
+  // Dunling, Red v Blue 3 at 6913. Ashster, Big Prawns v Blowflies 11 at 3116.
+  it.each([
+    ['dunkBack', 2, 'lean', 0, 3], ['dunkMill', 5, 'stocky', 3, 1],
+  ] as const)('carries the elbow with the grip through %s on either side', (anim, frame, build, step, tuck) => {
+    const player = { ...look, build };
+    for (const left of [false, true]) {
+      const at = (step: number) => hooperPose(player, {
+        ...still, left, anim, frame, tuck, grip: { from: anim, frame: frame - 1, step },
+      });
+      const prior = anim === 'dunkBack' ? hooperPose(player, { ...still, left, anim, frame: 1, tuck: 4 }) : at(2);
+      const next = at(step);
+      for (const k of ['nearArm', 'farArm'] as const) {
+        const a = prior[k], b = next[k];
+        expect(distance(a.elbow, b.elbow), anim + ' ' + k).toBeLessThan(distance(a.wrist, b.wrist) + 6);
+      }
+    }
+  });
+
+  it('keeps both arm segments visible and every hand on its grip through the full tuck', () => {
+    for (const [anim, frame] of [
+      ['dunkOne', 0], ['dunkTwo', 0], ['dunkBack', 1], ['dunkLegs', 2], ['dunkMill', 3],
+    ] as const) for (const view of VIEWS) for (const build of ['lean', 'athletic', 'stocky'] as const) {
+      const at = (tuck: number) => hooperPose({ ...look, build }, { ...still, anim, frame, view, tuck });
+      const start = at(0);
+      let prev = start;
+      for (let tuck = 1; tuck <= 6; tuck++) {
+        const next = at(tuck);
+        const dx = (CENTRE - start.ball[0]) * tuck / 6;
+        expect(next.ball[0]).toBeCloseTo(start.ball[0] + dx);
+        for (const k of ['nearArm', 'farArm'] as const) {
+          const a = start[k], b = next[k];
+          const label = [anim, view, build, k, tuck].join(' ');
+          expect(b.wrist[0], label).toBeCloseTo(a.wrist[0] + (distance(a.wrist, start.ball) <= 20 ? dx : 0));
+          expect(b.wrist[1], label).toBe(a.wrist[1]);
+          expect(Math.min(distance(b.shoulder, b.elbow), distance(b.elbow, b.wrist)), label).toBeGreaterThan(8);
+          expect(distance(prev[k].elbow, b.elbow), label).toBeLessThan(distance(prev[k].wrist, b.wrist) + 8);
+        }
+        prev = next;
+      }
+    }
+  });
+
+  it('keeps the far forearm clear when contact leans into a tucked reverse', () => {
+    for (const view of ['front', 'back'] as const) {
+      const { farArm: a } = hooperPose({ ...look, build: 'athletic' }, {
+        ...still, view, anim: 'dunkBack', frame: 1, tuck: 5, grip: { from: 'dunkBack', frame: 0, step: 5 },
+        weight: { move: 'finish', beat: 1 },
+      });
+      expect(Math.min(distance(a.shoulder, a.elbow), distance(a.elbow, a.wrist))).toBeGreaterThan(8);
+    }
+  });
+
   it('opens both elbows on take-off and lowers the near elbow with the rebound, including on contact', () => {
     for (const build of ['lean', 'athletic', 'stocky'] as const) for (const action of ['standard', 'power'] as const) {
       const player = { ...look, build, motion: { ...motionFor(), action } };
