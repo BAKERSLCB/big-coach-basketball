@@ -20,6 +20,7 @@ import { lineupAbsences } from './playerAvailability';
 import { autoPick, isFieldable, isSelectable, learningCentre, resolveLineup, type LineupAvailability } from './lineup';
 import { applyMatchStats } from './stats';
 import { injureRivalPlayers } from './rivals';
+import { practiceOf, withRivalPractice } from './practice';
 import { calendarFixtureContext, currentCalendarFixtures, finaliseCalendarRound, fixtureBridge, hasStructuralCalendar, sameFixtureIdentity, type RoundResult } from './competitionCalendar';
 
 /** One rival fixture to play: the sheets and the seed. */
@@ -75,6 +76,8 @@ export function rivalJobs(state: GameState, rng: Rng, playerId: string): RivalJo
   const round = currentRound(state);
   const byId = new Map(state.league.clubs.map((c) => [c.id, c] as const));
   const jobs: RivalJob[] = [];
+  const { weeks } = practiceOf(state);
+  const sheet = (club: RivalClub): TeamSheet => withRivalPractice(rivalSheet(club), weeks);
   const structural = hasStructuralCalendar(state);
   const fixtures = structural ? currentCalendarFixtures(state).map(fixtureBridge) : state.league.fixtures;
   for (const f of fixtures) {
@@ -88,7 +91,7 @@ export function rivalJobs(state: GameState, rng: Rng, playerId: string): RivalJo
       if ([home, away].some(c => (c.squad ?? []).filter(isFieldable).length < minimum)) continue;
     }
     jobs.push({
-      round: f.round, ...(structural ? { fixture: f } : {}), homeId: f.homeId, awayId: f.awayId, home: rivalSheet(home), away: rivalSheet(away),
+      round: f.round, ...(structural ? { fixture: f } : {}), homeId: f.homeId, awayId: f.awayId, home: sheet(home), away: sheet(away),
       seed: rng.int(1, 2 ** 31),
     });
   }

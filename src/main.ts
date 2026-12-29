@@ -30,6 +30,7 @@ import { noticeSettled } from './systems/noticeSubjects';
 import { runwayWeeks } from './systems/runway';
 import { openEvents } from './ui/eventOpportunities';
 import { openTrainingScreen } from './ui/screens/training';
+import { openPracticeScreen } from './ui/screens/practice';
 import { openKitBagScreen } from './ui/screens/kitBag';
 import { installBack, reloadApp } from './ui/back';
 import { registerSaveAndQuit } from './ui/saveAndQuit';
@@ -414,6 +415,7 @@ async function boot(): Promise<void> {
     nav.registerScreen('events', 'Season', () => { openEvents(); }, { holds: [...TAB_HOLDS.events] });
     nav.registerScreen('recruit', 'Recruit', () => openRecruitScreen(), { hidden: true });
     nav.registerScreen('drills', 'Drills', () => { openTrainingScreen(); }, { hidden: true });
+    nav.registerScreen('practice', 'Practice', () => { openPracticeScreen(); }, { hidden: true });
     nav.registerScreen('kitbag', 'Kit bag', () => { if (!openKitBagScreen()) openTrainingScreen(); }, { hidden: true });
     nav.registerScreen('minutes', 'Minutes', () => { openMinutesScreen(); }, { hidden: true });
     nav.registerScreen('plan', 'Game plan', () => { openPlanScreen(); }, { hidden: true });

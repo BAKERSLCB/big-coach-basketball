@@ -8,6 +8,7 @@ import { CALL_NAMES, cannotCall, LIVE_CALLS, lookAt, type CallInput, type LiveCa
 import { otherSide, type Side } from '../court';
 import { PLAYS, type PlayId } from '../plays/book';
 import { chosen, guarding, matchUpsText, OWN_MEN, putOn, type MatchUps } from '../matchups';
+import type { Practised } from '../practice';
 import { POSITIONS, type HoopsTeamSheet, type PlanChange } from '../sheets';
 import type { HoopsSnapshot, ManView } from '../snapshot';
 import { DEFENCES, DEFENCE_NAMES, OFFENCES, OFFENCE_NAMES, type Defence, type Offence } from '../tactics';
@@ -88,8 +89,8 @@ export interface CallHost {
   readonly side: Side;
   /** What his side runs now. */
   plan(): { offence: Offence; defence: Defence };
-  /** His ten, as they were picked. */
-  team(): Pick<HoopsTeamSheet, 'players' | 'bench'>;
+  /** His ten, as they were picked, and how sharp practice has made what they run. */
+  team(): Pick<HoopsTeamSheet, 'players' | 'bench' | 'sharp'>;
   /** The set plays he can call for. */
   plays(): readonly PlayId[];
   /** Our own set play and kit, once the timeout actually starts. */
@@ -251,7 +252,11 @@ export class CallSheet {
       return p;
     });
     const book = this.host.plays();
-    const names = { none: 'None', ...Object.fromEntries(book.map((id) => [id, PLAYS[id].name])) } as Record<PlayId | 'none', string>;
+    // What a change of plan gives up: a side that practises shows how sharp it is at each.
+    const { sharp } = this.host.team();
+    const withSharp = <K extends Practised>(names: Readonly<Record<K, string>>): Record<K, string> =>
+      (sharp ? Object.fromEntries((Object.keys(names) as K[]).map((id) => [id, `${names[id]} · ${Math.round(sharp[id] ?? 0)}`])) as Record<K, string> : names);
+    const names = { none: 'None', ...withSharp(Object.fromEntries(book.map((id) => [id, PLAYS[id].name])) as Record<PlayId, string>) } as Record<PlayId | 'none', string>;
     const show = (): void => picks.forEach((p, slot) => (p.value = String(five[slot])));
     show();
     const go = button('Call timeout', () => {
@@ -262,8 +267,8 @@ export class CallSheet {
     go.setAttribute('data-timeout-go', '');
     this.fill('Timeout', 'It comes when your side has the ball, or at the next whistle. A five you change stays on for the quarter', [
       ...(book.length ? [row('Run this next', ['none', ...book] as const, names, () => play, (id) => (play = id))] : []),
-      row('Offence', OFFENCES, OFFENCE_NAMES, () => plan.offence, (offence) => (plan = { ...plan, offence })),
-      row('Defence', DEFENCES, DEFENCE_NAMES, () => plan.defence, (defence) => (plan = { ...plan, defence })),
+      row('Offence', OFFENCES, withSharp(OFFENCE_NAMES), () => plan.offence, (offence) => (plan = { ...plan, offence })),
+      row('Defence', DEFENCES, withSharp(DEFENCE_NAMES), () => plan.defence, (defence) => (plan = { ...plan, defence })),
       ...picks.map((p, slot) => el('label', { class: 'cs-man' }, el('span', { text: POSITIONS[slot]! }), p)),
       this.option('Who guards whom', chosen(draft.matchUps) ? 'You have changed it from every man his own' : 'Every man has his own', () => this.guards(keep()), { 'data-guards-open': '' }),
     ], [button('Back', () => this.list(), { class: 'cs-btn cs-wide' }), go]);

@@ -287,6 +287,7 @@ export function hoopsSides(home: TeamSheet, away: TeamSheet, edge?: DifficultyEd
       ...(sheet.matchUps ? { matchUps: sheet.matchUps } : {}),
       ...(sheet.homeEdge ? { homeEdge: sheet.homeEdge } : {}),
       ...(sheet.calls ? { calls: sheet.calls } : {}), ...(sheet.plays?.length ? { plays: sheet.plays } : {}),
+      ...(sheet.sharp ? { sharp: sheet.sharp } : {}),
     }, men.map((m) => ({ ...m, side }))];
   };
   const [h, hm] = build(home, 'home');

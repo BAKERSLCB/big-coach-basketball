@@ -13,6 +13,7 @@ import { interiorNow, tiredness } from '../fatigue';
 import { HOOPS } from '../knobs';
 import { playOn } from '../plays/where';
 import { bite } from '../matchups';
+import { practisedShot } from '../practice';
 import { boxOutSpot, send, setShape, spotOf, toward } from '../positions';
 import { finishRating } from '../sheets';
 import { attack, cover } from '../tactics';
@@ -83,6 +84,7 @@ export function shotSituationFor(st: HoopsState, p: HoopsPlayer, at: Vec, style:
   // A set play got him there: the floor was cleared for it.
   if (packed && !oop && playOn(st)?.on) plan += HOOPS.play.look;
   plan += HOOPS.home.shot * (st.teams[p.side].homeEdge ?? 0);
+  if (zone !== 'heave') plan += practisedShot(st);
   return {
     zone,
     skill: zone === 'rim' ? finishRating(s) : s.shooting,
