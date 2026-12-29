@@ -628,6 +628,9 @@ export class Stage {
       if (f.anim === 'dribble' && ctx.time - r.caught < 2) f.entry = r.dx < r.dy ? -0.5 : 0.5;
       if (f.anim === 'dunk') f.handle = (r.dx < r.dy) === f.left ? 'centre' : 'scoop';
       if ((f.anim === 'jumpShot' || f.anim === 'layup') && gathering && b.motion.gather < TICK_S) {
+        // A scoop records its own side. Start there on playback and on a
+        // seek, even if the last held frame suggested a cross-body grip.
+        if (f.grip?.from === 'hold') f.grip = undefined;
         const first = b.motion.gather < TICK_S / 2;
         f.entry = r.dx < r.dy ? (first ? -1 : -0.5) : (first ? 1 : 0.5);
       }
