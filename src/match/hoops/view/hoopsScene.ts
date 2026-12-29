@@ -18,7 +18,7 @@ import { fineBlitter } from '../../../scenes/fineBlitter';
 import { hoopAt, type Dir } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { cameraTarget, clearHeight, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
+import { cameraTarget, clearHeight, clearTop, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
 import { dunkLine, exchangeLabel, livePopup, popupTick, takesCaption } from './popups';
 import { PlayMarks } from './playMarks';
 import { blockContact, netFrame, readMoments, rimBend, rimShake } from './anim';
@@ -55,6 +55,8 @@ export interface HoopsSceneData {
   offBall?: OffBall;
   /** The home court it is played in, for a club match. It changes the picture only. */
   venue?: Venue;
+  /** Paint the court over the whole screen, with the score and the controls floating on it. */
+  full?: boolean;
   /** Named lab clubs use the same badges in the flat-lit lab. */
   labIdentity?: Venue['identity'];
   /** Told the layout whenever it changes, so the DOM panel can take its rectangle. */
@@ -213,6 +215,7 @@ export class HoopsScene extends Phaser.Scene {
   /** The device asks for less motion: the stands stand and sit without jumping, and pop-ups stay where they come up. */
   private calm = false;
   private playMarks!: PlayMarks;
+  private full = false;
   private fx!: ShowFx;
   private readonly sight: ShowSight = { show: null, focus: 0, ball: { x: 0, y: 0 }, man: { x: 0, ground: 0, up: 0 }, rim: { x: 0, y: 0 }, window: this.window, captions: this.captionWindow, sprite: null, colour: 0xffffff };
   private lastShow: Show | null = null;
@@ -239,6 +242,7 @@ export class HoopsScene extends Phaser.Scene {
     this.venue = this.ctrl.runner.cur.exhibition ? { ...venue, neutral: true } : venue;
     // The lab's court is lit flat; a club's has its own lights.
     this.hallLights = data.venue ? new HallLights(this, data.venue.level) : null;
+    this.full = data.full ?? false;
     this.onLayout = data.onLayout;
     this.popups = [];
     this.bodies = [];
@@ -377,11 +381,13 @@ export class HoopsScene extends Phaser.Scene {
 
   private relayout(): void {
     const density = screenDensity();
-    this.layout = hoopsLayout({ w: this.scale.gameSize.width / density, h: this.scale.gameSize.height / density }, safeInsets(), density);
+    this.layout = hoopsLayout({ w: this.scale.gameSize.width / density, h: this.scale.gameSize.height / density }, safeInsets(), density, this.full);
     const l = this.layout;
-    // The camera covers the court window alone, so nothing it shows runs under the scoreboard or the panel.
+    // The camera covers the court window alone, so nothing it shows runs under the scoreboard or the panel;
+    // or the whole screen, with the play still framed in that window (placeCamera).
     const cam = this.cameras.main;
-    cam.setViewport(Math.round(l.court.x * density), Math.round(l.court.y * density), Math.round(l.court.w * density), Math.round(l.court.h * density));
+    if (l.full) cam.setViewport(0, 0, Math.round(l.vp.w * density), Math.round(l.vp.h * density));
+    else cam.setViewport(Math.round(l.court.x * density), Math.round(l.court.y * density), Math.round(l.court.w * density), Math.round(l.court.h * density));
     cam.setOrigin(0, 0);
     cam.setZoom(l.zoom);
     // Positions are snapped to the canvas grid here (snapPx); Phaser's own rounding is to whole art px, coarser.
@@ -513,10 +519,12 @@ export class HoopsScene extends Phaser.Scene {
     }
     w.x = snapPx(l, w.x);
     w.y = snapPx(l, w.y);
-    this.cameras.main.setZoom(zoom).setScroll(w.x, w.y);
+    // Over the whole screen the window starts further in: scroll back by what is round it, on whole canvas px.
+    const [left, above] = l.full ? [Math.round(l.court.x * l.density), Math.round(l.court.y * l.density)] : [0, 0];
+    this.cameras.main.setZoom(zoom).setScroll(w.x - left / zoom, w.y - above / zoom);
     const captions = this.captionWindow;
     captions.x = w.x;
-    captions.y = w.y;
+    captions.y = w.y + clearTop(l, w);
     captions.w = w.w;
     captions.h = clearHeight(l, w);
   }

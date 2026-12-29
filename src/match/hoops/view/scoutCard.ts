@@ -93,9 +93,20 @@ export class ScoutCard {
     this.root.prepend(five.root);
   }
 
+  /** What he can still change before the tip, beside the buttons. */
+  plan(tiles: HTMLElement): void {
+    this.go.parentElement!.prepend(tiles);
+    this.root.classList.add('ht-wide');
+  }
+
   private removeFive(): void {
     this.five?.root.remove();
     delete this.five;
+  }
+
+  /** It is on screen. */
+  get up(): boolean {
+    return !this.root.hidden;
   }
 
   /** What its button says it does. */
@@ -106,7 +117,7 @@ export class ScoutCard {
   /** Over the court window, never past its edges. */
   place(l: HoopsLayout): void {
     const s = this.root.style;
-    const w = Math.min(l.court.w - 12, 440);
+    const w = Math.min(l.court.w - 12, l.full ? 640 : 440);
     s.left = `${l.court.x + (l.court.w - w) / 2}px`;
     s.top = `${l.court.y + 4}px`;
     s.width = `${w}px`;
@@ -142,6 +153,7 @@ function ensureStyles(): void {
 .ht-line { display: flex; flex-direction: column; margin-top: 4px; padding-top: 3px; border-top: 1px solid #26304f; }
 .ht-label { color: #ffe14d; font-size: 0.93em; }
 .ht-so { color: #c9d1ea; }
+.ht-wide .ht-buttons > * { flex: 1 1 0; min-width: 0; }
 .ht-buttons { display: flex; justify-content: center; gap: 8px; margin: 6px -12px -8px; padding: 4px 12px 8px; position: sticky; bottom: -8px; background: #0d1222; }
 .ht-card .hl-btn { font: inherit; font-weight: 700; min-height: ${TOUCH_PX}px; min-width: ${TOUCH_PX}px; padding: 2px 14px; border-radius: 9px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }`;
   document.head.appendChild(style);

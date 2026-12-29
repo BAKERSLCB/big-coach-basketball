@@ -654,8 +654,15 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
 
 **As built, for the coach** (`view/callSheet.ts`):
 
-- One button is always beside the court, and says how many calls are left, or which is on. It opens a card with
+- One button is always on screen, and says how many calls are left, or which is on. It opens a card with
   the timeout and the eight calls, what each does and, when it cannot be made, why. The match waits while the card is open.
+- **On the court in a club match** (`src/ui/matchPanel.ts`, [#291](https://github.com/ch-leon/big-coach-basketball/issues/291)) there is no panel. The court fills
+  the screen, with the score top left and the commentary in a line under it. *Coach*, bottom left, is this button. Pause, one speed button (×1, ×2, ×4, ×8
+  and round again) and *Skip* are bottom right. Skip takes two taps, goes to the result this once, and leaves how you watch as it was.
+- **The plan is set when play has stopped:** on the scouting card before the tip, at each quarter break, and in a timeout. At a break a sheet shows your
+  five with their fouls and legs, the offence and the defence, and Play on. A tap on either shows every choice and what it does. A Full match stops at
+  the breaks too, as Highlights do. Result only never stops.
+- **Pause** opens sound, slow motion, how to watch, and Save and exit. The first three are in Settings as well. The match waits while any of these is open and goes on as it was.
 - *Double him* and *Clear out* then ask which man. *Timeout* shows the plan and a list for each position, with every man's legs and fouls.
 - At the timeout whistle [your five gather round the board](basketball-art.md#timeout-huddle).
   They show the changes the match accepted. Backing out of the card costs nothing.
@@ -678,7 +685,7 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
   Fenmore’s rebound at 8417. Seed 53 shows 14–18 at the break at 5826.
 - **Return to a club match** after Save and exit or a closed tab. If you made a call
   or changed the plan, Highlights plays the rest of that passage from the saved tick.
-  A break you answered stays answered. A later break still waits for you, even if
+  Setting the plan at a break does not answer it: Play on or a call does, so you come back to the same sheet. A break you answered stays answered. A later break still waits for you, even if
   the previous change came just before it. Pressing Play on dismisses that break
   even if you leave before the next tick. At the tip the scout card still comes first.
 - In the lab you coach the home side. A Flag code and the address carry its calls, so they open on the same match.

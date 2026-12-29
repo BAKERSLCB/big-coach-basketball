@@ -5,7 +5,7 @@
 import { button, el } from '../../../ui/dom';
 import type { Watch, WatchMode } from './watch';
 
-const NAMES: Readonly<Record<WatchMode, string>> = { full: 'Full match', highlights: 'Highlights', result: 'Result only' };
+export const WATCH_NAMES: Readonly<Record<WatchMode, string>> = { full: 'Full match', highlights: 'Highlights', result: 'Result only' };
 
 /** Why the reel has stopped, on its button. */
 const WAITING = { break: 'Your call?', run: 'Stop the run?' } as const;
@@ -26,7 +26,7 @@ export class WatchBar {
   private armed: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly watch: Pick<Watch, 'mode' | 'progress' | 'off' | 'waiting' | 'choose'>, { cls = 'hl-btn', sure = false }: WatchBarOptions = {}) {
-    this.buttons = (Object.keys(NAMES) as WatchMode[]).map((mode) => [mode, button(NAMES[mode], () => {
+    this.buttons = (Object.keys(WATCH_NAMES) as WatchMode[]).map((mode) => [mode, button(WATCH_NAMES[mode], () => {
       const ask = sure && mode === 'result' && this.armed === undefined;
       this.disarm();
       if (ask) this.armed = setTimeout(() => { this.disarm(); this.sync(); }, SURE_MS);
@@ -65,10 +65,10 @@ export class WatchBar {
       b.disabled = off;
       b.toggleAttribute('data-active', !off && m === mode);
       b.setAttribute('aria-pressed', String(!off && m === mode));
-      const text = m === 'result' && this.armed !== undefined ? 'Tap again' : m === 'highlights' && waiting ? WAITING[waiting] : m === 'highlights' && progress ? `Clip ${progress}` : NAMES[m];
+      const text = m === 'result' && this.armed !== undefined ? 'Tap again' : m === 'highlights' && waiting ? WAITING[waiting] : m === 'highlights' && progress ? `Clip ${progress}` : WATCH_NAMES[m];
       if (b.textContent === text) continue;
       b.textContent = text;
-      b.setAttribute('aria-label', text === NAMES[m] ? text : `${NAMES[m]}: ${text}`);
+      b.setAttribute('aria-label', text === WATCH_NAMES[m] ? text : `${WATCH_NAMES[m]}: ${text}`);
     }
   }
 }

@@ -27,6 +27,11 @@ import { getState, setState, setMatchSettings, type GameState } from '../core/st
 import { el, button, openModal, closeModal, screenKey, segmented } from '../ui/dom';
 import { TEXT_SIZES, textSizeOf } from '../ui/textSize';
 import { haptic, hapticsAvailable } from '../ui/haptics';
+import { setLiveMatchWatch } from '../systems/liveMatchRecord';
+import { WATCH_FIRST } from '../match/club/watching';
+import { WATCH_NAMES } from '../match/hoops/highlights/bar';
+import type { WatchMode } from '../match/hoops/highlights/watch';
+import { slowMotion } from '../match/hoops/view/moment';
 import { applyNamesFile, deleteRetiredClassicSave, downloadNames, downloadRetiredClassicSave, downloadSave, getActiveSlot, importIntoSlotForPlayer, listRetiredClassicSaves, pickSaveFile, save } from '../core/save';
 import { CLASSIC_RETIRED_TEXT, isClassicSave } from '../core/classicSave';
 import { BRAND } from '../brand';
@@ -635,7 +640,7 @@ export function initAudioUi(): () => void {
       box, el('span', { class: 'nrl-settings-text' }, el('b', { text: name }), ...(hint ? [el('small', { text: hint })] : [])));
     return { row, sync: () => { box.checked = get(); } };
   };
-  const setSetting = (patch: Partial<Pick<GameState['settings'], 'weekSummary' | 'textSize' | 'haptics'>>): void => {
+  const setSetting = (patch: Partial<Pick<GameState['settings'], 'weekSummary' | 'textSize' | 'haptics' | 'watch'>>): void => {
     setState({ settings: { ...getState().settings, ...patch } });
     save(getState());
   };
@@ -663,6 +668,15 @@ export function initAudioUi(): () => void {
   }, { class: 'nrl-settings-seg', label: 'Text size' });
   // The segmented group is named "Text size" for a screen reader; the label above it is the visible one.
   const textSizeRow = el('div', { class: 'nrl-audio-row nrl-settings-textsize' }, textSize.el);
+
+  // How a match is watched, and its slow motion: the match's own pause sheet has them too (#291).
+  const watchAs = segmented<WatchMode>((Object.keys(WATCH_NAMES) as WatchMode[]).map((id) => ({ id, label: WATCH_NAMES[id] })), getState().settings.watch ?? WATCH_FIRST, (id) => {
+    watchAs.set(id);
+    setSetting({ watch: id });
+    setLiveMatchWatch(id);
+  }, { class: 'nrl-settings-seg nrl-settings-watch', label: 'How to watch matches' });
+  const watchRow = el('div', { class: 'nrl-audio-row nrl-settings-textsize' }, watchAs.el);
+  const slow = toggle('Slow motion', 'Slow down the big moments in a match.', () => slowMotion.on, (on) => { if (on !== slowMotion.on) slowMotion.toggle(); });
 
   const installBtn = button('Install app', () => {
     void promptInstall().then((outcome) => {
@@ -777,7 +791,7 @@ export function initAudioUi(): () => void {
     el('div', { class: 'nrl-settings-cols' },
       el('div', { class: 'nrl-settings-col' },
         el('label', { class: 'nrl-audio-row nrl-audio-volume' }, el('b', { text: 'Volume' }), slider, volumeNum),
-        mute.row, liveRivals.row, spendPoints.row, ...(vibration ? [vibration.row] : [])),
+        mute.row, label('How to watch matches'), watchRow, ...(slowMotion.barred ? [] : [slow.row]), liveRivals.row, spendPoints.row, ...(vibration ? [vibration.row] : [])),
       el('div', { class: 'nrl-settings-col' },
         label('Text size', 'nrl-settings-textsize-label'),
         textSizeRow,
@@ -801,7 +815,8 @@ export function initAudioUi(): () => void {
     labs.remove();
     if (devSettingsEntryVisible()) content.querySelector('.nrl-settings-col:last-child')?.append(labs);
     syncInstallVisibility();
-    for (const t of [mute, liveRivals, weekSummary, spendPoints, ...(vibration ? [vibration] : [])]) t.sync();
+    watchAs.set(getState().settings.watch ?? WATCH_FIRST);
+    for (const t of [mute, slow, liveRivals, weekSummary, spendPoints, ...(vibration ? [vibration] : [])]) t.sync();
     textSize.set(textSizeOf(getState().settings.textSize));
     slider.value = String(Math.round(clampVolume(getState().settings.volume) * 100));
     showVolume();
@@ -980,6 +995,10 @@ function ensureAudioStyles(): void {
   /* The label words go; the segmented group keeps its spoken name. */
   .nrl-settings-label { display: none; }
   .nrl-settings-textsize { padding: 0; }
+  /* Three words do not fit across a quarter of a phone: one under another, down the column. */
+  .nrl-settings-textsize:has(> .nrl-settings-watch) { grid-row: span 3; }
+  .nrl-settings-watch { flex-direction: column; }
+  .nrl-settings-watch > .nrl-btn { flex: none; width: 100%; }
   .nrl-settings-pair > .nrl-btn { padding: 0 4px; letter-spacing: 0.02em; white-space: normal; line-height: 1.05; }
   .nrl-settings-col > .nrl-labs-open, .nrl-unlocks-row > .nrl-btn { white-space: normal; }
   .nrl-unlocks-row { flex-wrap: wrap; }

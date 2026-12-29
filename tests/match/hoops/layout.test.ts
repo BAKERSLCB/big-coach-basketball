@@ -172,6 +172,24 @@ describe('hoops lab layout', () => {
     });
   }
 
+  it('over the whole screen (#291) the play is framed wider than beside a panel, no smaller, and clear of the score, the notch and the home bar', () => {
+    for (const { vp, safe, density } of [
+      { vp: { w: 859, h: 395 }, safe: { top: 0, right: 59, bottom: 21, left: 59 }, density: 3 },
+      { vp: { w: 667, h: 375 }, safe: { top: 0, right: 0, bottom: 0, left: 0 }, density: 2 },
+    ]) {
+      const l = hoopsLayout(vp, safe, density, true);
+      const beside = hoopsLayout(vp, safe, density);
+      expect([l.full, beside.full]).toEqual([true, false]);
+      expect(l.court.w).toBe(vp.w - safe.left - safe.right);
+      expect(l.zoom).toBeGreaterThanOrEqual(beside.zoom);
+      expect(l.view.w).toBeGreaterThan(beside.view.w);
+      expect(l.view.h).toBeGreaterThanOrEqual(SET_VIEW.h);
+      expect(overlap(l.board, l.court)).toBe(false);
+      for (const r of [l.board, l.court, l.panel]) expect(inside(r, vp)).toBe(true);
+      expect(l.court.y + l.court.h).toBeLessThanOrEqual(vp.h - safe.bottom);
+    }
+  });
+
   it('on a notched iPhone (safe-area insets) at its real density, nothing overlaps and the art stays crisp', () => {
     const cases = [
       { vp: { w: 844, h: 390 }, safe: { top: 0, right: 47, bottom: 21, left: 47 } },

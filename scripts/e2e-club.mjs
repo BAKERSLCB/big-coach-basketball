@@ -66,7 +66,9 @@ const ON_SCREEN = [
   ['choose a league from the review', '[data-review-choose-league]'],
   ['accept the invitation up', '[data-nrl-league-invitation] .nrl-btn-primary'],
   ['take the league', '[data-nrl-league-confirm]:not([aria-disabled="true"])'],
-  ['skip the match', '[data-match-panel] [data-watch="result"]'],
+  ['tip off', '[data-tip-off]'],
+  ['play on', '[data-match-panel] [data-waiting]'],
+  ['skip the match', '[data-match-skip]'],
   ['back to the club', '[data-back-to-club]'],
   ['on from the shield', '[data-minor-premiership] > button'],
   ['leave awards night', '[data-awards-skip], [data-awards-next]'],
@@ -217,24 +219,33 @@ async function watchMatch() {
   await tap('[data-expansion-work]');
   await followTheRing('the first match', async () => (await page.locator('[data-match-panel]').count()) > 0);
   await page.locator('#game-root canvas').waitFor();
-  // It opens in Highlights (#100). The scouting card's own button starts it; the last speed is the fastest.
-  if (await page.locator('[data-watch="highlights"]').getAttribute('aria-pressed') !== 'true') throw new Error('the match did not open in Highlights');
+  // It opens in Highlights (#100). The scouting card's own button starts it; three taps on the speed is the fastest.
+  if (await read(() => (window.__nrlState().settings.watch ?? 'highlights') !== 'highlights')) throw new Error('the match did not open in Highlights');
+  // The plan is set before the tip, from the card.
+  await tap('.ht-card [data-plan="offence"]');
+  await tap('[data-pick="motion"]');
   await tap('[data-tip-off]');
-  await tap('[data-match-panel] [aria-label^="Speed"] >> nth=-1');
+  for (let i = 0; i < 3; i++) await tap('[data-match-panel] [aria-label^="Speed"]');
   await page.screenshot({ path: join(OUT, 'match.png') });
   // A call in the middle of a clip: the reel is picked again and the match goes on.
   await tap('[data-calls]');
   await tap('[data-call="three"]:not([disabled])');
   const full = page.locator('[data-back-to-club]');
-  let stops = 0, hints = 0;
+  let stops = 0, hints = 0, left = false;
   for (const end = Date.now() + MATCH_MS; !(await full.count()); await page.waitForTimeout(250)) {
     noErrors();
     // The highlights stop for the coach at the breaks and on a run: he plays on.
     const on = await reachable([['play on', '[data-match-panel] [data-waiting]']]);
     if (on) {
-      // The first time he closes the game instead: the match comes back at the same stop.
+      // At the first break he closes the game instead: the match comes back at the same stop.
       if (await page.locator('[data-match-hint]').count()) hints++;
-      if (!stops) {
+      if (!left && await page.locator('.nrl-mp-sheet [data-match-options]').isVisible()) {
+        left = true;
+        if (await page.locator('.nrl-mp-sheet [data-plan="offence"] b').textContent() !== 'Motion') throw new Error('the offence picked before the tip was not kept');
+        // The plan set here is still there when he comes back, and so is the break.
+        await tap('.nrl-mp-sheet [data-plan="defence"]');
+        await tap('[data-pick="zone"]');
+        await tap('.nrl-mp-sheet [data-match-options]');
         await tap('[data-match-exit]');
         await page.locator('[data-match-panel]').waitFor({ state: 'detached' });
         await page.goto(BASE, { waitUntil: 'load' });
@@ -242,6 +253,7 @@ async function watchMatch() {
         await tap('[data-nrl-continue-1]', { timeout: 30_000 });
         await page.locator('[data-match-panel] [data-waiting]').waitFor({ timeout: 30_000 });
         await page.waitForTimeout(500);
+        if (await page.locator('.nrl-mp-sheet [data-plan="defence"] b').textContent() !== 'Zone') throw new Error('the defence picked at the break was not kept');
         // Mick has said it: the hint does not come back with the match.
         if (await page.locator('[data-match-hint]').count()) hints++;
       }
@@ -312,9 +324,9 @@ async function play() {
       }
       await stage('end of the season', async () => {
         const at = await playUntil('the end of the season', (s) => s.season > 1 || s.phase === 'next-season-choice', SEASON_MS);
-        // Every match since was skipped, so that is how the next one is offered.
-        const watch = await read(() => window.__nrlState().settings.watch);
-        if (watch !== 'result') throw new Error(`the way of watching was not remembered: ${watch}`);
+        // Every match since was skipped, each of them once: how he watches is still his own choice.
+        const watch = await read(() => window.__nrlState().settings.watch ?? 'highlights');
+        if (watch !== 'highlights') throw new Error(`skipping a match changed how the next is watched: ${watch}`);
         return `week ${at.week}`;
       });
       await stage('next season', async () => {

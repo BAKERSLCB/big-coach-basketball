@@ -84,6 +84,8 @@ export interface HoopsLayout {
   board: Rect;
   court: Rect;
   panel: Rect;
+  /** The court is painted over the whole screen, under everything else. `court` is still what is framed: the part nothing sits on. */
+  full: boolean;
   /** Canvas px per CSS px the layout was made for. */
   density: number;
   /** The camera: canvas px per art px, always a whole number. */
@@ -102,6 +104,9 @@ export interface HoopsLayout {
 
 /** The commentary strip covers this much of the court, CSS px. */
 export const TICKER_H = 30;
+
+/** World px of the window the commentary covers at its top: over a whole-screen court it is under the score, not along the foot. */
+export const clearTop = (l: HoopsLayout, win: Rect): number => (l.full ? win.h - clearHeight(l, win) : 0);
 
 /** The court under the commentary strip is visible through it, but a
  * ball or caption there would be hard to read. Use the current zoom. */
@@ -134,8 +139,9 @@ export function zoomFor(w: number, h: number, density: number): number {
 }
 
 /** The panel runs under the insets on its own edges and pads itself clear of them; the board and court stay out of them. */
-export function hoopsLayout(vp: Viewport, safe: Insets = NO_INSETS, density = 1): HoopsLayout {
+export function hoopsLayout(vp: Viewport, safe: Insets = NO_INSETS, density = 1, full = false): HoopsLayout {
   const d = density > 0 ? density : 1;
+  if (full) return fullLayout(vp, safe, d);
   if (vp.h >= vp.w) {
     const board: Rect = { x: 0, y: safe.top, w: vp.w, h: BOARD_PORTRAIT };
     const top = board.y + board.h;
@@ -153,7 +159,18 @@ export function hoopsLayout(vp: Viewport, safe: Insets = NO_INSETS, density = 1)
   return finish(vp, 'landscape', board, court, panel, d, zoomFor(court.w, court.h, d));
 }
 
-function finish(vp: Viewport, orientation: HoopsLayout['orientation'], board: Rect, court: Rect, panel: Rect, density: number, zoom: number): HoopsLayout {
+/** A club match: the score floats over the top left corner, and the panel is a sheet from the right that is only there when it is opened. */
+const FULL = { edge: 8, board: 380, sheet: 320 } as const;
+function fullLayout(vp: Viewport, safe: Insets, d: number): HoopsLayout {
+  const w = Math.max(0, vp.w - safe.left - safe.right);
+  const board: Rect = { x: safe.left, y: safe.top + FULL.edge, w: Math.min(w, FULL.board), h: BOARD_LANDSCAPE };
+  const top = board.y + board.h;
+  const court: Rect = { x: safe.left, y: top, w, h: Math.max(0, vp.h - top - safe.bottom) };
+  const side = Math.min(w, FULL.sheet) + safe.right;
+  return finish(vp, vp.h >= vp.w ? 'portrait' : 'landscape', board, court, { x: vp.w - side, y: 0, w: side, h: vp.h }, d, zoomFor(court.w, court.h, d), true);
+}
+
+function finish(vp: Viewport, orientation: HoopsLayout['orientation'], board: Rect, court: Rect, panel: Rect, density: number, zoom: number, full = false): HoopsLayout {
   const artPx = zoom / density;
   return {
     vp,
@@ -161,6 +178,7 @@ function finish(vp: Viewport, orientation: HoopsLayout['orientation'], board: Re
     board,
     court,
     panel,
+    full,
     density,
     zoom,
     artPx,
@@ -206,6 +224,8 @@ export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 
   const { w } = l.view;
   const strip = Math.min(l.view.h, TICKER_H / l.artPx);
   const h = l.view.h - strip;
+  // Half the strip, towards the side it is on.
+  const nudge = (l.full ? -strip : strip) / 2;
   const running = s.phase === 'fast-break' || s.phase === 'bring-up' || s.phase === 'inbound';
   const hoop = hoopAt(s.dir);
   const ahead = running ? LEAD_M / Math.max(LEAD_M, Math.abs(hoop.x - s.ballAt.x)) : 1;
@@ -244,14 +264,14 @@ export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 
     out.y = within(out.y, pt.y - FIGURE_ART_PX / 2, Math.max(0, (h - FIGURE_ART_PX) / 2 - AIR));
   }
   out.x = within(out.x, ball.x, w / 2 - Math.min(BALL_ROOM.px, w * BALL_ROOM.share));
-  out.y = within(out.y, ball.y - BALL_UP, h / 2 - Math.min(BALL_ROOM.px, h * BALL_ROOM.share)) + strip / 2;
+  out.y = within(out.y, ball.y - BALL_UP, h / 2 - Math.min(BALL_ROOM.px, h * BALL_ROOM.share)) + nudge;
   // Frame both jumpers at centre court. Move towards the guard on the
   // pass clock so even single steps stay on the hands at contact.
   if (s.ball.kind === 'toss' || (s.ball.kind === 'pass' && openingTap(s))) {
     const u = s.ball.kind === 'toss' ? 0 : progress(s.ball, time);
     courtToWorld(HOOPS.court.length / 2, HOOPS.court.width / 2, HOOPS.tip.peak / 2, pt);
     out.x = pt.x + (out.x - pt.x) * u;
-    const y = pt.y + strip / 2;
+    const y = pt.y + nudge;
     out.y = y + (out.y - y) * u;
   }
   return out;
@@ -263,6 +283,8 @@ interface InFrame { x: number; ground: number; up: number }
  * The hand or flight can be well away from the snapshot's floor point. */
 export function guardBall(l: HoopsLayout, win: Rect, ball: { x: number; ground: number; height: number }, player?: InFrame, defender?: InFrame): void {
   const height = clearHeight(l, win);
+  const above = clearTop(l, win);
+  win.y += above;
   // A swat or windmill can put a player's head well above the ball.
   // Frame both players when possible, giving the live hand the final say.
   if (player) {
@@ -277,7 +299,7 @@ export function guardBall(l: HoopsLayout, win: Rect, ball: { x: number; ground: 
   // Leave at least 20 screen pixels around the airborne ball after pixel snap.
   const air = player ? Math.max(10, 22 / l.artPx) : 10;
   win.x = within(win.x, ball.x - win.w / 2, Math.max(0, win.w / 2 - air));
-  win.y = within(win.y, ball.ground - ball.height - height / 2, Math.max(0, height / 2 - air));
+  win.y = within(win.y, ball.ground - ball.height - height / 2, Math.max(0, height / 2 - air)) - above;
 }
 
 /** How fast the window eases to its target, per second of play. */

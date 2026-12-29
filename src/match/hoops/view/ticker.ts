@@ -46,6 +46,12 @@ export class Ticker {
   /** Along the bottom of the court window. */
   place(l: HoopsLayout): void {
     const s = this.root.style;
+    this.root.toggleAttribute('data-float', l.full);
+    // Over a whole-screen court it is a small line under the score, as wide as its words.
+    if (l.full) {
+      Object.assign(s, { left: `${l.court.x + 8}px`, width: 'auto', maxWidth: `${l.court.w - 16}px`, top: `${l.court.y + 6}px`, bottom: 'auto', fontSize: `${l.panelPx}px` });
+      return;
+    }
     s.left = `${l.court.x}px`;
     s.width = `${l.court.w}px`;
     s.bottom = `${l.vp.h - l.court.y - l.court.h}px`;
@@ -79,6 +85,7 @@ function ensureStyles(): void {
   background: rgba(13, 18, 34, 0.88); color: #fff; font: 600 13px/18px sans-serif; text-align: center; border-top: 2px solid #2c3a66;
 }
 .ht-strip[hidden] { display: none; }
+.ht-strip[data-float] { height: 28px; padding: 4px 11px; border-top: 0; border-radius: 9px; background: rgba(13, 18, 34, 0.82); }
 .ht-strip[data-big] { color: #ffe14d; border-top-color: #ffe14d; }`;
   document.head.appendChild(style);
 }

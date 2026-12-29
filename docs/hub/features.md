@@ -270,12 +270,15 @@ A career from the rugby league game does not open here.
 - **Matches are easier to play on a phone.** Every button in a match is big enough for a finger, and none hides under the
   home bar. With the phone set to reduce motion, sparks, trails and the jumping crowd stop too. There are fewer
   short hitches when everyone moves at once ([#43](https://github.com/ch-leon/big-coach-basketball/issues/43)).
+- **The court fills the screen.** The score is top left, Coach is bottom left with your calls, and pause, speed and Skip are bottom right. You set
+  offence and defence before the tip, between quarters and in a timeout, with your five's fouls and legs beside them and a line on what each choice does.
+  Sound, slow motion and how to watch are in Settings, and behind pause with Save and exit ([#291](https://github.com/ch-leon/big-coach-basketball/issues/291)).
 - **Matches open in Highlights.** About a minute and a half, stopping for you at the breaks and once a half when they are
-  on a run. Full match and Result only sit beside it, and your choice is kept. Play Week no longer stops for a decision that can
+  on a run. Full match and Result only are in Settings and behind pause, and your choice is kept. Play Week no longer stops for a decision that can
   wait or a mission offer running out; both are still marked on the dock ([#100](https://github.com/ch-leon/big-coach-basketball/issues/100)).
 - **Timeouts and coach's calls, in the match.** A timeout stops the clock, rests legs a little, ends a run and lets the
-  coach change his plan and five. Eight calls, from *Go inside* to *Foul to stop the clock*, lean on the next few possessions. One button
-  beside the court holds them all. The Coach's Office sets how many both coaches get, and the rival's coach uses his. Highlights stop
+  coach change his plan and five. Eight calls, from *Go inside* to *Foul to stop the clock*, lean on the next few possessions. The Coach button
+  holds them all. The Coach's Office sets how many both coaches get, and the rival's coach uses his. Highlights stop
   for you at each break and once a half when they are on a run, then show what your call did ([#97](https://github.com/ch-leon/big-coach-basketball/issues/97)).
 - **Who guards whom.** Put your best defender on their star, on the Game plan or in a timeout, and he scores less: the bigger
   the star, the more it matters. The man your stopper leaves gets an easier night. You can keep two men on one of theirs, and the rival's coach may move his stopper on to
