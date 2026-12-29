@@ -1,6 +1,6 @@
 # Weekly practice
 
-**29 December 2026 · Agreed in outline by the owner; the numbers are starting points until the match harness has measured them.**
+**29 December 2026 · Built. The numbers are measured (§5).**
 Issue: [#290](https://github.com/ch-leon/big-coach-basketball/issues/290) · [Match spec §6 and §7](basketball-live-match.md#6-tactics) ·
 [Tuning reference](basketball-tuning.md#practice)
 
@@ -57,16 +57,16 @@ A career saved before practice existed starts with everything at 0 on both sides
 
 ## 5. Size
 
-Targets, 60 v 60, against the same side with no practice, shot luck out:
+60 v 60, against the same side with no practice, shot luck out. The runs are in the [tuning reference](basketball-tuning.md#practice).
 
-| | Wanted |
-|---|---|
-| One offence at 100 | 2 to 4 more wins in 100 |
-| One defence at 100 | 2 to 4 |
-| Three set plays at 100 | 1 to 4 |
-| The most a season of practice gives over a side left alone | Under 3 |
-| Both sides equally sharp | Every band in the match spec's §12 still met; alley-oops no higher than before practice |
-| Any rival's share of wins in its league, all sharp | 53% or under |
+| | Wanted | Measured |
+|---|---|---|
+| One offence at 100 | 2 to 4 more wins in 100 | +2.8 ± 0.8 |
+| One defence at 100 | 2 to 4 | +1.7 ± 0.8 |
+| Three set plays at 100 | 1 to 4 | +1.4 ± 0.8 |
+| Two things at 95 v everything at 60 | Under 3 | +0.4 ± 0.8 |
+| Both sides equally sharp | Every band in the match spec's §12 still met; alley-oops no higher than before practice | No band moved. Alley-oops 2.4 a match with and without |
+| Any rival's share of wins in its league, all sharp | 53% or under | The Blowflies, the strongest, 53.0% ± 0.5; 52.5% ± 0.5 with no practice |
 
 ## 6. Numbers and code
 

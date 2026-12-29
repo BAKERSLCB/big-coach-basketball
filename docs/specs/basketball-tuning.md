@@ -927,7 +927,26 @@ Only a side with `sharp` on its sheet uses these, and they add no dice.
 
 What a week adds and takes is the club's, not the match's: `PRACTICE` in `src/data/practice.ts` (25 on what they practise, a tenth off the rest).
 
-MEASURED_HERE
+Measured on 29 December 2026 with `npm run balance -- --plan src/match/hoops/balance/practice.json`, 4,000 matches a row, 60 v 60 with
+three set plays each, shot luck out:
+
+| | Home wins | Against no practice |
+|---|---|---|
+| Neither side practises | 50.7% ± 0.6 | |
+| Offence at 100 | 53.5% ± 0.6 | +2.8 |
+| Defence at 100 | 52.4% ± 0.6 | +1.7 |
+| Three set plays at 100 | 52.1% ± 0.6 | +1.4 |
+| Two things at 95 v everything at 60 (6,000 matches) | 51.1% ± 0.5 | +0.4 |
+| Both sides at 60 at everything | 50.8% ± 0.6 | nothing |
+
+- A difference between two rows is good to ±0.8.
+- With both sides at 60 every band stands where it did without practice. Three were out before it and are out by the same: shots at the
+  rim 42%, points from fast breaks 9.6%, and 2.4 alley-oops a match when both sides run Special Delivery.
+- In the league ([rival clubs](basketball-clubs.md)), all practised to 60: the Blowflies win 53.0% ± 0.5 (6,000 matches), and 52.5% ± 0.5 over the
+  same fixtures with no practice, so they are still right at the 53% limit. The Bluebottles, next in the first run of 240 a pairing, come out at
+  51.0% ± 0.6 (5,600). Nobody else was over 52.8% ± 1.0. Alley-oops are 1.85 a match over the league (1.84 before).
+- `practice.shot` at 2 and `practice.pass` at 0.5, the first guess, made an offence worth far too much (about 10 more wins, 200 matches).
+- A set play that suited the five better instead (more screens and drives coming off, up to 3 points of suit) was worth nothing, and gave more alley-oops.
 
 ## Playing the clock (§5.10)
 
