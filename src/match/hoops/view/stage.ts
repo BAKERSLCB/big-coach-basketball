@@ -498,7 +498,19 @@ export class Stage {
       if (tuck > 0) f.tuck = tuck;
       spun(f, Math.round(turn));
     } else {
-      if (turnToRim && air && air.s < timing.up) spun(f, turnToRim);
+      if (air && air.s < timing.up) {
+        if (turnToRim) spun(f, turnToRim);
+      } else if (air?.part === 'after') {
+        // Plant on the release line and turn through profile to the passer
+        // or camera. The longer show has a second turn away from the crowd.
+        const leaving = !air.quick && air.s >= timing.strut;
+        const elapsed = air.s - (leaving ? timing.strut : timing.up);
+        if (elapsed < 0.1) {
+          const start = leaving ? angle({ view: 'front', left: attackDir(p.side) < 0 }) : angle(b.facing) + turnToRim;
+          const delta = (start - angle(f) + 9) % 6 - 3;
+          spun(f, Math.round(delta * (1 - elapsed / 0.1)));
+        }
+      }
       if (pick.yaw) spun(f, pick.yaw);
     }
     f.moving = pick.moving;
