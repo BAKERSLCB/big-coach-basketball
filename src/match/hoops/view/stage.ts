@@ -82,6 +82,8 @@ export interface StageBody {
   facing: Facing;
   /** A turn in progress affects the drawing only. Ball anchors keep using facing. */
   turn?: { from: number; to: number; since: number } | undefined;
+  /** First tick on the other shoulder of a running front dribble. */
+  dribbleTurn?: number | undefined;
   picture: HooperPicture;
   /** Travel through a lead-and-follow cycle, independent of his running and dribbling reels. */
   shuffle: number;
@@ -451,7 +453,7 @@ export class Stage {
       headingToScreen(vec.x, vec.y, vec);
       const pickup = pick.anim === 'hold' && now.phase === 'loose' && p.side !== now.offence;
       const contest = pick.challenge || pick.landing || (takeoff && pick.faceHoop);
-      if (pick.weight || pick.swipe || pickup || contest || pick.recovery !== undefined || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
+      if (pick.weight || pick.swipe || pickup || contest || pick.recovery !== undefined || pick.anim === 'pass' || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
         // For a contest, catch or recovery resolve even near-vertical directions
         // from this play. A seek must not inherit an unrelated earlier turn.
         b.facing.view = 'front';
@@ -477,11 +479,28 @@ export class Stage {
     // Follow the previous grip even if the new heading mirrors the player.
     // A seek, substitution or prior flight has no continuing grip.
     const lastX = this.ball.x - b.x;
-    if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
+    // A short pass can have only one picture before full extension.
+    // Gather through the middle when the last grip was on the other side.
+    const across = b.facing.left ? -lastX : lastX;
+    const carried = f.ball && pick.ball && !swapped && (!jumped || step);
+    if (carried && pick.anim === 'pass' && pick.frame === 1) {
+      if (f.anim !== 'pass') {
+        const middle = f.anim === 'dribble' ? Math.abs(across) < 3 : across < -2;
+        f.entry = middle ? 0 : undefined;
+      }
+    } else if (carried && pick.anim === 'hold') {
+      // Give at the knees on a low bounce or turn under a secured board.
+      // Keep the first grip until the next breathing beat or next action.
+      if (f.anim !== 'hold' || f.frame !== pick.frame) {
+        const low = f.anim === 'dribble' && across >= 0 && this.ball.height - b.up < 9;
+        f.entry = low ? 1 : f.anim === 'rebound' && across < -2 ? 0 : undefined;
+      }
+    } else if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
     else if (f.anim !== 'dribble' && f.ball) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
     // A charge slides back on its own clock, including on a seek.
     const wasCharge = f.weight?.move === 'charge';
     const previousLeft = f.left;
+    const dribbling = f.anim === 'dribble' && f.view === 'front' && !f.flair;
     facePlayer(b, pick, ctx.time, jumped || this.lastTick < 0 || swapped || b.atTable || now.phase === 'over');
     f.signal = undefined;
     f.anim = pick.anim;
@@ -489,6 +508,10 @@ export class Stage {
     f.recovery = pick.recovery;
     f.challenge = pick.challenge;
     f.frame = pick.frame;
+    if (dribbling && f.anim === 'dribble' && f.view === 'front' && !jumped && !swapped && move?.by !== i) {
+      if (previousLeft !== f.left) b.dribbleTurn = now.tick;
+      if (b.dribbleTurn === now.tick) f.pivot = true;
+    } else b.dribbleTurn = undefined;
     const turnToRim = pick.show ? this.rimTurn(b.facing, pick.show) : 0;
     const air = pick.show;
     f.tuck = undefined;
@@ -845,6 +868,15 @@ export class Stage {
     return faceToward(this.vec.x, this.vec.y, f);
   }
 
+  /** Keep both grips on the pass line even before the receiver reaches
+   * or after the passer turns to run. Matches the live pass and catch. */
+  private passFacing(dx: number, dy: number): Facing {
+    const d = headingToScreen(dx, dy, this.vec);
+    this.turned.view = 'front';
+    this.turned.left = d.x < 0;
+    return faceToward(d.x, d.y, this.turned);
+  }
+
   /** Ease high arcs under the top of the window. The camera already gives a
    * swat room, so its deflection can start at the fingers without flattening. */
   ballHeight(room: number): number {
@@ -1087,9 +1119,11 @@ export class Stage {
     if (flight.kind === 'pass') {
       const u = passShown(flight, time);
       this.fly(now, u);
-      this.pull(now, 0, this.inHands(flight.passer, 'pass', RELEASED.pass! - 1, 0), (1 - u) ** 2);
+      const dx = flight.to.x - flight.from.x, dy = flight.to.y - flight.from.y;
+      const from = this.passFacing(dx, dy);
+      this.pull(now, 0, this.inHands(flight.passer, 'pass', RELEASED.pass! - 1, 0, from), (1 - u) ** 2);
       const to = flight.fate === 'complete' ? flight.receiver : flight.by;
-      ends = turn(this.bodies[flight.passer]!.facing);
+      ends = turn(from);
       if (to !== null) {
         const near = flight.lob ? u * u : smooth((u - 0.55) / 0.45);
         if (flight.lob && flight.fate === 'complete') {
@@ -1099,9 +1133,9 @@ export class Stage {
           this.pull(now, 1, this.inHands(to, 'lob', 1, SHOW.lob * LIFT_PX, f), near);
           this.ball.height += 4 * SHOW.lobArc * LIFT_PX * u * (1 - u);
         } else if (flight.fate === 'complete' && flight.setup) {
-          // Meet the two reaching hands before the receiver squares to the rim.
-          ends = ends * 6 + turn(this.bodies[to]!.facing);
-          this.pull(now, 1, this.inHands(to, 'receive', GATHERED.receive!, 0), near);
+          const f = this.passFacing(-dx, -dy);
+          ends = ends * 6 + turn(f);
+          this.pull(now, 1, this.inHands(to, 'receive', GATHERED.receive!, 0, f), near);
         } else if (flight.fate === 'complete') {
           const f = this.onceHeld(to, now);
           ends = ends * 6 + turn(f);

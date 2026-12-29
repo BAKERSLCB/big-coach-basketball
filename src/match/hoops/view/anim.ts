@@ -948,10 +948,10 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   if (b.kind === 'held' && b.by === i && !b.dribbling && s.caught) {
     const age = since(t, s.caught.at);
     if (age >= 0 && age < ANIM.cushion) {
-      // Even a one-tick catch can turn straight into a pass, shot or bounce.
-      // Bring the grip in before the facing changes.
+      // Stay on the incoming line while the hands give. The next action
+      // owns the turn, which may be a return pass away from the rim.
       const frame = age < TICK_S / 4 ? GATHERED.receive! : age < TICK_S / 2 ? 4 : age < 2 * TICK_S ? 5 : 6;
-      return set(out, 'receive', frame, 0, frame === FRAMES.receive - 1);
+      return set(out, 'receive', frame, 0, false);
     }
   }
 
@@ -1130,8 +1130,8 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
     return true;
   }
-  if (pick.anim === 'pass' && s.phase === 'free-throw' && s.ball.kind === 'pass') {
-    // Tap it back to the shooter even if the last step was away from him.
+  if (pick.anim === 'pass' && s.ball.kind === 'pass') {
+    // Throw along the flight even if the next cut takes him the other way.
     out.x = s.ball.to.x - s.ball.from.x;
     out.y = s.ball.to.y - s.ball.from.y;
     return true;
