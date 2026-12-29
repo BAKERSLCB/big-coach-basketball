@@ -1,0 +1,64 @@
+name: 'Player motion evidence for #285'
+on:
+  push:
+    branches: [codex/hoops-evidence-285]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a8dec213f880ddc720448dd2e0ac74e6df47b781
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7fef635109c02f48ae5d06e39a1324d4138023a
+          path: game
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build both recorded revisions
+        run: |
+          mkdir results
+          git -C base rev-parse HEAD > results/before.txt
+          git -C game rev-parse HEAD > results/after.txt
+          test "$(cat results/before.txt)" = "a8dec213f880ddc720448dd2e0ac74e6df47b781"
+          test "$(cat results/after.txt)" = "d7fef635109c02f48ae5d06e39a1324d4138023a"
+          cmp base/package-lock.json game/package-lock.json
+          for build in base game; do
+            (cd "$build" && npm ci --no-audit --no-fund && npm run build)
+          done
+          (cd game && npx playwright-core install --with-deps chromium webkit)
+      - name: Compare match playback at both phone sizes
+        run: |
+          (cd base && exec node node_modules/vite/bin/vite.js preview --strictPort --host 127.0.0.1 --port 52950) > before.log 2>&1 &
+          (cd game && exec node node_modules/vite/bin/vite.js preview --strictPort --host 127.0.0.1 --port 52951) > after.log 2>&1 &
+          for port in 52950 52951; do
+            curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:$port/ >/dev/null
+          done
+          export BOTH=1
+          node capture.mjs chromium
+          node capture.mjs webkit
+          node score.mjs results game
+          base/node_modules/.bin/esbuild roster.ts --bundle --platform=node --format=esm --outfile=roster.mjs
+          node roster.mjs > cast.json
+          bash pack base rig
+          bash pack game after
+          node make-viewer.mjs results results/motion-review.html
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: player-motion-285
+          path: results
+          retention-days: 90
+          compression-level: 9
+          if-no-files-found: error

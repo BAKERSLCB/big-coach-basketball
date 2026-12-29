@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Big Coach Basketball · Player motion review</title>
+<style>
+:root{--bg:#0a121c;--panel:#111e2e;--line:#29384a;--text:#f5f7fa;--dim:#b6c5d5;--mint:#80e2ca;--gold:#ffbb65;--tab:#17283a;--ink:#0d1923;--radius:13px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{background:radial-gradient(ellipse 75% 65% at 30% 0%,#132438 0%,transparent 95%),var(--bg);padding:0 max(22px,env(safe-area-inset-left))}
+main{max-width:1230px;margin:auto;padding:24px 0 30px}
+.top,.brand,.bar,.field,.caps,.identity,.title,.modes,.tabs,.buttons,.transport,.choice,.legend,.key,.who{display:flex;align-items:center}
+.top,.bar,.title,.legend,.transport{justify-content:space-between}
+.top{gap:18px;margin-bottom:24px}.brand{gap:13px;line-height:1.15}#ballmark{width:42px;height:42px;color:var(--gold);flex:none}
+.kicker,.caps,.chapter,.lane,.pill,.tab,.key,.keycap,.small,.step,.counter,.time,select{font-weight:650;font-variant-numeric:tabular-nums}
+.kicker,.caps,.keycap,.chapter,.pill,.lane,.small{font-size:11px;text-transform:uppercase;letter-spacing:1.5px}
+.kicker{color:var(--mint);margin:0 0 4px}.brand h1{font-size:25px;letter-spacing:-.8px;margin:0}
+button,select,input{font:inherit;color:inherit;accent-color:var(--mint)}
+select,button{border-radius:9px;background:var(--tab);border:1px solid var(--line);padding:9px 12px;cursor:pointer;transition:background .15s ease;min-height:39px}
+button:hover,select:hover{background:#233b54}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tabs{padding:4px;border-radius:11px;border:1px solid var(--line);gap:3px;background:#0c1723}
+.tab{font-size:13px;border:none;padding:7px 14px;min-height:32px;background:transparent;color:var(--dim);border-radius:7px}
+.tab[aria-selected=true],button.primary{background:var(--mint);color:#071822}
+.tab[aria-selected=true]:hover,button.primary:hover{background:#a0efda}
+.layout{display:grid;grid-template-columns:282px minmax(0,1fr);gap:22px;align-items:start}
+aside{background:#0e1a28;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.caps{padding:16px 15px 13px;gap:10px;justify-content:space-between;color:var(--dim);font-size:11px;border-bottom:1px solid var(--line)}
+.count{color:var(--mint);font-size:12px}#list{padding:6px;max-height:clamp(510px,71vh,740px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#476074 transparent}
+.entry{display:flex;align-items:center;gap:10px;width:100%;border:1px solid transparent;color:#d8e2ec;background:transparent;text-align:left;padding:9px 7px 9px 8px;margin:1px 0;line-height:1.25}
+.entry.active{background:#192f3c;border-color:#315d63;color:var(--mint)}.entry .badge{width:37px;flex:none;font-weight:750;font-size:14px;letter-spacing:-.3px;border-radius:6px;line-height:30px;text-align:center;color:#ffd6bd;background:#472830}
+.entry.away .badge{color:#c4ddff;background:#203b64}.entry.one .badge{background:#253243;color:var(--dim)}
+.entry .w{font-size:13.5px;font-weight:600}.entry .smallprint{font-size:11.5px;margin-top:3px;color:#a5b8ca;font-weight:400}
+article{min-width:0}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);overflow:hidden;box-shadow:0 9px 36px #02091624}
+.heading{padding:18px 21px 14px}.title{gap:12px}.title h2{font-size:clamp(20px,2.1vw,28px);margin:0;line-height:1.15;letter-spacing:-.75px}
+#desc{margin:8px 0 0;color:#c3d2e0;font-size:14px;max-width:69ch;min-height:40px}.identity{gap:8px;color:var(--dim);font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+#kit{height:10px;width:10px;background:#ff6456;border-radius:50%;border:2px solid #ffd289}
+.choices{display:flex;gap:10px;padding:0 21px 12px;flex-wrap:wrap}.field{gap:6px;color:var(--dim);font-size:12px}.field select,.field button{font-size:13px;padding:5px 9px;min-height:32px;color:var(--text);font-weight:600;max-width:100%}
+#narrow,#quick{display:none}
+.courts{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#111e2e}
+.pane{position:relative;background:linear-gradient(174deg,#ffe2b4 0%,#f6c889 48%,#e7a767 100%);overflow:hidden}
+.pane:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-10deg,transparent 0 46px,#a9663618 46px 47px,#fffae41f 47px 48px),radial-gradient(ellipse 93% 100% at 112% 55%,transparent 98%,#ffefd255 98.5% 99.5%,transparent 100%);pointer-events:none}
+.pane canvas{width:100%;height:clamp(273px,min(34vw,45vh),438px);display:block;position:relative;image-rendering:pixelated}
+.lane{position:absolute;top:13px;left:14px;border-radius:5px;color:#ffebd1;background:#433229;padding:5px 10px;letter-spacing:1.3px;font-weight:760;z-index:2}
+.lane.a{color:#052e29;background:#8ae0c4}.angle{position:absolute;right:13px;bottom:10px;font-size:11px;font-weight:650;color:#69371c;letter-spacing:.4px}
+.timeline{padding:15px 20px 17px}.bar{gap:13px;margin-bottom:14px}.counter,.time{font:600 12px ui-monospace,Menlo,monospace;color:var(--dim);white-space:nowrap}.time{color:var(--mint)}
+#slider{flex:1;height:21px;min-width:0;cursor:pointer;margin:0;width:100%;padding:0}
+.buttons,.choice{gap:7px}.buttons button{font-size:13px;font-weight:650;padding:8px 12px}.buttons button.step{padding:6px 10px;font-size:16px}
+.step svg{width:16px;height:16px;display:block;fill:currentColor}.primary{min-width:86px}.transport{gap:8px}
+#speed{min-width:75px;font-size:13px;font-weight:650;padding:8px 7px}.choice{font-weight:540;color:#d7e3ee;font-size:13px;cursor:pointer}
+.choice input{width:16px;height:16px;margin:0}.legend{gap:12px;padding:13px 2px 0;color:#9fb3c7;font-size:12px}.legend a{color:var(--mint);text-decoration:none}.legend a:hover{text-decoration:underline}.keys{display:flex;gap:6px;align-items:center;font-size:11.5px}.keycap{letter-spacing:.2px;padding:3px 7px;border:1px solid #364657;border-radius:5px;font-size:10px;color:#b9cde1}
+#jointkey{color:var(--mint);font-size:12px}.key{gap:6px}.dot{height:8px;width:8px;border-radius:50%;background:var(--gold)}.dot.far{background:#57dccb}#foot{margin:16px 0 0;font-size:12px;color:#98acc2;max-width:92ch}
+[hidden]{display:none!important}
+@media(max-width:960px){body{padding:0 max(14px,env(safe-area-inset-left))}main{padding:15px 0}.layout{display:block}aside{display:none}.top{margin-bottom:12px}.heading{padding:14px 16px 10px}.brand h1{font-size:21px}.tab{font-size:12px;padding:6px 10px}#narrow{display:flex;min-width:0;flex:1}#narrow select{width:100%;max-width:360px}#narrow,.field{font-size:12px}.choices{padding:0 16px 11px;gap:8px}.pane canvas{height:clamp(228px,min(44vw,45vh),360px)}.keys{display:none}.timeline{padding:11px 14px 12px}.bar{margin-bottom:10px}.legend{padding-top:9px}#desc{min-height:0}.field select{max-width:170px}}
+@media(max-width:630px){body{padding:0 10px}.brand h1{font-size:23px}.top{display:block}.tabs{margin-top:13px}.tab{flex:1;padding:6px 8px}.heading{padding:15px 12px 9px}.title{display:block}.title h2{font-size:22px}.identity{margin-top:7px;font-size:12px}#desc{font-size:13px;min-height:0}.choices{padding:2px 12px 11px;display:grid;grid-template-columns:1fr 1fr}.field{display:block}.field select{width:100%;max-width:100%}#narrow{grid-column:1/-1;min-width:0;display:flex}#narrow select{max-width:none}.lane{font-size:9px;top:8px;left:8px;padding:4px 7px}.angle{font-size:10px;bottom:6px;right:7px}.pane canvas{height:clamp(183px,57vw,274px)}.choice{font-size:12px}.buttons{gap:5px}.buttons button{padding:6px 7px;font-size:12px}.primary{min-width:62px}.buttons .step{padding:6px 6px}#speed{min-width:64px;padding:4px;font-size:12px}.timeline{padding:10px}.bar{gap:7px}.time,.counter{font-size:10px}.transport{flex-wrap:wrap}.legend{flex-wrap:wrap;font-size:11px}.step svg{width:12px}.top #ballmark{width:34px;height:34px}#foot{margin-top:12px;font-size:11px}}
+@media(max-height:490px) and (orientation:landscape){
+ body{padding:0 max(8px,env(safe-area-inset-left))}main{padding:5px 0}.top{margin-bottom:4px}.top .kicker,.heading,#foot,.legend,.field .opt{display:none}.brand h1{font-size:15px;letter-spacing:-.2px}.brand{gap:7px}#ballmark{width:24px;height:24px}.tabs{padding:2px}.tab{min-height:24px;padding:3px 10px;font-size:11px}.layout{display:block}aside{display:none}#narrow{display:flex}#narrow select{width:100%;max-width:380px}.choices{padding:5px 9px;gap:8px}.field select{min-height:26px;padding:3px 6px;font-size:12px}.pane canvas{height:calc(100svh - 147px);min-height:139px}.lane{font-size:9px;left:8px;top:8px;padding:4px 6px}.angle{font-size:10px;right:8px;bottom:7px}.timeline{padding:5px 10px 6px}.bar{margin-bottom:2px}.buttons button,.buttons button.step,#speed{min-height:29px;padding:4px 10px;font-size:12px}.time,.counter{font-size:11px}.choice{font-size:12px}.step svg{width:13px;height:13px}.keys{display:none}#quick{display:block;color:var(--dim);font-weight:650;font-size:11px;max-width:180px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<main>
+<div class="top">
+ <div class="brand"><svg viewBox="0 0 40 40" fill="none" id="ballmark" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="currentColor"/><path d="M3 13Q20 16 32 34M8 33Q26 22 28 4M3 25Q14 25 17 3M20 38Q20 24 37 16" stroke="#172333" stroke-width="2.1"/></svg><div><div class="kicker">Big Coach Basketball</div><h1>Player motion review</h1></div></div>
+ <nav class="tabs" aria-label="Review mode"><button class="tab" data-mode="film" aria-selected="true">Plays</button><button class="tab" data-mode="actions">Actions</button><button class="tab" data-mode="drills">Drills</button><button class="tab" data-mode="finals">Finals</button></nav>
+</div>
+<div class="layout">
+<aside><div class="caps"><span id="category">Match sequences</span><span id="total" class="count"></span></div><div id="list"></div></aside>
+<article>
+<section class="panel">
+ <div class="heading">
+ <div class="title"><h2 id="move"></h2><div class="identity"><span id="kit"></span><span id="actor"></span></div></div>
+ <p id="desc"></p></div>
+ <div class="choices" id="choices">
+ <label class="field" id="narrow"><select id="mobile" aria-label="Choose a sequence"></select></label>
+ <label class="field" id="playerField"><span class="opt">Player</span><select id="player" aria-label="Player"></select></label>
+ <label class="field" id="viewField"><span class="opt">View</span><select id="view" aria-label="Camera direction"><option>Front</option><option>Side</option><option>Back</option></select></label>
+ <label class="field" id="mirrorField"><span class="opt">Facing</span><select id="direction" aria-label="Facing"><option>Right</option><option>Left</option></select></label>
+ <div id="quick"></div>
+ </div>
+ <div class="courts">
+ <div class="pane"><span class="lane">Before</span><canvas id="before" role="img" aria-label="Previous pose"></canvas><span class="angle" id="leftView"></span></div>
+ <div class="pane"><span class="lane a">After</span><canvas id="after" role="img" aria-label="Updated pose"></canvas><span class="angle" id="rightView"></span></div>
+ </div>
+ <div class="timeline">
+ <div class="bar"><span class="counter" id="counter"></span><input type="range" id="slider" min="0" max="1" value="0" aria-label="Frame"><span id="time" class="time"></span></div>
+ <div class="transport">
+ <div class="buttons">
+ <button type="button" title="Previous frame" class="step" id="prev" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M4 3h3v18H4zM20 3L8 12l12 9z"/></svg></button>
+ <button type="button" id="play" class="primary">Play</button>
+ <button type="button" title="Next frame" class="step" id="next" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M17 3h3v18h-3zM4 3l12 9-12 9z"/></svg></button>
+ <select id="speed" aria-label="Playback speed"><option value=".125">⅛×</option><option selected value=".25">¼×</option><option value=".5">½×</option><option value="1">1×</option></select>
+ </div>
+ <label class="choice" id="jointField"><input type="checkbox" id="joints">Show joints</label>
+ <label class="choice"><input type="checkbox" id="cycle" checked>Loop</label>
+ </div></div>
+</section>
+<div class="legend"><a id="lab" href="#" target="_blank" rel="noopener">Watch on court ↗</a><span id="jointkey" hidden>Shoulder · Elbow · Wrist</span><div class="keys"><span class="keycap">← →</span> Step <span class="keycap">Space</span> Play or pause</div></div>
+<p id="foot"></p>
+</article></div></main>
+<script>__OLD__;const oldRig=Rig;</script>
+<script>__NEW__;const newRig=Rig;</script>
+<script>
+const payload=__DATA__;
+__PLAYER__
+</script></body></html>

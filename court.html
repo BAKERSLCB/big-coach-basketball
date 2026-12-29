@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Basketball · On-court comparisons</title>
+<style>
+:root{color-scheme:dark;background:#101b25;color:#fff8e8;font:16px/1.5 system-ui}
+body{max-width:1700px;margin:auto;padding:2vw}h1{font-size:clamp(23px,4vw,42px);margin:.25em 0}p{color:#c5d2dd;margin:.5em 0}
+a,strong{color:#95e7d3}select,button{background:#1e3345;border:1px solid #45677d;padding:.62em;border-radius:9px;font:inherit;color:inherit}
+header,nav,article{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}
+nav{margin:20px 0}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}h2{font-size:19px;margin:0}
+figure{margin:0;min-width:0}figcaption{margin:.5em 0}img{width:100%;image-rendering:pixelated;border-radius:9px}
+code{font-size:14px;overflow-wrap:anywhere;color:#bbd2df}article{margin:14px 0}
+button{cursor:pointer}button:disabled{opacity:.35;cursor:default}input{accent-color:#89dcc6;flex:1;min-width:120px}
+@media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}select{max-width:100%}}
+</style>
+<header><h1>On-court comparisons</h1><a href="motion-review.html">Open the animated player viewer →</a></header>
+<p id="count"></p>
+<nav><select id="view" aria-label="Browser and viewport"></select><select id="play" aria-label="Play"></select></nav>
+<h2 id="who"></h2>
+<article><button id="prev">← Earlier</button><input type="range" min="0" step="1" id="when" aria-label="Captured frame"><button id="next">Later →</button><strong id="stamp"></strong></article>
+<section><figure><figcaption>Before</figcaption><img id="a" alt="Before"><code id="old"></code></figure><figure><figcaption><strong>After</strong></figcaption><img id="b" alt="After"><code id="new"></code></figure></section>
+<p>Use the arrow keys to step through the captured moments. The adjacent JSON files contain the playback traces. <a href="before.txt">Base revision</a> · <a href="after.txt">Reviewed revision</a></p>
+<script>
+const {tally,jumps}=__DATA__;
+const $=id=>document.getElementById(id),mode=$('view'),play=$('play'),slider=$('when');
+$('count').textContent=tally.passages+' passages · '+tally.runs+' paired runs · '+tally.frames.toLocaleString()+' compared frames · '+tally.stills.toLocaleString()+' matched stills per build';
+for(const key of Object.keys(jumps))mode.add(new Option(key.replace('chromium/','Chromium · ').replace('webkit/','WebKit · ').replace('844','844 × 390').replace('667','667 × 375').replace('-calm',' · reduced motion'),key));
+for(const [i,p] of jumps[mode.value].entries())play.add(new Option('#'+p.jersey+' '+p.who+' · '+p.id+' · '+p.shots[0][0],i));
+function render(reset=false){
+ const key=mode.value,c=jumps[key][+play.value];
+ slider.max=c.shots.length-1;if(reset)slider.value=Math.floor(c.shots.length/2);
+ const i=+slider.value,[t,name,before,after]=c.shots[i];
+ $('stamp').textContent='Tick '+t.toFixed(2);
+ $('who').textContent='#'+c.jersey+' '+c.who+' · '+c.home+' v '+c.away+' · Seed '+c.seed;
+ $('a').src=key+'-before/'+name;$('b').src=key+'-after/'+name;
+ $('old').textContent=before;$('new').textContent=after;
+ $('prev').disabled=i<1;$('next').disabled=i>=c.shots.length-1;
+}
+slider.oninput=()=>render();mode.onchange=()=>render();play.onchange=()=>render(true);
+function step(n){slider.value=+slider.value+n;render()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.onkeydown=e=>{if(e.target.matches('select,input'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)};
+render(true);
+</script></html>
