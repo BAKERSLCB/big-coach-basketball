@@ -86,7 +86,7 @@ function select(k,keep=false){
    }
  }
  if(film)for(const fr of frames)for(const sample of fr.a){
-   if(sample.ball&&/^(block|swat|reverse|windmill|hammer|board|shot|jumper|stepback|dive|scoop|kelridge|wesden)$/.test(k)){
+   if(sample.ball&&/^(block|swat|reverse|backtuck|windmill|milltuck|hammer|board|shot|jumper|stepback|dive|scoop|kelridge|wesden|other|swapped)$/.test(k)){
      reachY=Math.max(reachY,Math.min(115,2*(sample.sprite[1]-sample.ball[1])+10))
    }
  }

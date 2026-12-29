@@ -5,6 +5,20 @@ const original=process.env.ORIGINAL||'rig',current=process.env.CURRENT||'after'
 const quick=process.env.DEMO==='1'
 const load=p=>JSON.parse(read(p,'utf8'))
 const text={
+calledoff:['Turning towards the table','Watch the shoulders turn through the front when he is called off.'],
+latecall:['Turning on tired legs','The head turns with the chest as he trudges off.'],
+setfeet:['Approach to the box-out','Watch the arms stay up until he braces for contact.'],
+aisle:['Stepping around a teammate','Watch the tired substitute briefly check his stride on the way off.'],
+takingoff:['Waiting for a gap','Watch the hands stay on the knees until the player can step away.'],
+arrival:['Arriving at the table','Watch the arm swing end as the player reaches his spot.'],
+backtuck:['Reverse dunk grip','Follow both elbows as the ball comes in towards the chest during the turn.'],
+milltuck:['Windmill grip','Watch the elbow nearest the camera while the ball comes past the shoulder.'],
+angle:['From screen to contest','Follow the low elbow as the chaser opens his fist to contest the shot.'],
+tiredsteps:['Getting into position','Watch the arms keep pumping until the runner settles by the key.'],
+returnline:['Returning a free throw','Follow the hands as the ball goes back to the shooter.'],
+holdslide:['Keeping a defensive stance','Watch both arms stay out as the defender shuffles sideways.'],
+staychase:['Staying in pursuit','Look at the hands as the defender moves past the edge of his slide.'],
+keyback:['Last steps at the line','Watch the arms swing through a short adjustment on the way to the key.'],
 scoop24:['Shooting off a loose ball','Watch the low scoop turn into a shot. The hands come up on the side that picked up the ball.'],
 lift:['Front-on pull-up','Follow the ball from the bottom of the bounce into both hands. Watch the knees and elbows bend.'],
 fastpass:['Low dribble into a pass','Follow the last bounce by the shin. Watch the hands bring the ball up before it leaves.'],
@@ -64,11 +78,11 @@ lane:['Waiting for the free throw','An earlier fix kept for comparison. Check We
 turn:['Showman’s follow-through','An earlier fix kept for comparison. Follow the raised shooting hand and the swing of the free arm.'],
 kelridge:['Home team wins the tip','Watch Kelridge jump and tap the descending ball towards his guard. The other hand stays clear.'],
 wesden:['Away team wins the tip','Watch Wesden meet the ball above his head before the first pass.'],
-other:['Opening tip in red','Follow the reach, the first touch and the landing.'],
-swapped:['Opening tip in the other kit','Watch the jump ball again with the teams at opposite ends.'],
+other:['Coming down after a lost tip','Watch Halkin reach and drop away as the other centre wins the ball.'],
+swapped:['Kelridge at the other end','Watch his jump and landing when the other centre gets the touch.'],
 }
 const data={}
-const order=['stride','slide','pass','lift','reverse','shot','dunkload','recovery','board','block','turn','lane','fist','dribble','jumper','dive','support','appeal','trail','left','catch','windmill','hammer','scoop','stepback','protect','grip','under','role','close','box','swat','warn','sideline','post','bounce','stripe','late','outlet','release','runner','knees','inbound','screen','fast','swing','square','lineback','andone','gather','dunkrun','fastpass','second','shoulder','pickup','frombreak','scoop24']
+const order=['stride','slide','pass','lift','reverse','shot','dunkload','recovery','board','block','turn','lane','fist','dribble','jumper','dive','support','appeal','trail','left','catch','windmill','hammer','scoop','stepback','protect','grip','under','role','close','box','swat','warn','sideline','post','bounce','stripe','late','outlet','release','runner','knees','inbound','screen','fast','swing','square','lineback','andone','gather','dunkrun','fastpass','second','shoulder','pickup','frombreak','scoop24','backtuck','milltuck','angle','tiredsteps','returnline','holdslide','staychase','keyback','aisle','takingoff','arrival','setfeet','calledoff','latecall']
 function add(play,root){
  const [id,seed,jersey,at,end,hits,start,stop]=play
  const records=['before','after'].map(tag=>{
@@ -85,7 +99,7 @@ function add(play,root){
  data[id]={id,title:text[id][0],note:text[id][1],seed,jersey,who:a.who,h:a.actor,club:a.actor.strip.side==='home'?a.home:a.away,pairs,hits,at,home:a.home,away:a.away}
 }
 if(kind!=='tip')for(const id of order){const play=plays.find(v=>v[0]===id);if(play)add(play,dir)}
-if(tipProof)for(const p of toss.slice(0,2))add(p,tipProof)
+if(tipProof)for(const p of toss)add(p,tipProof)
 const payload={data,cast:load('cast.json'),kind}
 const source=n=>read(n+'.js','utf8').replaceAll('</script','<\\/script')
 const html=read('motion.html','utf8').replace('__PLAYER__',()=>read('motion.js','utf8')).replace('__OLD__',()=>source(original)).replace('__NEW__',()=>source(current)).replace('__DATA__',()=>JSON.stringify(payload).replaceAll('<','\\u003c'))

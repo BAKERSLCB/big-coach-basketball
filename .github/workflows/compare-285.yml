@@ -7,7 +7,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b0014b6d19765319122642250027d87b08b0232f
+          ref: db5a422eefcea1884175da4a3ad8c8990a826a7b
           path: game
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,7 +32,7 @@ jobs:
           git -C base rev-parse HEAD > results/before.txt
           git -C game rev-parse HEAD > results/after.txt
           test "$(cat results/before.txt)" = "a8dec213f880ddc720448dd2e0ac74e6df47b781"
-          test "$(cat results/after.txt)" = "b0014b6d19765319122642250027d87b08b0232f"
+          test "$(cat results/after.txt)" = "db5a422eefcea1884175da4a3ad8c8990a826a7b"
           cmp base/package-lock.json game/package-lock.json
           for build in base game; do
             (cd "$build" && npm ci --no-audit --no-fund && npm run build)
@@ -46,8 +46,10 @@ jobs:
             curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:$port/ >/dev/null
           done
           export BOTH=1
-          node capture.mjs chromium
+          node capture.mjs chromium &
+          chromium_pid=$!
           node capture.mjs webkit
+          wait "$chromium_pid"
           node score.mjs results game
           base/node_modules/.bin/esbuild roster.ts --bundle --platform=node --format=esm --outfile=roster.mjs
           node roster.mjs > cast.json
