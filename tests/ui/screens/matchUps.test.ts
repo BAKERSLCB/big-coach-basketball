@@ -6,6 +6,7 @@ import { bus } from '../../../src/core/events';
 import { initLeague, PLAYER_ID } from '../../../src/systems/fixtures';
 import { nextFixture } from '../../../src/systems/league';
 import * as lineupSystem from '../../../src/systems/lineup';
+import * as scout from '../../../src/ui/scoutRead';
 import { openPlanScreen } from '../../../src/ui/screens/lineup';
 
 beforeEach(() => { bus.clear(); stubDocument(); createNewGame('Plan Test', 600); initLeague(getState()); });
@@ -41,6 +42,21 @@ describe('MATCHDAY ▸ Game plan ▸ Who guards whom', () => {
     pick('[data-two-on]', '0');
     expect(getState().lineup).not.toHaveProperty('matchUps');
     expect([at('[data-guards="PG"]').value, at('[data-two-on]').value]).toEqual(['0', '']);
+    vi.restoreAllMocks();
+  });
+
+  it('the Analyst names the man for their star, and one tap puts him on', () => {
+    const guards = [2, 1, 0, 3, 4];
+    const advise = vi.spyOn(scout, 'stopperAdvice').mockReturnValue({ line: { label: 'Their star', fact: '#4 Ray', so: 'Put #7 Doyle on him' }, guards });
+    openPlanScreen();
+    expect(at('[data-analyst-advice]').textContent).toContain('Analyst: #4 Ray. Put #7 Doyle on him.');
+    pick('[data-two-on]', '3');
+    at('[data-analyst-guards]').click();
+    expect(getState().lineup.matchUps).toEqual({ match: next(), guards, double: 3 });
+    expect(at('[data-analyst-guards]').hidden).toBe(true);
+    advise.mockReturnValue(null);
+    openPlanScreen();
+    expect(at('[data-analyst-advice]').hidden).toBe(true);
     vi.restoreAllMocks();
   });
 

@@ -219,8 +219,8 @@ describe('generic management finance action date', () => {
     expect(spendMoney(75,'staff:welfare')).toBe(true);
     offs.forEach(off=>off());
     expect(getState().finance.find(f=>f.season===1)).toEqual(s.finance[0]);
-    expect(getState().finance.find(f=>f.season===2)).toEqual({...emptyFinance(2),facilities:-200,other:-75});
-    expect(ledger.rows()).toEqual([{season:2,week:1,wages:0,upkeep:0,overhead:0,income:0,gate:0,other:-275,otherLines:{facilities:-200,other:-75},net:-275}]);
+    expect(getState().finance.find(f=>f.season===2)).toEqual({...emptyFinance(2),facilities:-200,overhead:-75});
+    expect(ledger.rows()).toEqual([{season:2,week:1,wages:0,upkeep:0,overhead:-75,income:0,gate:0,other:-200,otherLines:{facilities:-200},net:-275}]);
     expect(getState()).toMatchObject({season:1,week:5,money:9725,rngSeed:s.rngSeed});
     expect(inputProblem(getState())).toBeNull();
   });

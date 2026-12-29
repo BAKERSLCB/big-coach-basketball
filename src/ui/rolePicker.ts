@@ -8,7 +8,6 @@ import { ROTATION_NAMES } from '../match/club/plans';
 import { capRoomFor, contractActionView, renewalAsk, salaryDemand } from '../systems/cap';
 import { renewalRefusal } from '../systems/contracts';
 import { promisedNow, roleFits } from '../systems/promises';
-import { hasStaff } from '../systems/staff';
 import { fmtMoney } from '../utils/money';
 import { button, closeModal, el, openModal } from './dom';
 
@@ -23,8 +22,8 @@ export function roleOffers(s: GameState, playerId: string): RoleOffer[] {
   });
   const man = s.squad.find((p) => p.id === playerId);
   if (!man) return [];
-  const p = contractActionView(s, man), welfare = hasStaff(s, 'welfare');
-  return ROLES.map((role) => ({ role, salary: renewalAsk(p, welfare, role).salary, affordable: !renewalRefusal(s, p, role) }));
+  const p = contractActionView(s, man);
+  return ROLES.map((role) => ({ role, salary: renewalAsk(p, role).salary, affordable: !renewalRefusal(s, p, role) }));
 }
 
 /** What the club has promised already, and whether its minutes have room for one more in `role`. Pure. */

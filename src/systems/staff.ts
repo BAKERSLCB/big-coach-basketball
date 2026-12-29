@@ -1,33 +1,35 @@
+// src/systems/staff.ts — the coaching staff (docs/specs/basketball-staff.md): one job each, a fee to hire and a
+// wage out of every paid game (staffWages.ts, matchIncome.ts), and room for only so many.
 import { awaitingCampReplay } from './parkedLeagueFixture';
-// Staff appointments are one-off cash investments; salaries never drain cash.
 import { bus } from '../core/events';
 import { getState, setState, type GameState, type StaffMember, type StaffRole } from '../core/state';
 import { randomName } from '../data/names';
 import { makeRng } from '../utils/rng';
-import { difficultyMultipliers } from '../config';
 import { STAFF_APPOINTMENT_PRICES } from '../data/financeRules';
 import { weekHeld } from '../core/time';
+import { staffRoom, staffWage } from './staffWages';
 export { STAFF_APPOINTMENT_PRICES } from '../data/financeRules';
+export { staffRoom, staffWage, staffWages } from './staffWages';
 
 export interface StaffDef {
   title: string;
-  /** Unused as a League career charge, kept because staff rows show it. */
-  wage: number;
+  /** His one job, as his card says it before he is hired. */
+  effect: string;
   blurb: string;
 }
 
 export const STAFF: Record<StaffRole, StaffDef> = {
   assistantCoach: {
-    title: 'Assistant Coach', wage: 800,
+    title: 'Skills Coach', effect: 'Doubles the XP players earn for playing well.',
     blurb: 'Doubles the XP your players earn for what they do in a match: points, rebounds, assists and player of the match.',
   },
   analyst: {
-    title: 'Analyst', wage: 600,
-    blurb: 'On the next-match card and the rival’s squad page, reads the matchup: who to watch, who shoots, and which side is bigger or quicker.',
+    title: 'Analyst', effect: 'Says who should guard their star.',
+    blurb: 'Says who of yours should guard their star, and one tap in the Game plan puts him on. He also tells you who is bigger, quicker and stronger days before the tip, while you can still change the side.',
   },
   welfare: {
-    title: 'Welfare Manager', wage: 700,
-    blurb: 'Halves the odds of a player’s grievance card, halves the chance a risky night out or trip goes wrong, and reduces new salary demands by up to 3%.',
+    title: 'Welfare Manager', effect: 'Halves the trouble: grievances and big nights out.',
+    blurb: 'Halves the trouble. A player’s grievance turns up half as often, and a risky night out or trip is half as likely to go wrong.',
   },
 };
 
@@ -37,16 +39,9 @@ export const STAFF_ROLES: readonly StaffRole[] = ['assistantCoach', 'analyst', '
 /** Grievance cards the Welfare Manager makes half as likely (WEEKLY_CARDS ids): the unhappy man, the star
  *  who wants his own way and the one worried about home. */
 export const WELFARE_CARDS: ReadonlySet<string> = new Set(['hoopsFirstToLeave', 'hoopsLoudShoes', 'hoopsNanInHospital']);
-/** What the Welfare Manager takes off a renewal ask. Assumed (needs Leon). */
-export const WELFARE_RENEWAL_CUT = 0.1;
 
 export function hasStaff(state: Partial<Pick<GameState, 'staff'>>, role: StaffRole): boolean {
   return (state.staff ?? []).some((m) => m.role === role);
-}
-
-/** A role's difficulty-scaled wage figure for display and storage. */
-export function staffWage(state: Pick<GameState, 'settings'>, role: StaffRole): number {
-  return Math.round(STAFF[role].wage * difficultyMultipliers(state.settings.difficulty).wages);
 }
 
 /** The job's title on a card. */
@@ -54,9 +49,12 @@ export function staffTitle(member: Pick<StaffMember, 'role'>): string {
   return STAFF[member.role].title;
 }
 
-/** Total staff wage figures for overhead estimates. */
-export function staffWages(state: Pick<GameState, 'staff'>): number {
-  return state.staff.reduce((t, m) => t + m.wage, 0);
+/** Why the club cannot hire `role` now, in the card's words, or null when it can. */
+export function hireRefusal(state: GameState, role: StaffRole): string | null {
+  if (hasStaff(state, role)) return 'Already hired';
+  const room = staffRoom(state);
+  if (state.staff.length >= room) return `Room for ${room} staff in this league`;
+  return state.money < STAFF_APPOINTMENT_PRICES[role] ? 'Not enough cash' : null;
 }
 
 /** The member a hire appoints, at today's wage (pure). The name is the caller's roll. */
@@ -64,10 +62,10 @@ export function newStaffMember(state: Pick<GameState, 'settings' | 'season'>, ro
   return { role, name, wage: staffWage(state, role), hiredSeason: state.season };
 }
 
-/** Hire `role` for its upfront fee. Refuses duplicate or unaffordable appointments. */
+/** Hire `role` for its upfront fee. Refuses one the club has, has no room for or cannot pay for. */
 export function hireStaff(role: StaffRole): StaffMember | null {
   const s = getState();
-  if (awaitingCampReplay(s) || weekHeld() || hasStaff(s, role) || !(role in STAFF) || s.money < STAFF_APPOINTMENT_PRICES[role]) return null;
+  if (awaitingCampReplay(s) || weekHeld() || !(role in STAFF) || hireRefusal(s, role)) return null;
   const rng = makeRng(s.rngSeed);
   const member = newStaffMember(s, role, randomName(rng));
   const fee = STAFF_APPOINTMENT_PRICES[role];

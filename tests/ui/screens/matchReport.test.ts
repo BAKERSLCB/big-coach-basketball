@@ -342,6 +342,20 @@ describe('named sponsors on the match report (#1020)', () => {
     // A receipt without sponsors, as every older save has, shows none.
     state.matchIncome = [{ ...record, receipt: { home: quote, away: other } }];
     expect(readMatchReportIncome(state, saved)?.sponsors).toBeUndefined();
+    // The staff's wages (#116) are on it when the game was played, and not when it was forfeited.
+    expect(readMatchReportIncome(state, saved)?.staffWages).toBeUndefined();
+    const paid = { ...record, staffWages: 900 };
+    state.matchIncome = [{ ...paid, receipt: { home: quote, away: other } }];
+    stubDocument();
+    try {
+      const modal = openMatchReport(buildMatchReport(result, accepted, names, null, [], saved, readMatchReportIncome(state, saved))) as unknown as StubNode;
+      const text = modal.querySelector('[data-match-payment="ordinary"]')!.words();
+      expect(text).toContain('Paid to your staff');
+      expect(text).toContain('−$900');
+    } finally { closeModal(); vi.unstubAllGlobals(); }
+    const none = matchCashQuote({ matchBase: 8_000, kind: 'unplayed', venue: 'home', result: 'loss' });
+    state.matchIncome = [{ ...paid, receipt: { home: none, away: none } }];
+    expect(readMatchReportIncome(state, saved)?.staffWages).toBeUndefined();
   });
 });
 

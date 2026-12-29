@@ -190,7 +190,7 @@ it('changes no price, refusal, match result or money', async () => {
   forgotten.miniMissions.results = [];
   const play = (from: GameState) => {
     loadState(clone(from));
-    const ask = renewalAsk(ezra(),false);
+    const ask = renewalAsk(ezra());
     const refusal = renewalRefusal(getState(),ezra());
     const renewal = renewEarly(getState(),ezra().id);
     for (let i = 0; i < 4; i++) playSlot();

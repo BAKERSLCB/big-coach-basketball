@@ -70,7 +70,14 @@ const playingOn = (st: HoopsState, side: Side): Man[] => sideOf(st, side).map((p
 });
 
 /** How well `d` stops `a`, who plays in place `on`: his defence there, and what he has on him in height. */
-const stops = (d: Man, a: Man, on: number): number => guarding(d.sheet, on) + ((d.sheet.heightCm - a.sheet.heightCm) / 5) * HOOPS.height.pointsPer5cm;
+const stops = (d: HoopsPlayerSheet, a: HoopsPlayerSheet, on: number): number => guarding(d, on) + ((d.heightCm - a.heightCm) / 5) * HOOPS.height.pointsPer5cm;
+
+/** What our place `by` going on to their place `top` gains, less a share of what the man he takes over from gives away on the man `by` had. */
+export function swapGain(ours: readonly HoopsPlayerSheet[], theirs: readonly HoopsPlayerSheet[], guards: readonly number[], top: number, by: number): number {
+  const now = guards[top]!, left = guards.indexOf(by);
+  const on = (d: number, i: number): number => stops(ours[d]!, theirs[i]!, i);
+  return on(by, top) - on(now, top) + HOOPS.matchup.left * (on(now, left) - on(by, left));
+}
 
 /**
  * A break or a timeout, for a coach the match plays for: their top scorer of the half so far gets the man who will stop him best,
@@ -89,12 +96,8 @@ export function answer(st: HoopsState, side: Side, at: 'break' | 'timeout'): voi
   }
   const guards = first?.guards ?? OWN_MEN;
   const now = guards[top]!;
-  /** What `by` going on to him gains, less a share of what `now` gives away on the man `by` had. */
-  const gain = (by: number): number => {
-    const left = guards.indexOf(by);
-    const on = (d: number, i: number): number => stops(ours[d]!, theirs[i]!, i);
-    return on(by, top) - on(now, top) + k.left * (on(now, left) - on(by, left));
-  };
+  const [us, them] = [ours.map((m) => m.sheet), theirs.map((m) => m.sheet)];
+  const gain = (by: number): number => swapGain(us, them, guards, top, by);
   const best = OWN_MEN.filter((i) => i !== now && ours[i]!.fouls < HOOPS.foul.out - 1).reduce((b, i) => (b < 0 || gain(i) > gain(b) ? i : b), -1);
   const to = best >= 0 && gain(best) >= k.better ? putOn(guards, best, top) : guards;
   const was = st.matchUps[side]?.guards ?? OWN_MEN;

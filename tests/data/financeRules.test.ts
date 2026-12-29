@@ -44,7 +44,6 @@ describe('finance prototype quotes', () => {
     expect(annualSalaryQuote(90, 25)).toBe(124_800);
     expect(annualSalaryQuote(40, 18, 100)).toBe(24_000);
     expect(annualSalaryQuote(40, 36)).toBe(21_300);
-    expect(annualSalaryQuote(70, 25, 0, true)).toBe(49_600);
   });
   it('keeps a signed salary separate from market demand', () => {
     const salaryAtSigning = annualSalaryQuote(40, 18, 20);

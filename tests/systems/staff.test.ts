@@ -1,12 +1,13 @@
-// N14.5: three hires — their wages with the running costs, the Welfare Manager's odds
-// and renewal cut, the save migration. The Assistant Coach and the Analyst act through
-// the break rule (N14.1) and are tested with it.
+// The coaching staff (docs/specs/basketball-staff.md): hiring, room for them, their wages and the Welfare
+// Manager's odds. The money itself is in matchIncome.test.ts, the Analyst in scoutRead.test.ts.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { bus } from '../../src/core/events';
 import { createNewGame, emptyFinance, getState, loadState, setState } from '../../src/core/state';
-import { STAFF, STAFF_ROLES, WELFARE_CARDS, WELFARE_RENEWAL_CUT, hireStaff, releaseStaff, staffWage, staffWages } from '../../src/systems/staff';
-import { applyEconomy, registerFinanceSystem, tickContracts, weeklyOverhead } from '../../src/systems/economy';
-import { renewalWage, renewalWeeklyCost } from '../../src/systems/contracts';
+import { STAFF, STAFF_ROLES, WELFARE_CARDS, hireRefusal, hireStaff, releaseStaff, staffRoom, staffWage, staffWages } from '../../src/systems/staff';
+import { applyEconomy, registerFinanceSystem, weeklyOverhead } from '../../src/systems/economy';
+import { freshCapAccount, renewalAsk } from '../../src/systems/cap';
+import { FINANCE_TIERS, STAFF_APPOINTMENT_PRICES, STAFF_WAGES } from '../../src/data/financeRules';
+import { MOST_STAFF_WAGES } from '../../src/systems/staffWages';
 import { cardWeight, drawEvent } from '../../src/systems/events';
 import { EVENT_CARDS } from '../../src/data/events';
 import { makeRng } from '../../src/utils/rng';
@@ -20,7 +21,7 @@ beforeEach(() => {
 describe('hiring and releasing', () => {
   it('one of each role, at the role\'s wage scaled by the difficulty, and released for nothing', () => {
     const m = hireStaff('assistantCoach')!;
-    expect(m.wage).toBe(STAFF.assistantCoach.wage);
+    expect(m.wage).toBe(STAFF_WAGES.assistantCoach);
     expect(m.hiredSeason).toBe(1);
     expect(m.name).toMatch(/^\S+ \S+$/);
     expect(hireStaff('assistantCoach')).toBeNull();
@@ -31,7 +32,7 @@ describe('hiring and releasing', () => {
     expect(getState().staff).toEqual([]);
     expect(getState().money).toBe(money);
     loadState({ ...getState(), settings: { ...getState().settings, difficulty: 'hard' } });
-    expect(staffWage(getState(), 'welfare')).toBe(Math.round(STAFF.welfare.wage * DIFFICULTY.hard.wages));
+    expect(staffWage(getState(), 'welfare')).toBe(Math.round(STAFF_WAGES.welfare * DIFFICULTY.hard.wages));
   });
 
   it('a hire draws a name from the seed: the same game hires the same man', () => {
@@ -41,43 +42,80 @@ describe('hiring and releasing', () => {
   });
 });
 
+describe('room for them', () => {
+  const inTier = (tier: 'local' | 'championship' | 'premier', money = 1_000_000): void => setState({ capAccount: freshCapAccount(tier), money });
+
+  it('is two in Local, three in Championship and four in Premier', () => {
+    for (const [tier, room] of [['local', 2], ['championship', 3], ['premier', 4]] as const) {
+      inTier(tier);
+      expect(staffRoom(getState())).toBe(room);
+    }
+  });
+
+  it('turns away the third in Local, takes him in Championship, and lets nobody go on the way back down', () => {
+    inTier('local');
+    expect([hireStaff('assistantCoach'), hireStaff('welfare')]).not.toContain(null);
+    const before = getState();
+    expect(hireRefusal(before, 'analyst')).toBe('Room for 2 staff in this league');
+    expect(hireStaff('analyst')).toBeNull();
+    expect(getState()).toBe(before);
+    inTier('championship');
+    expect(hireStaff('analyst')).not.toBeNull();
+    inTier('local');
+    expect(getState().staff).toHaveLength(3);
+    // One goes and there are still two: he cannot be replaced.
+    releaseStaff('analyst');
+    expect(hireStaff('analyst')).toBeNull();
+  });
+
+  it('says so when it is the cash that is short', () => {
+    inTier('local', STAFF_APPOINTMENT_PRICES.analyst - 1);
+    expect(hireRefusal(getState(), 'analyst')).toBe('Not enough cash');
+    inTier('local', STAFF_APPOINTMENT_PRICES.analyst);
+    expect(hireRefusal(getState(), 'analyst')).toBeNull();
+  });
+});
+
+describe('the jobs', () => {
+  it('each role has a name, a job, a fee and a wage', () => {
+    expect([...STAFF_ROLES].sort()).toEqual(Object.keys(STAFF).sort());
+    expect(Object.keys(STAFF_APPOINTMENT_PRICES).sort()).toEqual(Object.keys(STAFF).sort());
+    expect(Object.keys(STAFF_WAGES).sort()).toEqual(Object.keys(STAFF).sort());
+    expect(new Set(STAFF_ROLES.map((r) => STAFF[r].effect)).size).toBe(STAFF_ROLES.length);
+  });
+});
+
 describe('the wages', () => {
-  it('are paid every week with the running costs, on the overhead line', () => {
+  it('are nothing for a week without a game', () => {
+    setState({ capAccount: freshCapAccount('premier'), money: 1_000_000 });
     for (const role of STAFF_ROLES) hireStaff(role);
     const wages = staffWages(getState());
-    expect(wages).toBe(800 + 600 + 700);
+    expect(wages).toBe(500 + 300 + 400);
     expect(weeklyOverhead(getState())).toBe(ECON.OVERHEAD_WEEKLY + wages);
     setState({ finance: [emptyFinance(1)] });
+    const money = getState().money;
     const off = registerFinanceSystem();
     applyEconomy(getState());
     off();
     expect(getState().finance[0]!.overhead).toBe(0);
-    expect(weeklyOverhead(getState())).toBe(ECON.OVERHEAD_WEEKLY + wages);
+    expect(getState().money).toBe(money);
+  });
+
+  it('go by today\'s table, not by what an older card said', () => {
+    expect(staffWages({ ...getState(), staff: [{ role: 'analyst', name: 'Pat Doyle', wage: 600, hiredSeason: 1 }] })).toBe(STAFF_WAGES.analyst);
+  });
+
+  it('can never be more than the smallest match payment', () => {
+    expect(MOST_STAFF_WAGES).toBeLessThan(Math.min(...Object.values(FINANCE_TIERS).map((t) => t.matchBase)));
   });
 });
 
 describe('the Welfare Manager', () => {
-  it('takes a tenth off a renewal ask', () => {
+  it('has no say in what a man asks to renew', () => {
     const p = getState().squad[0]!;
-    const before = renewalWage(p, getState());
+    const before = renewalAsk(p);
     hireStaff('welfare');
-    // Both asks are rounded to the dollar, so the cut is a tenth to within a dollar.
-    expect(Math.abs(renewalWage(p, getState()) - before * (1 - WELFARE_RENEWAL_CUT))).toBeLessThanOrEqual(1);
-    releaseStaff('welfare');
-    expect(renewalWage(p, getState())).toBe(before);
-  });
-
-  it('cuts the ask at contract end and on the Contracts screen too', () => {
-    const p = { ...getState().squad[0]!, contractWeeks: 1 };
-    loadState({ ...getState(), squad: [p, ...getState().squad.slice(1)], money: 1_000_000 });
-    const plain = renewalWage(p, getState());
-    const shown = renewalWeeklyCost(getState(), p);
-    hireStaff('welfare');
-    expect(renewalWeeklyCost(getState(), p)).toBeLessThan(shown);
-    tickContracts(getState());
-    expect(getState().squad.find((x) => x.id === p.id)!.wage).toBe(p.wage);
-    // A club without staff (a rival's pricing) asks the full amount.
-    expect(renewalWage(p, { reputation: getState().reputation, season: getState().season })).toBe(plain);
+    expect(renewalAsk(getState().squad[0]!)).toEqual(before);
   });
 
   it('halves the grievance cards\' weight, and only theirs', () => {

@@ -25,6 +25,7 @@ import { SEASON_ROUNDS } from '../../config';
 import { FINALS_ROUNDS, PLAYER_ID, isFinalsRound, knockoutWinner } from '../../systems/fixtures';
 import { matchIdentity } from '../../systems/homeCourt';
 import type { CourtIdentity } from '../../match/hoops/view/art/crest';
+import { staffWagesPaid } from '../../systems/matchIncome';
 import { gateReceipts } from '../../systems/economy';
 import { roundLabel } from '../../systems/matchday';
 import { recordMatchAward, playerOfTheMatch, type PlayerOfMatch } from '../../systems/stats';
@@ -142,6 +143,8 @@ const shootingText = (made: number, taken: number): string => `${taken ? Math.ro
 interface MatchReportIncome {
   ordinary?: MatchCashQuote;
   bootDeal?: number;
+  /** Paid to the staff out of this game. Absent when nothing was. */
+  staffWages?: number;
   /** Club loop: what each named sponsor paid on top of `ordinary`, in signing order. Absent when none paid. */
   sponsors?: SponsorPayment[];
   cup?: {
@@ -158,7 +161,8 @@ interface MatchReportIncome {
 export function readMatchReportIncome(state: GameState, saved: LeagueFixtureView): MatchReportIncome | undefined {
   const { bridge, instance, fixture } = saved;
   if (saved.status !== 'completed' || (bridge.homeId !== state.clubId && bridge.awayId !== state.clubId)) return undefined;
-  const receipt = state.matchIncome.find(r => r.season === instance.season && sameFixtureIdentity(r.fixture, bridge))?.receipt;
+  const record = state.matchIncome.find(r => r.season === instance.season && sameFixtureIdentity(r.fixture, bridge));
+  const receipt = record?.receipt, wages = record ? staffWagesPaid(record) : 0;
   const ordinary = bridge.homeId === state.clubId ? receipt?.home : receipt?.away;
   const id = competitionRewardPromiseId(instance.season, instance.id, fixture.id);
   const reward = state.competitionRewards.find(r => r.id === id && r.status === 'settled');
@@ -169,6 +173,7 @@ export function readMatchReportIncome(state: GameState, saved: LeagueFixtureView
   return {
     ...(ordinary ? { ordinary: { ...ordinary } } : {}),
     ...(receipt?.bootDeal ? { bootDeal: receipt.bootDeal } : {}),
+    ...(wages ? { staffWages: wages } : {}),
     ...(ordinary && sponsors?.length ? { sponsors: sponsors.map(p => ({ ...p })) } : {}),
     ...(extra ? { cup: {
       matchBase: extra.matchBase,
@@ -657,7 +662,7 @@ export interface ReportOpts {
   onReason?: (screen: ReasonScreen) => void;
 }
 
-function paymentSections({ ordinary, bootDeal = 0, sponsors, cup }: MatchReportIncome, cupShown = false): HTMLElement[] {
+function paymentSections({ ordinary, bootDeal = 0, staffWages = 0, sponsors, cup }: MatchReportIncome, cupShown = false): HTMLElement[] {
   const line = (label: string, value: string, art?: HTMLElement) => el('li', {},
     el('span', {}, ...(art ? [art, ' '] : []), label), el('strong', { class: 'nrl-num', text: value }));
   const section = (title: string, kind: string, ...rows: HTMLElement[]) =>
@@ -672,7 +677,8 @@ function paymentSections({ ordinary, bootDeal = 0, sponsors, cup }: MatchReportI
     // The pizza shop's feed comes with its cash (#1021).
     ...(sponsors ?? []).map(p => { const feed = sponsorMatchElectrolytes([p]);
       return line(SPONSORS[p.id].name, feed ? `${fmtMoney(p.amount)} and ${feed} ${CURRENCY_LABEL.electrolytes}` : fmtMoney(p.amount)); }),
-    ...(bootDeal ? [line('Shoe deal', fmtMoney(bootDeal))] : [])));
+    ...(bootDeal ? [line('Shoe deal', fmtMoney(bootDeal))] : []),
+    ...(staffWages ? [line('Paid to your staff', `−${fmtMoney(staffWages)}`)] : [])));
   if (cup) result.push(section('Extra Open Cup prize', 'cup',
     line('Cash received', fmtMoney(cup.cash)),
     ...(cup.advertisedReputation ? [line('Supporters gained', `${supporterChangeText(cup.reputation)}${cup.reputation < cup.advertisedReputation ? ` (capped at ${supportersText(REP_MAX)})` : ''}`)] : []),

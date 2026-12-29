@@ -1,4 +1,5 @@
 import { createLegacyGame as createNewGame } from '../../helpers/legacyGame';
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   financeSummary, FinanceLedger, initFinanceLedger, fmtMoney, fmtMoneyCompact,
@@ -554,6 +555,22 @@ describe('financeSummary — match payments in the run-rate (#1643)', () => {
     expect(f.netWeekly).toBe(f.matchPaymentWeekly + f.gateWeekly);
   });
 
+  it('takes the staff\'s wages off, for paid games and not for trials (#116)', () => {
+    const career = JSON.parse(readFileSync(new URL('../../fixtures/saves/league-career/week-4.json', import.meta.url), 'utf8')) as GameState;
+    const bare = { ...career, staff: [] };
+    const staffed = { ...career, staff: [{ role: 'assistantCoach' as const, name: 'Pat Doyle', wage: 800, hiredSeason: 1 }] };
+    const ours = (career.competitions!.instances).flatMap((i) => i.fixtures.filter((f) => f.status === 'scheduled' && (f.slot ?? 0) >= career.week
+      && [f.homeId, f.awayId].includes(career.clubId)).map(() => i.definition.format.kind));
+    // The save has both to come, or this proves nothing about trials.
+    expect(ours).toContain('exhibition');
+    const paid = ours.filter((kind) => kind !== 'exhibition').length;
+    expect(paid).toBeGreaterThan(0);
+    const weeks = career.competitions!.calendar!.slots.length - career.week + 1;
+    expect(financeSummary(bare).staffWeekly).toBe(0);
+    expect(financeSummary(staffed).staffWeekly).toBe(Math.round(paid * 500 / weeks));
+    expect(financeSummary(staffed).netWeekly).toBe(financeSummary(bare).netWeekly - financeSummary(staffed).staffWeekly);
+  });
+
   it('no matches left means no match payment', () => {
     const s = setup({ week: 24, facilities: [], league: { clubs: [], fixtures: [homeFixture(23)], ladder: [] } });
     expect(financeSummary(s).matchPaymentWeekly).toBe(0);
@@ -594,10 +611,10 @@ describe('seasonPnl (N6, #172)', () => {
     for (const l of FINANCE_LINES) expect(FINANCE_LINE_LABELS[l].length).toBeGreaterThan(0);
   });
 
-  it('the running costs are a row of their own, "Running costs" (N12.3)', () => {
+  it('the staff are a row of their own (N12.3, #116)', () => {
     const p = seasonPnl(setup({ season: 2, finance: [{ ...s1, overhead: -40_500 }, { ...s2, overhead: -4_500 }] }));
-    expect(FINANCE_LINE_LABELS.overhead).toBe('Running costs');
-    expect(p.rows.find((r) => r.line === 'overhead')).toEqual({ line: 'overhead', label: 'Running costs', thisSeason: -4_500, lastSeason: -40_500 });
+    expect(FINANCE_LINE_LABELS.overhead).toBe('Staff');
+    expect(p.rows.find((r) => r.line === 'overhead')).toEqual({ line: 'overhead', label: 'Staff', thisSeason: -4_500, lastSeason: -40_500 });
     expect(p.net).toBe(-93_000 - 4_500);
     expect(p.lastNet).toBe(-60_000 - 40_500);
   });

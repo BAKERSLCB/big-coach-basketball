@@ -11,7 +11,7 @@ import { STAFF, STAFF_ROLES } from '../../src/systems/staff';
 import { BOARD, DIFFICULTY, ECON, PRIZE, PROGRESSION } from '../../src/config';
 import { createNewGame, setState } from '../../src/core/state';
 import { FACILITY_CATALOG, upgradeCost } from '../../src/data/facility';
-import { FINANCE_TIERS, GRANDSTAND_PURCHASE_PRICES, matchCashQuote, releasePayoutQuote, signingFeeQuote, STAFF_APPOINTMENT_PRICES } from '../../src/data/financeRules';
+import { FINANCE_TIERS, GRANDSTAND_PURCHASE_PRICES, matchCashQuote, releasePayoutQuote, signingFeeQuote, STAFF_APPOINTMENT_PRICES, STAFF_ROOM, STAFF_WAGES } from '../../src/data/financeRules';
 import { weeklyIncome } from '../../src/systems/economy';
 import { fmtMoney } from '../../src/utils/money';
 import { stubDocument, type StubNode } from './stubDom';
@@ -178,14 +178,11 @@ describe('the Squad page\'s Staff section stays true to the hires (N14.5)', () =
   const squad = CLUB_PAGES.find((p) => p.id === 'squad')!;
   const text = squad.sections.map((s) => `${s.text ?? ''} ${s.bullets?.join(' ') ?? ''}`).join(' ');
 
-  it('quotes each role\'s one-off appointment price', () => {
+  it('quotes each role\'s fee, wage and job, and the room for them', () => {
     for (const role of STAFF_ROLES) {
-      expect(text).toContain(`${STAFF[role].title} (${fmtMoney(STAFF_APPOINTMENT_PRICES[role])} upfront)`);
+      expect(text).toContain(`${STAFF[role].title} (${fmtMoney(STAFF_APPOINTMENT_PRICES[role])} upfront, ${fmtMoney(STAFF_WAGES[role])} a match): ${STAFF[role].blurb}`);
     }
-  });
-
-  it('quotes the Welfare Manager\'s cut on a new agreement', () => {
-    expect(text).toContain('takes 3% off a new agreement');
+    expect(text).toContain(`${STAFF_ROOM.local} in Local, ${STAFF_ROOM.championship} in Championship and ${STAFF_ROOM.premier} in Premier`);
   });
 });
 

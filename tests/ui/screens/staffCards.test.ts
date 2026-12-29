@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../../src/core/events';
 import { createNewGame, getState, setState } from '../../../src/core/state';
-import { STAFF_APPOINTMENT_PRICES, staffWage } from '../../../src/systems/staff';
+import { STAFF_APPOINTMENT_PRICES, hireStaff, staffWage } from '../../../src/systems/staff';
+import { freshCapAccount } from '../../../src/systems/cap';
 import { closeScreen } from '../../../src/ui/dom';
 import { openStaffScreen } from '../../../src/ui/screens/board';
 import { fmtMoney } from '../../../src/utils/money';
@@ -28,7 +29,7 @@ describe('Staff cards', () => {
     const screen = openStaffScreen() as unknown as StubNode;
     const analyst = () => screen.querySelector('[data-staff-card="analyst"]')!;
 
-    expect(analyst().textContent).toContain(`${fmtMoney(wage)}/wk`);
+    expect(analyst().textContent).toContain(`${fmtMoney(wage)} a game`);
     expect(analyst().textContent).not.toContain('appointed');
     expect(screen.querySelector('[data-staff-action]')).toBeNull();
     const rngSeed = getState().rngSeed;
@@ -45,6 +46,17 @@ describe('Staff cards', () => {
     expect(getState().money).toBe(0);
     expect(analyst().textContent).toContain(`${member.name} · appointed`);
     expect(screen.querySelector('[data-staff-action="analyst"]')!.textContent).toBe('Release');
+  });
+
+  it('says there is no room before a third is hired in Local', () => {
+    setState({ money: 1_000_000, capAccount: freshCapAccount('local') });
+    hireStaff('assistantCoach');
+    hireStaff('welfare');
+    const screen = openStaffScreen() as unknown as StubNode;
+    expect(screen.querySelector('.nrl-staff-label')!.textContent).toBe('Staff · 2 hired, room for 2 in this league');
+    screen.querySelector('[data-staff-card="analyst"]')!.click();
+    expect(screen.querySelector('[data-staff-action="analyst"]')!.disabled).toBe(true);
+    expect(screen.querySelector('.nrl-shop-reason')!.textContent).toBe('Room for 2 staff in this league');
   });
 
   it('shows why a hire is blocked and keeps the Board tab separate', () => {
