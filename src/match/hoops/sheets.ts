@@ -8,7 +8,7 @@ import { makeRng, type Rng } from '../../utils/rng';
 import { COACH, LIVE_CALLS, type CallAllowance } from './calls';
 import { HOOPS } from './knobs';
 import { OWN_MEN, putOn, type MatchUps } from './matchups';
-import { SHARPEST, type Practised, type Sharpness } from './practice';
+import type { Practised, Sharpness } from './practice';
 
 export type Position = 'PG' | 'SG' | 'SF' | 'PF' | 'C';
 export const POSITIONS: readonly Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
@@ -254,7 +254,7 @@ export function parseTeamId(text: string): LabTeamId {
     if (sharp) {
       const kind = sharp[1]!;
       const what: readonly Practised[] = [...(kind === 'off' || !kind ? OFFENCES : []), ...(kind === 'def' || !kind ? DEFENCES : []), ...(kind === 'play' || !kind ? PLAY_IDS : [])];
-      const to = Math.min(SHARPEST, Number(sharp[2]));
+      const to = Math.min(100, Number(sharp[2]));
       out.sharp = { ...out.sharp, ...Object.fromEntries(what.map((id) => [id, to])) };
     }
     if (legs) out.legs = Math.min(100, Number(legs[1]));

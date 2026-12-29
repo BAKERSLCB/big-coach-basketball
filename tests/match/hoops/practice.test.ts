@@ -46,10 +46,16 @@ describe('practice in the match', () => {
     expect(practisedShot(st)).toBe(0);
   });
 
-  it('adds to a set play by how sharp it is', () => {
+  it('helps a shot a set play made, by how sharp that play is, and no other', () => {
     const st = stateOf('red.playsharp50', 'blue');
-    expect(practisedPlay(st, 'home', 'feed')).toBeCloseTo(HOOPS.practice.play / 2);
-    expect(practisedPlay(st, 'away', 'feed')).toBe(0);
+    st.offence = 'home';
+    expect(practisedPlay(st)).toBe(0);
+    st.play = { id: 'feed', possession: st.possession, on: false } as NonNullable<typeof st.play>;
+    expect(practisedPlay(st)).toBe(0);
+    st.play.on = true;
+    expect(practisedPlay(st)).toBeCloseTo(HOOPS.practice.play / 2);
+    st.offence = 'away';
+    expect(practisedPlay(st)).toBe(0);
   });
 
   it('is read off a lab id, each kind alone or all of it, and never past the top', () => {

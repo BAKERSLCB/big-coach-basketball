@@ -14,7 +14,6 @@ import { HOOPS } from '../knobs';
 import { send, setShape, toward } from '../positions';
 import { driveRating, finishRating, overall, passingRating, postRating, type HoopsTeamSheet } from '../sheets';
 import { cover } from '../tactics';
-import { practisedPlay } from '../practice';
 import { catchFlat, emit, holder, inSlot, markOf, offenceOf, playedStats, sideOf, ticks, type HoopsPlayer, type HoopsState, type PlayRun } from '../state';
 import type { PlayBeat } from '../snapshot';
 import { launchPass, lobIsOn } from '../phases/pass';
@@ -67,13 +66,10 @@ export function suitOf(five: readonly Starter[], play: Play): number {
   return Math.max(-p.suitMax, Math.min(p.suitMax, best - mean(five.map((m) => overall(m.sheet))) - p.suitFrom));
 }
 
-/** How well a play goes for the five `side` has out there: how it suits them, and how well they have practised it. */
-const worksFor = (st: HoopsState, side: Side, id: PlayId): number => suitOf(sideOf(st, side), PLAYS[id]) + practisedPlay(st, side, id);
-
-/** The play in `side`'s book that goes best for the five it has out there. */
+/** The play in `side`'s book that suits the five it has out there best. */
 export function bestPlay(st: HoopsState, side: Side): PlayId | undefined {
   const book = st.teams[side].plays ?? [];
-  const suit = new Map(book.map((id) => [id, worksFor(st, side, id)]));
+  const suit = new Map(book.map((id) => [id, suitOf(sideOf(st, side), PLAYS[id])]));
   return book.length ? book.reduce((a, b) => (suit.get(b)! > suit.get(a)! ? b : a)) : undefined;
 }
 
@@ -107,7 +103,7 @@ export function callPlay(st: HoopsState, dead: boolean): void {
   if (hurries(st) || (!asked && st.rng.next() * 100 >= often)) return;
   const id = asked ?? st.rng.pick([...book]);
   const five = offenceOf(st);
-  st.play = { id, possession: st.possession, cast: castFor(five, PLAYS[id]), suit: worksFor(st, side, id), turn: st.rng.next() < 0.5 ? 1 : -1, started: false, step: 0, since: st.tick, tried: 0, free: false, on: false };
+  st.play = { id, possession: st.possession, cast: castFor(five, PLAYS[id]), suit: suitOf(five, PLAYS[id]), turn: st.rng.next() < 0.5 ? 1 : -1, started: false, step: 0, since: st.tick, tried: 0, free: false, on: false };
 }
 
 /** The set begins. True when a play does too; not with the clock too far gone, a lead or a last shot to sit on, or the coach calling for a shot of his own. */

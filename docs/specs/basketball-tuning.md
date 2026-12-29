@@ -923,7 +923,7 @@ Only a side with `sharp` on its sheet uses these, and they add no dice.
 |---|---|---|
 | `practice.shot` | 0.8 | An offence at 100: points of make % on every shot from the floor short of a heave. A defence at 100 takes the same off the other side. Up: practice wins more matches |
 | `practice.pass` | 0.2 | The same for passes: points of % on each one getting there |
-| `practice.play` | 3 | A set play at 100: points of suit, on top of what the five give it, so times `play.suit` on a screen, seal or pop and times `play.suitDrive` on a drive |
+| `practice.play` | 4 | A set play at 100: points of make % on a shot the play made, wherever it is from. Up: a practised play is worth more; far up, alley-oops leave their band |
 
 What a week adds and takes is the club's, not the match's: `PRACTICE` in `src/data/practice.ts` (25 on what they practise, a tenth off the rest).
 

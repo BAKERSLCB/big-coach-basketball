@@ -36,7 +36,7 @@ Sharpness only ever helps, and nothing at 0 plays exactly as it did before pract
 |---|---|
 | The offence being run | Better looks: a little more make % on every shot from the floor. Safer passes. |
 | The defence being run | The same, against the other side: worse looks, and more passes picked off |
-| A set play | Its screens, seals and drives come off more often |
+| A set play | The shot it makes goes in more often |
 
 It follows the plan. Change offence at a break and the side has whatever sharpness it has in the new one, often none.
 No dice are added, so a side with no practice plays every seed as before.

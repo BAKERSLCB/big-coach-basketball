@@ -43,7 +43,7 @@ export function openPracticeScreen(): HTMLElement {
     screenHead('', { lead: [trainingTabs('practice')] }),
     el('div', { class: 'nrl-practice-body' },
       el('div', { class: 'nrl-practice-top' }, auto, week), ...groups,
-      el('p', { class: 'nrl-practice-note', text: 'One thing a week, free, before the match. A sharp offence gets better looks, a sharp defence gives up worse ones and a sharp set play comes off more often. ★ is in your game plan. Your rivals practise too.' })));
+      el('p', { class: 'nrl-practice-note', text: 'One thing a week, free, before the match. A sharp offence gets better looks, a sharp defence gives up worse ones and a sharp set play makes a better shot. ★ is in your game plan. Your rivals practise too.' })));
   const render = (): void => {
     const s = getState();
     const { pick: picked, sharp } = practiceOf(s);

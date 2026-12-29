@@ -272,7 +272,7 @@ export const CLUB_PAGES: readonly GuidePage[] = [
       },
       {
         heading: 'Practice',
-        text: `Each week the team works on one offence, defence or set play, picked at Training ▸ Practice. It is free and it happens before the match. That one gains ${PRACTICE.GAIN} out of ${SHARPEST}, and everything else loses a tenth of what it has. A sharp offence gets better looks and loses fewer passes, a sharp defence does the opposite to the other side, and a sharp set play comes off more often. Leave it on “Work through the game plan” and they take whatever in your plan is least sharp, which is what your rivals do. Your pick stays until you change it.`,
+        text: `Each week the team works on one offence, defence or set play, picked at Training ▸ Practice. It is free and it happens before the match. That one gains ${PRACTICE.GAIN} out of ${SHARPEST}, and everything else loses a tenth of what it has. A sharp offence gets better looks and loses fewer passes, a sharp defence does the opposite to the other side, and a sharp set play makes a better shot. Leave it on “Work through the game plan” and they take whatever in your plan is least sharp, which is what your rivals do. Your pick stays until you change it.`,
       },
       {
         heading: 'Minutes',

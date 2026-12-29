@@ -4,6 +4,7 @@
 import { otherSide, type Side } from './court';
 import { HOOPS } from './knobs';
 import { PLAY_IDS, type PlayId } from './plays/book';
+import { playOn } from './plays/where';
 import type { HoopsState } from './state';
 import { DEFENCES, OFFENCES, type Defence, type Offence } from './tactics';
 
@@ -26,5 +27,8 @@ const edge = (st: HoopsState): number =>
 export const practisedShot = (st: HoopsState): number => HOOPS.practice.shot * edge(st);
 export const practisedPass = (st: HoopsState): number => HOOPS.practice.pass * edge(st);
 
-/** What practice adds to how well a set play suits a side, in `suitOf`'s points. */
-export const practisedPlay = (st: HoopsState, side: Side, id: PlayId): number => HOOPS.practice.play * sharpAt(st, side, id);
+/** Points of make % on a shot the set play that is on has made, a lob among them. */
+export function practisedPlay(st: HoopsState): number {
+  const run = playOn(st);
+  return run?.on ? HOOPS.practice.play * sharpAt(st, st.offence, run.id) : 0;
+}
