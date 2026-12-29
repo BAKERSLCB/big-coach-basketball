@@ -227,7 +227,7 @@ export const CLUB_PAGES: readonly GuidePage[] = [
       {
         heading: 'Staff',
         bullets: [
-          `Hire staff on Staff & Board in Club. Each costs a fee once, then a wage out of every paid match. Trials and forfeits pay none. Let one go for nothing, but hiring again costs the fee again.`,
+          `Hire staff on Staff & Board in Club. Each costs a fee once, then a wage out of every paid match. Trials and forfeits pay none. The wages here are for Normal: a tenth less on Easy, 15% more on Hard. Let one go for nothing, but hiring again costs the fee again.`,
           `There is room for ${STAFF_ROOM.local} in Local, ${STAFF_ROOM.championship} in Championship and ${STAFF_ROOM.premier} in Premier. Go down a league and you keep whoever you have.`,
           ...STAFF_ROLES.map((role) => `${STAFF[role].title} (${fmtMoney(STAFF_APPOINTMENT_PRICES[role])} upfront, ${fmtMoney(STAFF_WAGES[role])} a match): ${STAFF[role].blurb}`),
         ],

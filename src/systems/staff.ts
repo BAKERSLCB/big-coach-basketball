@@ -25,7 +25,7 @@ export const STAFF: Record<StaffRole, StaffDef> = {
   },
   analyst: {
     title: 'Analyst', effect: 'Says who should guard their star.',
-    blurb: 'Before each match, says who is bigger, quicker and stronger, and who of yours should guard their star. One tap in the Game plan puts him on.',
+    blurb: 'Says who of yours should guard their star, and one tap in the Game plan puts him on. He also tells you who is bigger, quicker and stronger days before the tip, while you can still change the side.',
   },
   welfare: {
     title: 'Welfare Manager', effect: 'Halves the trouble: grievances and big nights out.',

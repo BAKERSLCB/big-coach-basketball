@@ -736,7 +736,7 @@ let nextCard: HTMLElement | null = null;
 /**
  * The next-match preview (N7, #183), opened from the NEXT row as a dialog over
  * the sheet: who, where, both sides' place, strength and form, how they play
- * (and, with the Analyst, the scout report), the opponent's best three and this
+ * (and what the Film Room and the Analyst have on them), the opponent's best three and this
  * season's meetings.
  */
 export function openNextMatch(state: GameState = getState()): HTMLElement {

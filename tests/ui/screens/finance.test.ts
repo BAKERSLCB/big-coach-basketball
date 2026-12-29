@@ -1,4 +1,5 @@
 import { createLegacyGame as createNewGame } from '../../helpers/legacyGame';
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   financeSummary, FinanceLedger, initFinanceLedger, fmtMoney, fmtMoneyCompact,
@@ -552,6 +553,22 @@ describe('financeSummary — match payments in the run-rate (#1643)', () => {
     const f = financeSummary(s);
     expect(f.matchPaymentWeekly).toBe(Math.round((base * 3) / 4));
     expect(f.netWeekly).toBe(f.matchPaymentWeekly + f.gateWeekly);
+  });
+
+  it('takes the staff\'s wages off, for paid games and not for trials (#116)', () => {
+    const career = JSON.parse(readFileSync(new URL('../../fixtures/saves/league-career/week-4.json', import.meta.url), 'utf8')) as GameState;
+    const bare = { ...career, staff: [] };
+    const staffed = { ...career, staff: [{ role: 'assistantCoach' as const, name: 'Pat Doyle', wage: 800, hiredSeason: 1 }] };
+    const ours = (career.competitions!.instances).flatMap((i) => i.fixtures.filter((f) => f.status === 'scheduled' && (f.slot ?? 0) >= career.week
+      && [f.homeId, f.awayId].includes(career.clubId)).map(() => i.definition.format.kind));
+    // The save has both to come, or this proves nothing about trials.
+    expect(ours).toContain('exhibition');
+    const paid = ours.filter((kind) => kind !== 'exhibition').length;
+    expect(paid).toBeGreaterThan(0);
+    const weeks = career.competitions!.calendar!.slots.length - career.week + 1;
+    expect(financeSummary(bare).staffWeekly).toBe(0);
+    expect(financeSummary(staffed).staffWeekly).toBe(Math.round(paid * 500 / weeks));
+    expect(financeSummary(staffed).netWeekly).toBe(financeSummary(bare).netWeekly - financeSummary(staffed).staffWeekly);
   });
 
   it('no matches left means no match payment', () => {

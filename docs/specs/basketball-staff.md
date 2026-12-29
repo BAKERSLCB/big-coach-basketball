@@ -33,8 +33,12 @@ show in the club as soon as it is built, with or without an Analyst. The Analyst
 
 **The Analyst does not make things up.** He names a stopper only when their best man is a real star against his own
 five, and a swap gains more than it gives away. It is the rule a rival's coach uses in a match. Otherwise he says to leave
-everyone on his own man. [#112](https://github.com/ch-leon/big-coach-basketball/issues/112) measured the
-right stopper on a star at about +3 points of win share and the wrong one at -4, so advice is worth paying for.
+everyone on his own man. Played out over 5,000 matches between sides whose men differ widely, he named a stopper in 2,840:
+the star scored 0.47 ± 0.09 fewer points, the margin moved +0.44 ± 0.23 and win share +2.3 ± 1.3 points. So it takes points off the star;
+what it does to the result is small and just short of certain.
+
+**The matchup is early, not secret.** Every club sees height, speed and strength on the scout card at the tip. The Analyst gives
+them days before, while the side and the plan can still change.
 
 ## 3. What staff cost
 
@@ -56,7 +60,8 @@ hire until it is under.
 
 - [ ] Each role has a basketball job, a name, a fee and a wage, and its card says the one thing it does before he is hired.
 - [ ] No role repeats a building, and nothing is left of a role from a removed mode.
-- [ ] Wages reach the bank, the books, the match report and the Finance forecast, and a save cannot be edited to dodge one.
+- [ ] Wages reach the bank, the books, the match report and the Finance forecast, each paid once, and a save with a wage no staff could
+      earn is refused. (A careful edit of a career file can still lower one, as it can the cash itself.)
 - [ ] Old saves open.
 - [ ] The five spending coaches play five seasons on fresh seeds before and after: no club stuck, no runaway cash, and
       building first no further behind than luck explains.
