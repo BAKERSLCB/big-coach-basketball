@@ -67,6 +67,11 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **The first tap.** Follow both centres off the floor. One hand gets to
+  the ball first and taps it straight to the guard. The name of the winner
+  appears above the play so you can still see the touch
+  ([#282](https://github.com/ch-leon/big-coach-basketball/issues/282)).
+
 - **Watch the elbows from the front.** A defender keeps the high hand up through
   a slide. A runner plants before changing shoulders, and a passer follows the
   ball with both hands. Watch the shooting arm beside the face, the turn on a

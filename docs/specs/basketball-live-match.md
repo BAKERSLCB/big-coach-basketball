@@ -1163,7 +1163,7 @@ The tired run and established finishes also keep their existing timing.
 | Drive | Forward lean and a higher heel after push-off | Seed 7, #3 near tick 364 |
 | Low | Early push and a deeper shoulder drop | Seed 7, #42 near tick 3693 |
 | Hang | High hesitation and a late downward push | Seed 3, #53 near tick 1124 |
-| Power | Braced rebound load and landing, including the opening toss | Seed 3, #13 near tick 1402 |
+| Power | Deeper knee bend on a board and on the separate jump-ball takeoff | Seed 3, #13 near tick 1402 |
 | Spring | Coil low before a contest | Seed 3, #3 near tick 8769 |
 | Spark | Alternate left and right fist pumps | Seed 3, #53 at full time |
 
@@ -1190,13 +1190,26 @@ lists stride, handle, shot, action and reaction. Compare the rows with the same 
 The screen brace in #245 uses build and the rebound uses the power signature.
 Practice coverage beyond the existing drills and physical device checks remain open in #223.
 
+### The opening tip (#282, 29 December 2026)
+
+Both centres load and rise on the toss clock. Until the match awards the tap,
+the reach and camera reveal nothing about the winner. At the award the winner
+touches the ball with one hand. The other centre drops away. The first pass
+starts at the touch and finishes in the guard's hands as the centres land.
+Keep one ball through the toss, the pass and the catch, including on a seek.
+The simulation still owns the tip, pass, possession and clock.
+
+Check both ends with the feed covered. Big Prawns v Blowflies seed 7 has #54
+Kelridge winning for the home side. Red v Blue seed 2 has #24 Wesden winning
+for the visitors. Watch at normal speed and step through ticks 17–24.
+
 ### Two-handed rebounds (#220, #223, 26 December 2026)
 
 A player close enough to jump faces the incoming miss through the landing. The open hands
 close around the existing ball anchor on frame index 3, 45% of the way through the fall.
 The winner pulls it past the cheek and plants both feet wide on frame 5 before tucking it
 on frame 6. The power variation lowers the hips while keeping both wrists and feet in place.
-The opening toss uses only the open-handed frames. A long chase stays on the floor.
+A long chase stays on the floor. The opening toss uses the separate jump-ball action.
 The recorded rebound tick still determines possession. A pass or whistle ends the brace.
 
 On a late pickup the chaser bends down with both hands open. The ball stays loose
