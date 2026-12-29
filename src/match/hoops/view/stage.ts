@@ -388,6 +388,7 @@ export class Stage {
     const spot = (s: HoopsSnapshot): HoopsSnapshot['players'][number] => (swapped && s.players.find((x) => x.man === man)) || s.players[i]!;
     const p = spot(cur);
     const q = spot(prev);
+    if (jumped || swapped || b.atTable || b.hooper !== this.men[man]) b.motion.chasing = undefined;
     // The new man is seen from the tick he takes the place, where the old one left it.
     if (b.hooper !== this.men[man]) {
       b.motion.lift = 0;
@@ -423,6 +424,7 @@ export class Stage {
     // Carry that distance into the first chase strides without advancing the ball.
     if (step && now.recovery?.defender === i) b.motion.cycle += TICK_S * now.recovery.speed / ANIM.strideM;
     pickAnim(i, b.motion, ctx, pick);
+    b.motion.chasing = pick.weight ? undefined : pick.chasing;
     if (pick.ball && pick.weight && alpha < 1) finishPickup(pick, cur, alpha);
     // A dribble starts in the hand (after a jump there is no telling when it started).
     if (pick.anim === 'dribble' && ((jumped && !step) || b.picture.anim !== 'dribble')) {
@@ -438,7 +440,11 @@ export class Stage {
     // restarts in the hand on a seek and after the tap back from the lane.
     b.picture.atLine = !this.calm && now.phase === 'free-throw' && pick.anim === 'dribble'
       && pick.ball && !pick.moving && b.motion.cycle < 1 && pick.frame > 0;
-    b.motion.cycle += dt * cycleRate(pick.anim, b.motion.speed);
+    // Holding a defensive pose mustn't shift the stride he brings into
+    // the next play. Advance the clock at his actual pace.
+    const stride = pick.chasing === undefined || pick.anim === 'spent' ? pick.anim
+      : b.motion.speed > ANIM.slideTo ? 'run' : 'defend';
+    b.motion.cycle += dt * cycleRate(stride, b.motion.speed);
     // (Time stops at full time, so nobody is left on his way down.)
     // Blocks, misses and fouls have a timed descent. A second speed
     // limit can leave a lob receiver in mid-air at the landing pose.

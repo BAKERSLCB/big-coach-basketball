@@ -33,6 +33,9 @@ export const ANIM = {
   /** A defender facing the ball slides up to this fast, a slide every `slideM`; above it he turns and runs. */
   slideFrom: 0.4,
   slideTo: 2.4,
+  /** Keep the current stride near slideTo, unless he has already burst away or braked hard. */
+  slideMargin: 0.3,
+  travelMargin: 0.8,
   slideM: 1.5,
   /** Close to the on-ball defender he shortens his stride. Stay low for the first steps off the pick. */
   braceM: 2.5,
@@ -278,6 +281,8 @@ export interface AnimPick {
   faceHoop: boolean | null;
   /** His feet are moving under a dribble or a stance. */
   moving: boolean;
+  /** Only during ordinary defence: running in pursuit (true) or shuffling (false). */
+  chasing?: boolean | undefined;
   /** The ball is his: drawn in his hands in the frames that hold it (`holding`). */
   ball: boolean;
   /** How far he has gone from where he stands to where his hands meet the ring, 0..1: a dunk. */
@@ -330,6 +335,8 @@ export interface Motion {
   lift: number;
   /** His feet were moving in the last picture: he keeps going until he is well under the pace that started him. */
   moving: boolean;
+  /** His previous defensive stride. A cut or a special action breaks the sequence. */
+  chasing?: boolean | undefined;
   /** The tick a dunk came down on top of him, or NaN. */
   floored?: number;
 }
@@ -496,6 +503,7 @@ export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimP
   out.recovery = undefined;
   out.challenge = undefined;
   out.moving = false;
+  out.chasing = undefined;
   out.swipe = undefined;
   out.landing = undefined;
   out.nodTo = undefined;
@@ -1012,13 +1020,23 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle));
     }
   }
-  if (guarding ? motion.speed > ANIM.slideTo : faster(ANIM.runSpeed)) return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, null);
+  // Keep the turn on time but let the stride finish. A brief change
+  // of pace mid-shuffle shouldn't throw both arms down and back up.
+  const running = motion.speed > ANIM.slideTo;
+  const face = guarding && !running ? false : null;
+  const travel = motion.travelSpeed ?? motion.speed;
   if (guarding) {
-    const travel = motion.travelSpeed ?? motion.speed;
+    // The post and the rebound contact own the defender's feet.
+    const close = s.pressureMark !== i && Math.abs(motion.speed - ANIM.slideTo) < ANIM.slideMargin &&
+      Math.abs(travel - ANIM.slideTo) < ANIM.travelMargin;
+    out.chasing = close ? motion.chasing ?? running : running;
+  }
+  if (guarding ? out.chasing : faster(ANIM.runSpeed)) return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, face);
+  if (guarding) {
     const tiredGuard = spent && p.job !== 'box-out';
     if (tiredGuard && !travel) return set(out, 'spent', beat('spent', ANIM.breathe), 0, false);
     out.moving = tiredGuard || faster(ANIM.slideFrom);
-    return set(out, 'defend', out.moving ? cycleFrame('defend', motion.cycle) : beat('defend', ANIM.stance), 0, false);
+    return set(out, 'defend', out.moving ? cycleFrame('defend', motion.cycle) : beat('defend', ANIM.stance), 0, face);
   }
   return set(out, spent ? 'spent' : 'idle', beat('idle', ANIM.breathe), 0, null);
 }

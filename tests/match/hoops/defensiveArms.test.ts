@@ -17,8 +17,8 @@ const reach = (a: Arm, joint: 'elbow' | 'wrist') => [a[joint][0] - a.shoulder[0]
 const turn = (a: Arm, b: Arm) => Math.abs((a.aim - b.aim + 900) % 360 - 180);
 
 // Play the actual approach. A seek straight to the contact loses the incoming stride.
-function watch(seed: number, number: number, start: number, end: number) {
-  const r = new Runner(game, seed);
+function watch(seed: number, number: number, start: number, end: number, match = game) {
+  const r = new Runner(match, seed);
   r.seek(start - 12);
   const stage = new Stage(r.cur);
   const out = [];
@@ -36,6 +36,45 @@ function watch(seed: number, number: number, start: number, end: number) {
 }
 
 describe('defensive arms through the turn', () => {
+  const sides = labSides('big-prawns', 'blowflies');
+  const clubs = hoopsFactory(sides.home, sides.away);
+
+  it('keeps both hands open when a shuffle briefly brushes running pace', () => {
+    const steps = watch(10, 28, 7765, 7768, clubs);
+    for (const { p, time } of steps) {
+      expect(p, String(time)).toMatchObject({ anim: 'defend', moving: true, view: 'front', left: false });
+    }
+  });
+
+  it('keeps the running arms through a brief dip in a chase', () => {
+    const steps = watch(10, 35, 3432, 3434);
+    for (const { p, time } of steps) {
+      expect(p, String(time)).toMatchObject({ anim: 'run', view: 'front', left: false });
+    }
+  });
+
+  it('keeps the arms up on the approach and braces on the first tick of the box-out', () => {
+    const steps = watch(1, 54, 13269, 13273, clubs);
+    for (const { p, time } of steps) {
+      expect(p.anim, String(time)).toBe('defend');
+      expect(p.seal, String(time)).toBe(time < 13273 ? undefined : 'brace');
+    }
+  });
+
+  it('chooses a fresh stride on a seek even for the same defender', () => {
+    const r = new Runner(game, 10);
+    r.seek(3432);
+    const stage = new Stage(r.prev);
+    const cut = () => {
+      readMoments(r.history, r.tick, stage.moments, r.cur.men, stage.dunks);
+      stage.update(r.prev, r.cur, 0, 0, true, r.history);
+      return stage.bodies.find(b => b.hooper.number === 35)!.picture.anim;
+    };
+    expect(cut()).toBe('run');
+    r.step();
+    expect(cut()).toBe('defend');
+  });
+
   it.each(['roll', 'trail', 'drop'] as const)('keeps the elbow on the same side of a short wrist swing on a %s', anim => {
     for (const view of VIEWS) for (const moving of [true, false]) {
       const pose = (frame: number) => hooperPose(cast[0].look, { ...base, anim, view, moving, frame });
