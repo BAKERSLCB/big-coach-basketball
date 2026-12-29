@@ -41,6 +41,26 @@ function watch(seed: number, first: number, last: number, slot: number, { bench 
 }
 
 describe('upper body through a turn', () => {
+  it('keeps the tired arm swing through a short step on the way to the lane', () => {
+    const front = watch(18, 10741, 10763, 3);
+    expect(front.slice(0, 9).every(s => s.number === 31 && s.p.anim === 'trudge' && s.p.view === 'front')).toBe(true);
+    expect(front[front.length - 1]!.p.anim).toBe('lane');
+    const back = watch(1, 4974, 4978, 7);
+    expect(back.every(s => s.number === 52 && s.p.anim === 'trudge')).toBe(true);
+  });
+
+  it('finishes the return to the shooter before resting the hands on the hips', () => {
+    const pass = watch(1, 2695, 2700, 2, { sides: labSides('big-prawns', 'blowflies') });
+    expect(pass.every(s => s.number === 15 && s.p.anim === 'pass')).toBe(true);
+    expect(pass[0]!.p.ball).toBe(true);
+    expect(pass[pass.length - 1]!.p.ball).toBe(false);
+  });
+
+  it.each([[12, 9779, 8], [19, 11696, 2]])('runs through the short shuffle at the lane in seed %i', (seed, tick, slot) => {
+    const jog = watch(seed, tick - 1, tick + 2, slot);
+    expect(jog.every(s => s.p.anim === 'run')).toBe(true);
+  });
+
   it('centres each stride without changing the planted shoes or the arm pump, even on tired legs', () => {
     const players = new Stage(new Runner(hoopsFactory(home, away), 5).cur).men;
     for (const { look } of players) for (const view of ['front', 'back'] as const) {

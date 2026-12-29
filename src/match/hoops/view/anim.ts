@@ -833,11 +833,6 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     if (e < 0.6) return set(out, 'jumpShot', e < 0.14 ? 5 : e < 0.38 ? 6 : 7, ANIM.jumpShot * Math.cos((Math.PI / 2) * clamp01(e / 0.4)), true);
   }
 
-  // Along the key: waiting, down as the shooter gathers, up on his toes once it is on its way.
-  if (freeThrow(s) && !out.ball && motion.speed < ANIM.runSpeed && onLane(s, i)) {
-    return set(out, 'lane', b.kind === 'shot' ? 3 : s.phase === 'shot' ? 2 : Math.floor(t * TICK_S * 1.6 + i * 0.7) % 2, 0, null);
-  }
-
   const pressure = s.challenge;
   if (pressure?.defender === i && !pressure.blocked && s.phase === 'shot' &&
       since(t, pressure.release) < (spent ? 0.6 : 0.55)) {
@@ -957,6 +952,15 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       const frame = age < TICK_S / 4 ? GATHERED.receive! : age < TICK_S / 2 ? 4 : age < 2 * TICK_S ? 5 : 6;
       return set(out, 'receive', frame, 0, false);
     }
+  }
+
+  // At the line, finish the return pass and settle out of the stride before
+  // putting the hands on the hips. A short step can still be part of the run.
+  if (freeThrow(s) && !out.ball && onLane(s, i)) {
+    if (motion.speed > (motion.moving ? ANIM.slideFrom : ANIM.runSpeed)) {
+      return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, null);
+    }
+    return set(out, 'lane', b.kind === 'shot' ? 3 : s.phase === 'shot' ? 2 : Math.floor(t * TICK_S * 1.6 + i * 0.7) % 2, 0, null);
   }
 
   if (s.screen) {
