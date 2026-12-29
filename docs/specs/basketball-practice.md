@@ -21,7 +21,7 @@ always on show.
 | 90 and over | Second nature |
 
 - **Where.** Training ▸ Practice. It is free: the cost is everything else he could have practised.
-- **It stays as he left it.** The choice carries on every week until he changes it.
+- **It stays as he left it.** The choice carries on every week until he changes it. He can't change it while a match is on or parked.
 - **Left alone, the team works through the game plan.** It practises whichever thing in his plan is least sharp. That is the
   setting a career starts on, so nobody who ignores the screen falls behind.
 - **It counts this week.** Practice happens before the match, trials included.

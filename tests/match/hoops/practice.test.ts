@@ -31,10 +31,10 @@ describe('practice in the match', () => {
     expect(practisedShot(st)).toBe(0);
     const even = stateOf('red.sharp60', 'blue.sharp60');
     even.offence = 'home';
-    expect(practisedShot(even)).toBe(0);
+    expect(practisedShot(even)).toBeCloseTo(0.6 * HOOPS.practice.shot * (1 - HOOPS.practice.guard));
     const guarded = stateOf('red', 'blue.defsharp50');
     guarded.offence = 'home';
-    expect(practisedShot(guarded)).toBeCloseTo(-HOOPS.practice.shot / 2);
+    expect(practisedShot(guarded)).toBeCloseTo(-HOOPS.practice.shot * HOOPS.practice.guard / 2);
   });
 
   it('goes with the plan: a side that turns to something it has not practised has nothing', () => {

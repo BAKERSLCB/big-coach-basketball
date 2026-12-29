@@ -111,7 +111,7 @@ export interface PlayRun {
   cast: Record<Role, number>;
   /** Which way round it is run: 1 as it is drawn, -1 turned over. */
   turn: 1 | -1;
-  /** How well it goes for the five on the floor: how it suits them (`suitOf`), and practice. */
+  /** How well it goes for the five on the floor: how it suits them (`suitOf`). */
   suit: number;
   started: boolean;
   /** Which of its steps is on, and since when. */

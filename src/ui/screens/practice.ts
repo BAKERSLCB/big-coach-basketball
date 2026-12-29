@@ -21,8 +21,8 @@ export const sharpText = (sharp: number): string => (shownSharp(sharp) > 0 ? `${
 export function openPracticeScreen(): HTMLElement {
   ensurePracticeStyles();
   const pick = (to: PracticePick): void => {
-    setPractice(to);
-    save(getState());
+    if (setPractice(to)) save(getState());
+    else bus.emit('ui:notify', { text: 'Finish the match first. Then pick what they practise.', kind: 'info' });
   };
   const auto = button('Work through the game plan', () => pick('plan'), { class: 'nrl-practice-auto' });
   auto.setAttribute('data-practice', 'plan');
@@ -60,7 +60,7 @@ export function openPracticeScreen(): HTMLElement {
     }
     const had = shownSharp(sharp[next] ?? 0), to = shownSharp(afterPractice(sharp, next, practiceGain(s))[next] ?? 0);
     week.replaceChildren(el('b', { text: `Next up: ${practisedName(next)}, ` }),
-      `${had === to ? `kept at ${to}` : `${had} to ${to}`}. Everything else fades a little.${picked === 'plan' ? ' They take whatever in the plan is least sharp.' : ''}`);
+      `${had === to ? `kept at ${to}` : `${had} to ${to}`}. Everything else fades a little. ${picked === 'plan' ? 'They take whatever in the plan is least sharp.' : LINES[next]}`);
   };
   render();
   const off = bus.on('state:changed', () => { if (screen.isConnected) render(); });

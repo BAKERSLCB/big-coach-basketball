@@ -19,9 +19,9 @@ export type Sharpness = Readonly<Partial<Record<Practised, number>>>;
 /** How sharp `side` is at `id`, 0 to 1. */
 const sharpAt = (st: HoopsState, side: Side, id: Practised): number => (st.teams[side].sharp?.[id] ?? 0) / SHARPEST;
 
-/** How much better the side with the ball knows its offence than the other knows its defence, -1 to 1. */
+/** How much better the side with the ball knows its offence than the other knows its defence, `-guard` to 1. */
 const edge = (st: HoopsState): number =>
-  sharpAt(st, st.offence, st.plan[st.offence].offence) - sharpAt(st, otherSide(st.offence), st.plan[otherSide(st.offence)].defence);
+  sharpAt(st, st.offence, st.plan[st.offence].offence) - HOOPS.practice.guard * sharpAt(st, otherSide(st.offence), st.plan[otherSide(st.offence)].defence);
 
 /** Points of make % on its shots, and of % on its passes getting there. */
 export const practisedShot = (st: HoopsState): number => HOOPS.practice.shot * edge(st);

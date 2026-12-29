@@ -262,7 +262,8 @@ const LINEUP_CSS = `
 .nrl-lineup-plan-sub { flex: 0 1 auto; min-width: 0; font-size: 0.8125rem; color: var(--nrl-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nrl-lineup-opp { margin-left: auto; flex: 0 1 auto; min-width: 0; font-size: 0.75rem; color: var(--nrl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nrl-lineup-opp[hidden] { display: none; }
-.nrl-lineup-plan-rows [data-sharp] { margin-left: 6px; font-size: 0.75rem; opacity: 0.8; }
+.nrl-lineup-plan .nrl-seg > .nrl-btn:has([data-sharp]) { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.nrl-lineup-plan-rows [data-sharp] { font-size: 0.75rem; opacity: 0.8; }
 .nrl-lineup-plan-rows { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 6px 12px; }
 .nrl-lineup-plan-label { font-family: var(--nrl-f-label); font-size: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nrl-muted); }
 .nrl-lineup-plan .nrl-seg { display: flex; padding: 3px; }
@@ -912,7 +913,7 @@ export function openPlanScreen(): HTMLElement {
   const oppLine = el('span', { class: 'nrl-lineup-opp', attrs: { 'data-plan-opponent': '' } });
   const label = (text: string): HTMLElement => el('span', { class: 'nrl-lineup-plan-label', text });
   const marks = matchUpPicker();
-  // How sharp practice has made each choice (#290), beside its name.
+  // How sharp practice has made each choice (#290), under its name.
   const sharpAt = [...[...offence.buttons, ...defence.buttons] as [Practised, HTMLButtonElement][]].map(([id, b]) => {
     const at = el('small', { class: 'nrl-num', attrs: { 'data-sharp': id } });
     b.append(at);

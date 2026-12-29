@@ -2,11 +2,12 @@
 // works on one offence, defence or set play: that gets sharper and the rest fade. Rivals follow the same rule
 // for as many weeks as the club has, each working through its own plan, so nobody's sharpness has to be saved but the club's.
 import { getState, setState, type GameState } from '../core/state';
-import { registerTickHook, TICK_ORDER } from '../core/time';
+import { leagueIntervalInProgress, registerTickHook, TICK_ORDER, weekHeld } from '../core/time';
 import { PRACTICE } from '../data/practice';
 import { DEFENCE_NAMES, OFFENCE_NAMES, PLAYS, PRACTISED, SHARPEST, type Practised, type Sharpness } from '../match/club/plans';
 import type { TeamSheet } from '../sim/events';
 import { playBook, validTactics } from './lineup';
+import { parkedLeagueFixture } from './parkedLeagueFixture';
 
 /** What the coach has them practise: one thing, or whatever in the game plan is least sharp. */
 export type PracticePick = Practised | 'plan';
@@ -73,11 +74,16 @@ export function sharpAfter(plan: readonly Practised[], weeks: number): Sharpness
 export const withRivalPractice = (sheet: TeamSheet, weeks: number): TeamSheet =>
   (weeks > 0 ? { ...sheet, sharp: sharpAfter(planOf(validTactics(sheet.tactics), sheet.plays ?? []), weeks) } : sheet);
 
-/** The coach picks what they practise, from this week until he changes it. */
-export function setPractice(pick: PracticePick): void {
+/**
+ * The coach picks what they practise, from this week until he changes it. Not in the middle of a match, even one
+ * parked: its week was practised before the tip, and it must play on with the sheets it started with.
+ */
+export function setPractice(pick: PracticePick): boolean {
   const s = getState();
+  if (weekHeld() || leagueIntervalInProgress() || parkedLeagueFixture(s)) return false;
   const now = practiceOf(s);
   if (now.pick !== pick) setState({ practice: { ...now, pick } });
+  return true;
 }
 
 /** A week of it. */
