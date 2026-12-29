@@ -2,13 +2,19 @@ import { sum } from '../../../../../labs/art/chibi/ink';
 import type { HooperPicture, Signal, View } from './picture';
 import type { Arm, Pose } from './poses';
 
+/** Only a three-quarter view can glance across the shirt. A profile
+ * turns one step towards or away from the camera instead. */
+export function mirroredGlance(view: View, signal?: Signal): boolean {
+  return view !== 'side' && !!signal?.near;
+}
+
 /** The legs still face their direction of travel. Glance over a shoulder instead of
  * turning the head all the way round when the handler is behind the runner. */
 export function headView(p: HooperPicture): View {
   if (p.exit === 'glance' || p.exit === 'appeal') return p.view === 'side' ? 'front' : 'side';
   const s = p.signal;
-  if (!s) return p.response?.hand === 'near' && p.view === 'side' ? 'front' : p.view;
-  if (p.view === 'side' && s.gaze === 'side' && s.near) return 'front';
+  if (!s || mirroredGlance(p.view, s)) return p.view;
+  if (s.near && s.gaze === 'side') return 'front';
   return p.view !== 'side' && s.gaze !== 'side' && p.view !== s.gaze ? 'side' : s.gaze;
 }
 
@@ -36,7 +42,7 @@ export function signalPose(base: Pose, s: Signal, view: View): Pose {
   const nod = reply && s.beat === 3;
   const pose: Pose = {
     ...base,
-    headAngle: sign * (nod ? 12 : s.beat === 0 ? -4 : -9),
+    headAngle: (mirroredGlance(view, s) ? -1 : 1) * (nod ? 12 : s.beat === 0 ? -4 : -9),
     headLift: base.headLift + (nod ? 4 : -1),
     mouth: reply ? 'smile' : 'parted',
   };

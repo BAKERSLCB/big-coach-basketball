@@ -14,7 +14,7 @@ import { reduce } from '../../../../../labs/art/chibi/scale';
 import type { Side } from '../../../court';
 import { KIT_BASE, type SideColours } from '../look';
 import { BALL_R, bareArm, basketball, hoopsLeg, printNumber, seat, singlet } from './kit';
-import { headView } from './signal';
+import { headView, mirroredGlance } from './signal';
 import { holding, type HooperPicture } from './picture';
 import { CENTRE, FLOOR, HEIGHT, hooperPose, WIDTH, type Arm, type Pose } from './poses';
 
@@ -184,7 +184,7 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face, 
 
   const straight = face ?? hooperHead(h, p, pose, blink);
   const gaze = GAZE[headView(p)];
-  const reverse = !!p.signal?.near || p.response?.hand === 'near';
+  const reverse = mirroredGlance(p.view, p.signal);
   const top: P = [neck[0] + (reverse ? -60 - gaze : gaze), neck[1] - 54 + pose.headLift];
   if (pose.headAngle || reverse) tiltedFace(out, straight, [top[0] + 30, top[1] + 32], reverse, pose.headAngle);
   else out.blit(straight, 2 * Math.round(top[0] / 2), 2 * Math.round(top[1] / 2));

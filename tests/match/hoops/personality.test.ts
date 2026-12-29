@@ -10,7 +10,7 @@ import { ANIM, blockContact, readMoments } from '../../../src/match/hoops/view/a
 import { FRAME_H, FRAME_W, hooperHead, paintHooper } from '../../../src/match/hoops/view/art/hooper/body';
 import { clubLook, hooperMen } from '../../../src/match/hoops/view/art/hooper/cast';
 import { HooperFrames, pictureKey, type Worn } from '../../../src/match/hoops/view/art/hooper/frames';
-import { VIEWS, type HooperPicture } from '../../../src/match/hoops/view/art/hooper/picture';
+import { FRAMES, VIEWS, type HooperPicture } from '../../../src/match/hoops/view/art/hooper/picture';
 import { hooperPose } from '../../../src/match/hoops/view/art/hooper/poses';
 import { Stage } from '../../../src/match/hoops/view/stage';
 
@@ -97,6 +97,56 @@ describe('one player, one way of reacting', () => {
     const hothead = model('hothead').look;
     expect(hooperPose(hothead, picture('setback', 2)).nearArm.hand).toBe('fist');
     expect(hooperPose(hothead, picture('setback', 5)).nearArm.hand).toBe('open');
+  });
+
+  it('turns the wrist towards the basket without mirroring the face away from the shirt', () => {
+    // Red #53 on the way back in seed 11, tick 2661. Compare the actual drawing,
+    // holding the pose (including the expression) fixed and removing the hand cue.
+    const h = cast[2]!;
+    for (const view of VIEWS) for (const left of [true, false]) {
+      const run: HooperPicture = { ...still, anim: 'run', view, frame: 3, left };
+      const p: HooperPicture = { ...run, response: { kind: 'score', beat: 4, tired: false, hand: 'near' } };
+      const pose = hooperPose(h.look, p);
+      const facing = paintHooper(h, run, { pose });
+      expect(paintHooper(h, p).data.every((v, i) => v === facing.data[i])).toBe(true);
+      expect(pose.nearArm.wrist[0]).toBeLessThan(pose.neck[0] - 30);
+      expect(pose.nearArm.wrist[1]).toBeLessThan(pose.neck[1] - 23);
+      if (view === 'side') {
+        // Keep the trailing shoulder on the shirt and let the elbow drop
+        // before the wrist folds all the way back into the running arm.
+        expect(pose.nearArm.shoulder[1]).toBeGreaterThan(pose.neck[1] + 4);
+        const lower = hooperPose(h.look, { ...p, response: { ...p.response!, beat: 5 } });
+        expect(lower.nearArm.wrist[1]).toBeGreaterThan(pose.nearArm.wrist[1]);
+        expect(lower.nearArm.wrist[1]).toBeLessThan(lower.neck[1]);
+      }
+    }
+  });
+
+  it('folds the shooting arm outside the cheek as the hand comes down', () => {
+    const { look } = cast[2]!;
+    for (const view of VIEWS) for (const near of [false, true]) {
+      const run: HooperPicture = { ...still, anim: 'run', view, frame: 6, left: near };
+      const pose = hooperPose(look, { ...run, response: { kind: 'score', beat: 6, tired: false, ...(near && { hand: 'near' }) } });
+      const arm = near ? pose.nearArm : pose.farArm;
+      expect((arm.wrist[0] - pose.neck[0]) * (near ? -1 : 1)).toBeGreaterThan(30);
+      expect(arm.elbow[1]).toBeGreaterThan(arm.wrist[1]);
+      expect(arm.wrist[1]).toBeGreaterThan(pose.neck[1]);
+    }
+  });
+
+  it('keeps the spare arm swinging on the return run whichever wrist holds the follow-through', () => {
+    const { look } = cast[2]!;
+    for (const anim of ['run', 'trudge'] as const) for (const near of [false, true]) {
+      const spare = near ? 'farArm' : 'nearArm';
+      for (let frame = 0; frame < FRAMES[anim]; frame++) {
+        const run: HooperPicture = { ...still, anim, view: 'side', frame, left: near };
+        const rest = hooperPose(look, run)[spare];
+        const arm = hooperPose(look, { ...run, response: { kind: 'score', beat: 4, tired: anim === 'trudge', ...(near && { hand: 'near' }) } })[spare];
+        for (const joint of ['elbow', 'wrist'] as const) for (const axis of [0, 1] as const) {
+          expect(arm[joint][axis] - arm.shoulder[axis]).toBeCloseTo(rest[joint][axis] - rest.shoulder[axis]);
+        }
+      }
+    }
   });
 
   it('lets the hands and shoulders react over the existing stride and finish on the original pose', () => {
