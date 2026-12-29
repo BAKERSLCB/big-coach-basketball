@@ -937,11 +937,13 @@ standard error, so a difference is clear of luck past two of them:
 | Neither side practises | 50.7% ± 0.6 | |
 | Offence at 100 | 53.5% ± 0.6 | +2.8 |
 | Defence at 100 | 53.4% ± 0.6 | +2.7 |
-| Three set plays at 100 | 52.1% ± 0.6 | +1.4 |
+| Three set plays at 100 | 52.1% ± 0.6 | +1.4, see below |
 | Two things at 95 v everything at 60 | 51.7% ± 0.6 | +1.0 |
 | Both sides at 60 at everything | 49.9% ± 0.6 | nothing |
 
 - A difference between two rows is good to ±0.8.
+- The set plays' row alone was not clear of luck, so it and its base were played 10,000 times each more, on new seeds (5,000 from 400001 and
+  5,000 from 500001): 49.9% with no practice, 51.6% with three set plays at 100, so +1.7 ± 0.5. That is the figure to use.
 - With both sides at 60 every band stands where it did without practice. Three were out before it and are out by the same: shots at the
   rim 42%, points from fast breaks 9.6%, and 2.4 alley-oops a match when both sides run Special Delivery.
 - In the league ([rival clubs](basketball-clubs.md)), all practised to 60: the Blowflies win 52.9% ± 0.5 (6,000 matches), and 52.5% ± 0.5 over the

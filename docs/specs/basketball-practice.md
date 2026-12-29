@@ -64,7 +64,7 @@ A career saved before practice existed starts with everything at 0 on both sides
 |---|---|---|
 | One offence at 100 | 2 to 4 more wins in 100 | +2.8 ± 0.8 |
 | One defence at 100 | 2 to 4 | +2.7 ± 0.8 |
-| Three set plays at 100 | 1 to 4 | +1.4 ± 0.8 |
+| Three set plays at 100 | 1 to 4 | +1.7 ± 0.5 |
 | Two things at 95 v everything at 60 | Under 3 | +1.0 ± 0.8 |
 | Both sides equally sharp | Every band in the match spec's §12 still met; alley-oops no higher than before practice | No band moved. Alley-oops 2.4 a match with and without |
 | Any rival's share of wins in its league, all sharp | 53% or under | The Blowflies, the strongest, 52.9% ± 0.5; 52.5% ± 0.5 with no practice |
