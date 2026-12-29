@@ -943,7 +943,11 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       const reach = Math.min(ANIM.reach / TICK_S, b.ticks - passWind(b));
       const left = b.t0 + b.ticks - t;
       if (left <= reach) return set(out, 'receive', play(1 - left / reach, 0, GATHERED.receive! - 1), 0, false);
-    } else if ((t - b.t0) / b.ticks > 0.65) return set(out, 'hold', beat('hold', ANIM.breathe), 0, false);
+    } else if ((t - b.t0) / b.ticks > 0.65) {
+      // An inbound goes straight to the up-court grip (onceHeld). The
+      // receiver can run past the ball just before it arrives.
+      return set(out, 'hold', beat('hold', ANIM.breathe), 0, s.phase === 'inbound');
+    }
   }
   if (b.kind === 'held' && b.by === i && !b.dribbling && s.caught) {
     const age = since(t, s.caught.at);
@@ -964,13 +968,15 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     }
   }
   if (b.kind === 'held' && b.by === i) {
+    const setting = s.phase === 'half-court' && p.job === 'handle' && !s.caught;
     if (!b.dribbling) {
-      // A shooter can collect the return while still walking to the stripe.
-      // Finish the walk before squaring up for the next shot.
-      out.moving = s.phase === 'free-throw' && motion.moving && faster(ANIM.runSpeed);
+      // Keep the running shoulder through a quick gather on the break.
+      out.moving = setting && motion.moving && motion.speed > ANIM.slideTo;
       return set(out, 'hold', beat('hold', ANIM.breathe), 0, out.moving ? null : true);
     }
-    out.moving = (s.phase !== 'free-throw' || motion.moving) && faster(ANIM.runSpeed);
+    // A stationary catch can be followed by one bounce before the offence
+    // sets. The velocity is still from his approach to the pass.
+    out.moving = s.phase !== 'free-throw' && (motion.moving || !setting) && faster(ANIM.runSpeed);
     return set(out, 'dribble', cycleFrame('dribble', motion.cycle), 0, out.moving ? null : true);
   }
 
@@ -1100,7 +1106,13 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
     return true;
   }
-  if (pick.faceHoop === true) {
+  // Square to the hoop in the last step to the line. The guided return
+  // and the stationary bounce both use that same up-court grip.
+  const toLine = s.phase === 'free-throw' && s.ball.kind === 'loose' && s.ball.chaser === i &&
+    (pick.anim === 'run' || pick.anim === 'trudge' || pick.anim === 'idle') &&
+    Math.abs(depthFrom(s.ball.to, s.dir) - HOOPS.free.shooterDepth) < HOOPS.free.arrive &&
+    Math.hypot(p.at.x - s.ball.to.x, p.at.y - s.ball.to.y) < ANIM.strideM / 2;
+  if (pick.faceHoop === true || toLine) {
     const h = hoopOf(p.side);
     const from = pick.landing?.at ?? (s.takeoff?.id === i ? s.takeoff.at : p.at);
     out.x = h.x - from.x;

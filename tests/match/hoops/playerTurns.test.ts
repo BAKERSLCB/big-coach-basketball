@@ -32,7 +32,8 @@ function watch(seed: number, first: number, last: number, slot: number, bench = 
       const pose = hooperPose(actor.look, p);
       const facing = p.view + (p.left ? '<' : '>');
       const x = (pose.neck[0] - CENTRE) * (p.left ? -1 : 1);
-      seen.push({ p, x, facing, number: actor.number, pose });
+      const grip = stage.ball.x - stage.bodies[slot]!.x;
+      seen.push({ p, x, facing, number: actor.number, pose, grip });
     }
   }
   return seen;
@@ -112,10 +113,51 @@ describe('upper body through a turn', () => {
     expect(post.every(s => s.p.ball && s.facing === 'side<')).toBe(true);
   });
 
-  it('stays in stride taking the ball back to the stripe', () => {
-    const walk = watch(4, 5505, 5509, 4, false, labSides('big-prawns', 'blowflies'));
+  it.each([[2, 9915, 5], [12, 402, 1]])('brings a catch through the middle before squaring up at %i/%i', (seed, tick, slot) => {
+    const turn = watch(seed, tick, tick + 3, slot);
+    expect(turn[0]!.p.anim).toBe('receive');
+    expect(turn[turn.length - 1]!.p.anim).toBe('hold');
+    expect(turn[0]!.p.left).not.toBe(turn[turn.length - 1]!.p.left);
+    for (let i = 1; i < turn.length; i++) {
+      expect(Math.abs(turn[i]!.grip - turn[i - 1]!.grip)).toBeLessThan(11);
+    }
+  });
+
+  it('brings a low gather through the chest as the shoulders change sides', () => {
+    const step = watch(2, 4693, 4697, 5);
+    expect(step.every(s => s.p.anim === 'hold' && s.p.ball)).toBe(true);
+    expect(step[0]!.p.left).not.toBe(step[step.length - 1]!.p.left);
+    for (let i = 1; i < step.length; i++) {
+      expect(Math.abs(step[i]!.grip - step[i - 1]!.grip)).toBeLessThan(11);
+    }
+  });
+
+  it('keeps the receiving guard open to the court as an inbound crosses him', () => {
+    const entry = watch(6, 7021, 7027, 5);
+    expect(entry.some(s => s.p.anim === 'dribble')).toBe(true);
+    expect(entry.every(s => s.facing === 'back<')).toBe(true);
+    expect(entry.filter(s => s.p.ball).length).toBe(12);
+  });
+
+  it('keeps the running shoulder through a two-step gather into an outlet', () => {
+    const outlet = watch(20, 11053, 11058, 0);
+    expect(outlet.some(s => s.p.anim === 'hold')).toBe(true);
+    expect(outlet.every(s => s.facing === 'back>')).toBe(true);
+  });
+
+  it('plants into a moving screen before rolling instead of flashing the back of the shirt', () => {
+    const screen = watch(5, 8524, 8528, 4);
+    expect(screen.some(s => s.p.anim === 'brace' && s.p.view === 'side')).toBe(true);
+    expect(screen.some(s => s.p.anim === 'roll')).toBe(true);
+    expect(screen.some(s => s.p.view === 'back')).toBe(false);
+  });
+
+  it('squares to the rim on the last step so the return and the first bounce share a grip', () => {
+    const walk = watch(4, 5500, 5509, 4, false, labSides('big-prawns', 'blowflies'));
     expect(walk[0]!.number).toBe(45);
-    expect(walk.every(s => s.facing === 'back<')).toBe(true);
+    expect(walk[0]!.facing).toBe('back<');
+    expect(walk.some(s => s.p.view === 'side' && !s.p.ball)).toBe(true);
+    expect(walk.filter(s => s.p.ball).every(s => s.facing === 'front>')).toBe(true);
   });
 
   it('stays square once planted even if a last small step crosses the running threshold', () => {

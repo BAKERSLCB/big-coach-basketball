@@ -123,7 +123,8 @@ function facePlayer(b: StageBody, pick: AnimPick, time: number, reset: boolean):
   const seal = pick.seal && (pick.seal !== 'brace' || f.seal === 'set');
   if (reset || pick.view || pick.show || pick.ball || pick.weight || seal || pick.recovery !== undefined ||
       !(running || pick.anim === 'idle' || pick.anim === 'spent' || pick.anim === 'lane' ||
-        pick.anim === 'defend' || (pick.anim === 'celebrate' && pick.response))) {
+        pick.anim === 'defend' || (pick.anim === 'brace' && pick.moving) ||
+        (pick.anim === 'celebrate' && pick.response))) {
     b.turn = undefined;
     return;
   }
@@ -492,11 +493,15 @@ export class Stage {
         f.entry = middle ? 0 : undefined;
       }
     } else if (carried && pick.anim === 'hold') {
-      // Give at the knees on a low bounce or turn under a secured board.
+      // Give at the knees on a low bounce. Bring a catch through the
+      // middle before he squares up or turns under a secured board.
       // Keep the first grip until the next breathing beat or next action.
-      if (f.anim !== 'hold' || f.frame !== pick.frame) {
+      if (f.anim === 'hold' && f.left !== b.facing.left) {
+        f.entry = 0;
+      } else if (f.anim !== 'hold' || f.frame !== pick.frame) {
         const low = f.anim === 'dribble' && across >= 0 && this.ball.height - b.up < 9;
-        f.entry = low ? 1 : f.anim === 'rebound' && across < -2 ? 0 : undefined;
+        const middle = f.anim === 'receive' || (f.anim === 'rebound' && across < -2);
+        f.entry = low ? 1 : middle ? 0 : undefined;
       }
     } else if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
     else if (f.anim !== 'dribble' && f.ball) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
