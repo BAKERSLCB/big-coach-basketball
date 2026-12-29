@@ -118,7 +118,10 @@ function facePlayer(b: StageBody, pick: AnimPick, time: number, reset: boolean):
   f.left = b.facing.left;
   f.pivot = undefined;
   const running = pick.anim === 'run' || pick.anim === 'trudge';
-  if (reset || pick.view || pick.show || pick.ball || pick.weight || pick.seal || pick.recovery !== undefined ||
+  // Someone coming late to a box-out may get only a step before the
+  // rebound. Let him plant into the brace. A set seal and its turn still lock.
+  const seal = pick.seal && (pick.seal !== 'brace' || f.seal === 'set');
+  if (reset || pick.view || pick.show || pick.ball || pick.weight || seal || pick.recovery !== undefined ||
       !(running || pick.anim === 'idle' || pick.anim === 'spent' || pick.anim === 'lane' ||
         pick.anim === 'defend' || (pick.anim === 'celebrate' && pick.response))) {
     b.turn = undefined;
@@ -137,7 +140,7 @@ function facePlayer(b: StageBody, pick: AnimPick, time: number, reset: boolean):
   const elapsed = time - turn.since;
   // After the first plant, fit a complete reversal into the next two
   // ticks so the guard is square again before his next shuffle.
-  const age = steps === 3 && elapsed >= 1 ? 1 + Math.floor((elapsed - 1) * 1.5) : Math.floor(elapsed);
+  const age = steps === 3 && !pick.seal && elapsed >= 1 ? 1 + Math.floor((elapsed - 1) * 1.5) : Math.floor(elapsed);
   if (age > steps || age < 0) {
     b.turn = undefined;
     return;

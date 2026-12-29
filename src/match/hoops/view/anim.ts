@@ -964,8 +964,13 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     }
   }
   if (b.kind === 'held' && b.by === i) {
-    if (!b.dribbling) return set(out, 'hold', beat('hold', ANIM.breathe), 0, true);
-    out.moving = faster(ANIM.runSpeed);
+    if (!b.dribbling) {
+      // A shooter can collect the return while still walking to the stripe.
+      // Finish the walk before squaring up for the next shot.
+      out.moving = s.phase === 'free-throw' && motion.moving && faster(ANIM.runSpeed);
+      return set(out, 'hold', beat('hold', ANIM.breathe), 0, out.moving ? null : true);
+    }
+    out.moving = (s.phase !== 'free-throw' || motion.moving) && faster(ANIM.runSpeed);
     return set(out, 'dribble', cycleFrame('dribble', motion.cycle), 0, out.moving ? null : true);
   }
 
@@ -1082,6 +1087,19 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     out.y = s.challenge.dy;
     return Math.hypot(out.x, out.y) > 0.01;
   }
+  // A single bounce can interrupt the cushion. Keep the receiving shoulder
+  // through it and the first settled grip, until a pass, shot or post takes over.
+  const settling = pick.ball && s.phase === 'half-court' && s.caught &&
+    ((pick.anim === 'dribble' && s.tick - s.caught.at < 2) ||
+     (pick.anim === 'hold' && since(s.tick, s.caught.at) < ANIM.cushion + TICK_S));
+  if (pick.anim === 'receive' || settling) {
+    // Meet the flight. A passer running through the lane can cross behind
+    // the receiver just as the ball arrives. His new position is irrelevant.
+    const b = s.ball;
+    out.x = b.kind === 'pass' ? b.from.x - b.to.x : s.caught!.dx;
+    out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
+    return true;
+  }
   if (pick.faceHoop === true) {
     const h = hoopOf(p.side);
     const from = pick.landing?.at ?? (s.takeoff?.id === i ? s.takeoff.at : p.at);
@@ -1120,14 +1138,6 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
       out.x = from.x - s.ball.to.x;
       out.y = from.y - s.ball.to.y;
     }
-    return true;
-  }
-  if (pick.anim === 'receive') {
-    // Meet the flight. A passer running through the lane can cross behind
-    // the receiver just as the ball arrives. His new position is irrelevant.
-    const b = s.ball;
-    out.x = b.kind === 'pass' ? b.from.x - b.to.x : s.caught!.dx;
-    out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
     return true;
   }
   if (pick.anim === 'pass' && s.ball.kind === 'pass') {

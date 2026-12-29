@@ -13,8 +13,8 @@ import { Stage } from '../../../src/match/hoops/view/stage';
 const { home, away } = labSides('red', 'blue');
 
 // Run the clock through the transition. A series of static seeks misses one-frame reversals.
-function watch(seed: number, first: number, last: number, slot: number, bench = false) {
-  const r = new Runner(hoopsFactory(home, away), seed);
+function watch(seed: number, first: number, last: number, slot: number, bench = false, sides = { home, away }) {
+  const r = new Runner(hoopsFactory(sides.home, sides.away), seed);
   const stage = new Stage(r.cur);
   r.onStep = () => stage.offBall.read(r.prev, r.cur, r.history);
   const seen = [];
@@ -101,6 +101,33 @@ describe('upper body through a turn', () => {
     expect(steps[0]!.p.seal).toBe('set');
     expect(steps[steps.length - 1]!.p.seal).toBe('brace');
     expect(new Set(steps.map(s => s.facing))).toEqual(new Set(['side<']));
+  });
+
+  it('keeps the catch shoulder on a brief bounce and the first grip before a post-up', () => {
+    const bounce = watch(7, 7365, 7367, 5);
+    expect(bounce.some(s => s.p.anim === 'dribble')).toBe(true);
+    expect(bounce.every(s => s.p.ball && s.facing === 'back<')).toBe(true);
+    const post = watch(13, 11195, 11199, 4);
+    expect(post.some(s => s.p.anim === 'hold')).toBe(true);
+    expect(post.every(s => s.p.ball && s.facing === 'side<')).toBe(true);
+  });
+
+  it('stays in stride taking the ball back to the stripe', () => {
+    const walk = watch(4, 5505, 5509, 4, false, labSides('big-prawns', 'blowflies'));
+    expect(walk[0]!.number).toBe(45);
+    expect(walk.every(s => s.facing === 'back<')).toBe(true);
+  });
+
+  it('stays square once planted even if a last small step crosses the running threshold', () => {
+    const set = watch(10, 4180, 4185, 6);
+    expect(set.every(s => s.facing === 'back<')).toBe(true);
+  });
+
+  it('plants for a late brace without a full reversal just before meeting the rebound', () => {
+    const late = watch(6, 7539, 7543, 9);
+    expect(late.some(s => s.p.seal === 'brace')).toBe(true);
+    expect(late.some(s => s.p.anim === 'rebound')).toBe(true);
+    expect(late.some(s => s.facing === 'front<')).toBe(false);
   });
 
   it('keeps the glance on the roller as a warning arm lowers', () => {

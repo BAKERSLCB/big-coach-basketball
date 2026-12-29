@@ -67,6 +67,12 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Watch the elbows from the front.** A defender keeps the high hand up through
+  a slide. A runner plants before changing shoulders, and a passer follows the
+  ball with both hands. Watch the shooting arm beside the face, the turn on a
+  reverse dunk and the elbows coming down with a two-handed rebound
+  ([#285](https://github.com/ch-leon/big-coach-basketball/issues/285)).
+
 - **Ready for the rebound.** Players beside the key tuck their elbows as the shooter
   gathers. Watch Red #53 turn back on defence after a make. His shooting wrist stays
   up for a beat while his free arm swings with his stride
