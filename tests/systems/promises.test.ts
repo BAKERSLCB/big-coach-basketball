@@ -44,7 +44,7 @@ describe('the price of a role', () => {
     setState({ squad: [man, ...s.squad.slice(1)] });
     expect(renewEarly(getState(), man.id, 'starter')).toMatchObject({ ok: true });
     const queued = getState().squad[0]!;
-    expect(queued.deal).toMatchObject({ promise: 'rotation', renewal: { promise: 'starter', salary: renewalAsk(man, false, 'starter').salary } });
+    expect(queued.deal).toMatchObject({ promise: 'rotation', renewal: { promise: 'starter', salary: renewalAsk(man, 'starter').salary } });
     const next = expireEndedDeals([queued], [], s.capAccount, s.season + 1).squad[0]!;
     expect(next.deal!.promise).toBe('starter');
     expect(next.recentMinutes).toBeUndefined();
@@ -56,27 +56,27 @@ describe('the price of a role', () => {
     setState({ season: s.season + 1, squad: [man, ...s.squad.slice(1)] });
     expect(renewEarly(getState(), man.id, 'rotation')).toMatchObject({ ok: true });
     const next = getState().squad[0]!;
-    expect(next.deal).toMatchObject({ promise: 'rotation', salary: renewalAsk(man, false, 'rotation').salary });
+    expect(next.deal).toMatchObject({ promise: 'rotation', salary: renewalAsk(man, 'rotation').salary });
     expect(next.recentMinutes).toBeUndefined();
   });
 
   it('a broken promise makes the next deal 15% dearer', () => {
     const p = getState().squad[0]!;
-    const plain = renewalAsk(p, false).salary;
-    expect(renewalAsk(promised(p, 'starter', [60, 60, 60]), false).salary).toBe(plain);
-    const dearer = renewalAsk(promised(p, 'starter', [30, 30, 30]), false);
+    const plain = renewalAsk(p).salary;
+    expect(renewalAsk(promised(p, 'starter', [60, 60, 60])).salary).toBe(plain);
+    const dearer = renewalAsk(promised(p, 'starter', [30, 30, 30]));
     expect(dearer.salary).toBe(Math.round(plain * PROMISES.brokenAsk / 100) * 100);
     expect(dearer.why).toContain('broken promise');
   });
 
   it('an import, a broken promise and a role all count in one price', () => {
     const p: Player = { ...getState().squad[0]!, age: 27 };
-    const plain = renewalAsk(p, false).salary;
+    const plain = renewalAsk(p).salary;
     const sour: Player = { ...promised(p, 'starter', [30, 30, 30]), import: true };
     for (const role of ['starter', 'rotation', 'prospect'] as const) {
       const exact = plain * IMPORT_SALARY * PROMISES.brokenAsk * roleSalary(1e6, 27, role) / 1e6;
       // Each step rounds to $100.
-      expect(Math.abs(renewalAsk(sour, false, role).salary - exact), role).toBeLessThanOrEqual(200);
+      expect(Math.abs(renewalAsk(sour, role).salary - exact), role).toBeLessThanOrEqual(200);
     }
   });
 });

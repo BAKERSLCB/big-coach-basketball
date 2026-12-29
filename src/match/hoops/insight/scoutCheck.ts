@@ -15,6 +15,7 @@ import type { Side } from '../court';
 import { applyHoops, HOOPS } from '../knobs';
 import { runMatch, type HoopsResult } from '../runMatch';
 import { labSides, overall, type HoopsTeamSheet, type StatKey } from '../sheets';
+import { stopperFor } from './stopper';
 import { AREAS as SAID, bestScorer, bestShooter, heightGap, SCOUT } from './scout';
 
 type Tally = Record<string, { n: number; sum: number; sq: number; up: number }>;
@@ -111,7 +112,18 @@ if (process.argv.includes('--shard')) {
   const t: Tally = {};
   for (let seed = from; seed < from + matches; seed++) {
     const s = labSides(`h${seed}x${60 + gap / 2}`, `a${seed}x${60 - gap / 2}`);
-    check(t, s.home, s.away, runMatch(s.home, s.away, { seed }));
+    const r = runMatch(s.home, s.away, { seed });
+    check(t, s.home, s.away, r);
+    // The Analyst's stopper: the same match with his swap made, and what it did to the margin.
+    const swap = stopperFor(s.home, s.away);
+    if (swap) {
+      const m = runMatch({ ...s.home, matchUps: { guards: swap.guards } }, s.away, { seed });
+      const star = (x: HoopsResult): number => x.players[10 + swap.on]!.points;
+      const won = (x: HoopsResult): number => (x.score.home > x.score.away ? 100 : 0);
+      add(t, 'stopper: our margin with him on the star, over without', m.score.home - m.score.away - (r.score.home - r.score.away));
+      add(t, 'stopper: our win share, points over without', won(m) - won(r));
+      add(t, 'stopper: the star\'s points saved', star(r) - star(m));
+    }
   }
   process.stdout.write(JSON.stringify(t));
 } else {

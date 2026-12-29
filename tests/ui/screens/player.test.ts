@@ -207,7 +207,7 @@ describe('playerPageModel', () => {
     const p = s.squad[0]!;
     p.contractWeeks = 10;
     p.deal = { salary: p.deal?.salary ?? 20_000, startSeason: s.season, endSeason: s.season };
-    const ask = renewalAsk(p, false);
+    const ask = renewalAsk(p);
     const terms = releaseTerms(p, s.season, s.week);
     const [renew, sell, release] = playerActions(p, { kind: 'squad' }, s);
     expect(renew!.label).toBe('Renew');

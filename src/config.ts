@@ -58,7 +58,7 @@ export const PROGRESSION = {
   SCORING_XP: 5,
   PLAY_XP: 5,
   POTM_XP: 20,
-  /** × the XP for what a man does in a match, with an Assistant Coach. */
+  /** × the XP for what a man does in a match, with a Skills Coach. */
   ASSISTANT_COACH_MULT: 2,
   XP_PER_LEVEL: 100,
   POINTS_PER_LEVEL: 1,

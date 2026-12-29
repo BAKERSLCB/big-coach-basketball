@@ -1,6 +1,6 @@
 // FIN v1 economy: contract clock, presentation quotes and cash bookkeeping.
 // Ordinary income settles at the accepted-result boundary (matchIncome.ts).
-// Waiting neither earns income nor pays salaries, staff wages or upkeep.
+// Waiting neither earns income nor pays anyone. Staff are paid out of a match's money (matchIncome.ts).
 
 import { emptyFinance, getState, setState, type FinanceLine, type Fixture, type GameState, type PlacedFacility } from '../core/state';
 import { bus, type Events } from '../core/events';
@@ -12,7 +12,7 @@ import { careerActionClock, currentRound, inTrials } from '../core/season';
 import { registerSeasonHook, registerTickHook, TICK_ORDER } from '../core/time';
 import { leagueClubResults, leagueSeasonView } from './leagueSeasonView';
 import { competitionLadder, hasStructuralCalendar } from './competitionCalendar';
-import { staffWages } from './staff';
+import { staffWages } from './staffWages';
 import { BOARD_LOAN, BOARD_LOAN_REPAID, warnForWeeks, notifyContractWarning } from './contracts';
 import { FINANCE_TIERS, matchCashQuote, type FinanceLevel, type FinanceTier, type MatchCashQuote } from '../data/financeRules';
 import { expireEndedDeals, reconcileClubProtection } from './cap';
@@ -320,7 +320,8 @@ export function classifyReason(reason: string): FinanceLine {
   if (reason.startsWith('undo:')) return classifyReason(reason.slice(5));
   if (reason === 'wages') return 'wages';
   if (reason === 'upkeep') return 'upkeep';
-  if (reason === 'overhead') return 'overhead';
+  // The staff: a hire's fee and the wages out of each paid game (staff.ts, matchIncome.ts).
+  if (reason === 'overhead' || reason === 'staff wages' || reason.startsWith('staff:')) return 'overhead';
   if (reason === 'sponsor') return 'sponsor';
   if (reason === 'grant' || reason === 'sponsor+grant') return 'grant';
   if (reason === 'gate') return 'gate';

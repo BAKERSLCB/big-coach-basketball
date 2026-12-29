@@ -24,7 +24,7 @@ import { BENCH, DEFENCES, DEFENCE_BLURB, DEFENCE_NAMES, MOST_PLAYS, OFFENCES, OF
 import { PLAN_SHEET_CSS } from '../planSheet';
 import { nextFixture } from '../../systems/league';
 import { PLAYER_ID } from '../../systems/fixtures';
-import { knownStyle, UNKNOWN_STYLE } from '../scoutRead';
+import { knownStyle, stopperAdvice, UNKNOWN_STYLE } from '../scoutRead';
 import { hoopsSides, playFits, sideCaptain, type PlayFit } from '../../match/club/sheets';
 import { kickoffSheet, rivalSheet } from '../../systems/rivalRound';
 import {
@@ -272,6 +272,9 @@ const LINEUP_CSS = `
 .nrl-matchups { flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; margin-top: 4px; border-top: 1px solid var(--nrl-line-2); }
 .nrl-matchups[hidden] { display: none; }
 .nrl-matchups h3 { margin: 0; font-weight: 600; }
+.nrl-matchup-advice { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
+.nrl-matchup-advice[hidden], .nrl-matchup-do[hidden] { display: none; }
+.nrl-matchup-do { flex: none; min-height: 44px; }
 .nrl-matchup-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 6px 16px; }
 .nrl-matchup-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 8px; }
 .nrl-matchup-man { min-width: 0; font: 600 .875rem/1.2 var(--nrl-f-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -841,9 +844,16 @@ function matchUpPicker(): { el: HTMLElement; show(s: GameState, opp: RivalClub |
   });
   const two = el('select', { class: 'nrl-matchup-pick', attrs: { 'data-two-on': '' } });
   two.addEventListener('change', () => set({ guards: now().guards, ...(two.value ? { double: Number(two.value) } : {}) }));
+  // The Analyst's word on their star, and a tap to do it (docs/specs/basketball-staff.md).
+  let told: readonly number[] | undefined;
+  const adviceText = el('span');
+  const doIt = button('Do it', () => { if (told) set({ ...now(), guards: told }); }, { class: 'nrl-matchup-do' });
+  doIt.setAttribute('data-analyst-guards', '');
+  const advice = el('p', { class: 'nrl-matchup-advice', attrs: { 'data-analyst-advice': '' } }, adviceText, doIt);
   const box = el('section', { class: 'nrl-matchups', attrs: { 'aria-label': 'Who guards whom' } },
     el('h3', { class: 'nrl-lineup-plan-label', text: 'Who guards whom' }),
     el('p', { class: 'nrl-lineup-tac-hint', text: 'The number beside your man is how well he defends that position. Your best on their star takes the shine off him, but whoever he leaves gets an easier night.' }),
+    advice,
     el('div', { class: 'nrl-matchup-rows' }, ...rows.map((r) => r.el),
       el('label', { class: 'nrl-matchup-row' }, el('span', { class: 'nrl-matchup-man', text: 'Two men on' }), two)));
   const option = (text: string, value: string): HTMLElement => el('option', { text, attrs: { value } });
@@ -860,6 +870,11 @@ function matchUpPicker(): { el: HTMLElement; show(s: GameState, opp: RivalClub |
       const five = (from: number) => men.slice(from, from + LINEUP_SLOTS.length);
       const rate = (m: (typeof men)[number]): string => (m.entry?.stats ? ` ${Math.round(overallRating({ stats: m.entry.stats, position: m.sheet.pos }))}` : '');
       const { guards, double } = now();
+      const word = stopperAdvice(s, opp);
+      told = word?.guards;
+      advice.hidden = !word;
+      if (word) adviceText.textContent = `Analyst: ${word.line.fact}. ${word.line.so}.`;
+      doIt.hidden = !told || told.every((g, i) => g === guards[i]);
       five(men.length / 2).forEach((m, on) => {
         const { name, pick } = rows[on]!;
         name.textContent = `${POSITION_SHORT[LINEUP_SLOTS[on]!]} ${m.sheet.name}${rate(m)}`;

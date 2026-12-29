@@ -10,10 +10,10 @@ import { getActiveSlot } from '../../core/save';
 import { fmtMoney } from '../../utils/money';
 import { sackedSummary } from '../../systems/board';
 import { boardWantsBlock } from '../boardGoals';
-import { STAFF, STAFF_ROLES, hireStaff, releaseStaff, staffWage, STAFF_APPOINTMENT_PRICES } from '../../systems/staff';
+import { STAFF, STAFF_ROLES, hireRefusal, hireStaff, releaseStaff, staffRoom, staffWage, STAFF_APPOINTMENT_PRICES } from '../../systems/staff';
 import { ARMED_CLASS, armGuard, armedTap, el, button, openModal, openScreen, closeScreen, ensureStyles, guardDoubleTap, screenHead, segmented } from '../dom';
 import { reloadApp, setBackLayer } from '../back';
-import { cardFace, formatCardPrice, priceBadge, type CardPrice, type CardView } from '../cards';
+import { cardFace, priceBadge, type CardView } from '../cards';
 import { ensureCardShopStyles, markShopCard } from '../cards/shop';
 import { supportersText } from '../../systems/supporters';
 import { ordinal } from '../../utils/ordinal';
@@ -31,14 +31,15 @@ export function buildObjectivesSection(state: GameState): HTMLElement {
   return el('div', { class: 'nrl-board-panel' }, box);
 }
 
-const STAFF_ROW_COUNT = STAFF_ROLES.length;
 export const STAFF_SCREEN_TITLE = 'Staff & Board';
 
-const STAFF_CARD_COPY = {
-  assistantCoach: { effect: 'Doubles the XP players earn for what they do in a match.', iconPath: 'M4 5h16v14H4zM12 5v14M4 12h16' },
-  analyst: { effect: 'Scouts every rival: how they play, who to watch and where you have the edge.', iconPath: 'M3 5h18v12H3zM8 21h8M12 17v4M7 13l3-3 3 2 4-4' },
-  welfare: { effect: 'Halves grievance and outing risks. Pay asks up to 3% lower.', iconPath: 'M12 21S4 16 4 10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z' },
+const STAFF_ICONS: Readonly<Record<StaffRole, string>> = {
+  assistantCoach: 'M4 5h16v14H4zM12 5v14M4 12h16',
+  analyst: 'M3 5h18v12H3zM8 21h8M12 17v4M7 13l3-3 3 2 4-4',
+  welfare: 'M12 21S4 16 4 10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
 };
+/** What he is paid, in words: only a played, paid game costs a wage. */
+const wageText = (wage: number): string => `${fmtMoney(wage)} a game`;
 
 type StaffCardId = StaffRole;
 
@@ -61,18 +62,17 @@ function staffCard(
   options: { member?: StaffMember | undefined; fee?: number | undefined; reason?: string | undefined; effect: string; iconPath?: string },
 ): StaffCard {
   const { member, fee, reason } = options;
-  const weekly: CardPrice = { kind: 'cash', amount: wage, rate: 'week' };
   return {
     id, member, wage, fee, reason, act,
     view: {
       family: 'Club', type: 'Staff', title,
       ...(options.iconPath ? { iconPath: options.iconPath } : {}),
-      facts: [[member ? `${member.name} · appointed` : `${fmtMoney(wage)}/wk`]],
+      facts: [[member ? `${member.name} · appointed` : wageText(wage)]],
       effect: options.effect,
       promise: member ? 'Hired' : 'Hire',
-      price: fee === undefined ? weekly : { kind: 'cash', amount: fee, rate: 'once' },
+      ...(fee === undefined ? {} : { price: { kind: 'cash' as const, amount: fee, rate: 'once' as const } }),
       ...(reason ? { availability: { kind: 'refused', reason } } : {}),
-      description: [member ? `${member.name} · appointed` : formatCardPrice(weekly), detail].join('. '),
+      description: [member ? `${member.name} · appointed` : `${wageText(wage)}, out of the match money`, detail].join('. '),
     },
   };
 }
@@ -82,9 +82,9 @@ function staffCatalogue(state: GameState): StaffCard[] {
     const def = STAFF[role];
     const member = state.staff.find((m) => m.role === role);
     const fee = member ? undefined : STAFF_APPOINTMENT_PRICES[role];
-    return staffCard(role, def.title, member?.wage ?? staffWage(state, role), def.blurb,
+    return staffCard(role, def.title, staffWage(state, role), def.blurb,
       () => { if (member) releaseStaff(role); else hireStaff(role); },
-      { ...STAFF_CARD_COPY[role], member, fee, reason: fee !== undefined && state.money < fee ? 'Not enough cash' : undefined });
+      { effect: def.effect, iconPath: STAFF_ICONS[role], member, fee, reason: (!member && hireRefusal(state, role)) || undefined });
   });
 }
 
@@ -112,7 +112,7 @@ function staffAction(card: StaffCard, onArm: (cancel: () => void) => void): HTML
 
   return el('div', { class: 'nrl-shop-bar' },
     el('div', { class: 'nrl-shop-summary' }, el('b', { text: card.view.title }),
-      el('p', { class: 'nrl-shop-detail', text: `${card.member ? `${card.member.name} · appointed · ` : ''}${card.fee === undefined ? '' : `${fmtMoney(card.fee)} once · `}${fmtMoney(card.wage)}/wk` }),
+      el('p', { class: 'nrl-shop-detail', text: `${card.member ? `${card.member.name} · appointed · ` : ''}${card.fee === undefined ? '' : `${fmtMoney(card.fee)} once · `}${wageText(card.wage)}` }),
       ...(card.reason ? [el('p', { class: 'nrl-shop-reason', text: card.reason })] : [])),
     act);
 }
@@ -169,7 +169,7 @@ export function openStaffScreen(): HTMLElement {
       return node;
     };
 
-    label.textContent = `Staff · ${state.staff.length} of ${STAFF_ROW_COUNT} hired`;
+    label.textContent = `Staff · ${state.staff.length} hired, room for ${staffRoom(state)} in this league`;
     list.replaceChildren(el('div', { class: 'nrl-shop-grid' }, ...roles.map(face)));
     showAction(roles.find((card) => card.id === selected));
   };
@@ -241,8 +241,6 @@ export const BOARD_CSS = `
 .nrl-staff-col[hidden], .nrl-staff-board[hidden] { display: none; }
 .nrl-staff .nrl-seg .nrl-btn { min-height: 44px; }
 .nrl-staff-label { margin: 0 0 2px 8px; }
-.nrl-staff-coaches { padding-top: 8px; border-top: 1px solid var(--nrl-line); }
-.nrl-staff-coaches > h3, .nrl-staff-coaches > p { margin: 0 8px 2px; }
 
 /* SuperCOOKED 63: the sacked card, navy with a red edge, centred. */
 .nrl-modal.nrl-sacked-modal { width: min(540px, calc(100vw - 24px)); max-width: none; border-radius: 18px; padding: 18px 22px; border: 1px solid color-mix(in srgb, var(--nrl-alert) 45%, transparent); }

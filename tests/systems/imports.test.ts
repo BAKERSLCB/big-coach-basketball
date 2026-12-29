@@ -178,7 +178,7 @@ describe('what an import is', () => {
     const him = listedImport(s);
     const dearer = Math.round(salaryDemand(local(him)) * 1.15 / 100) * 100;
     expect(salaryDemand(him)).toBe(dearer);
-    expect(renewalAsk(him, false)).toMatchObject({ salary: Math.round(renewalAsk(local(him), false).salary * 1.15 / 100) * 100, why: expect.stringContaining('an import, so 15% dearer') });
+    expect(renewalAsk(him)).toMatchObject({ salary: Math.round(renewalAsk(local(him)).salary * 1.15 / 100) * 100, why: expect.stringContaining('an import, so 15% dearer') });
     const signed = prepareSigning(s, him.id);
     if (!signed.ok) throw Error(signed.message);
     expect(signed.signed.deal).toMatchObject({ salary: dearer, startSeason: 1, endSeason: 1 });

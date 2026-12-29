@@ -594,10 +594,10 @@ describe('seasonPnl (N6, #172)', () => {
     for (const l of FINANCE_LINES) expect(FINANCE_LINE_LABELS[l].length).toBeGreaterThan(0);
   });
 
-  it('the running costs are a row of their own, "Running costs" (N12.3)', () => {
+  it('the staff are a row of their own (N12.3, #116)', () => {
     const p = seasonPnl(setup({ season: 2, finance: [{ ...s1, overhead: -40_500 }, { ...s2, overhead: -4_500 }] }));
-    expect(FINANCE_LINE_LABELS.overhead).toBe('Running costs');
-    expect(p.rows.find((r) => r.line === 'overhead')).toEqual({ line: 'overhead', label: 'Running costs', thisSeason: -4_500, lastSeason: -40_500 });
+    expect(FINANCE_LINE_LABELS.overhead).toBe('Staff');
+    expect(p.rows.find((r) => r.line === 'overhead')).toEqual({ line: 'overhead', label: 'Staff', thisSeason: -4_500, lastSeason: -40_500 });
     expect(p.net).toBe(-93_000 - 4_500);
     expect(p.lastNet).toBe(-60_000 - 40_500);
   });

@@ -8,6 +8,7 @@ import { FINANCE_TIERS, matchCashQuote, type FinanceLevel, type MatchCashInput, 
 import { AI_OPENING_CASH } from './cap';
 import { clubLoopOn } from './clubLoopRules';
 import { matchIncomeTier } from './matchIncomeTier';
+import { MOST_STAFF_WAGES, staffWages } from './staffWages';
 import { isCashSponsorId, payingSponsors, sponsorMatchElectrolytes, sponsorPayments, sponsorUnlockNotices, type SponsorPayment } from './sponsors';
 import { SPONSOR_IDS, type SponsorId } from '../data/sponsors';
 import { BOOT_DEAL_RATE } from '../data/gear';
@@ -32,6 +33,8 @@ export interface MatchIncomeRecord {
   homeStand: FinanceLevel;
   /** Club loop (#1020): the named sponsors paying at this kick-off, in signing order. Absent when none were. */
   sponsors?: SponsorId[];
+  /** What the club's staff are owed for this game, fixed at tip-off (staffWages.ts). Absent with no staff, for a trial, and for a match the club is not in. */
+  staffWages?: number;
   /** Present together with the cash credit. Named sponsors and the boot deal are paid
    *  to the player's club on top of `home` / `away`. */
   receipt?: { home: MatchCashQuote; away: MatchCashQuote; sponsors?: SponsorPayment[]; bootDeal?: number };
@@ -66,6 +69,11 @@ function incomeReceipt(record: MatchIncomeRecord, result: MatchResultView,
     sponsorLevel: home ? record.homeSponsor : record.awaySponsor, grandstandLevel: home ? record.homeStand : 0,
   });
   return {home: quote(true), away: quote(false)};
+}
+
+/** The staff wages a settled game paid: what was fixed at tip-off, unless the game was never played. */
+export function staffWagesPaid(record: MatchIncomeRecord): number {
+  return record.receipt?.home.base ? record.staffWages ?? 0 : 0;
 }
 
 export function incomeIdentity(state: GameState, fixture: Fixture): string {
@@ -119,10 +127,11 @@ export function freezeMatchIncome(state: GameState, fixture: Fixture): GameState
   // later, or a board changed later, changes the next match, not this one.
   const sponsors = kind === 'played' && clubLoopOn(state) && (fixture.homeId === state.clubId || fixture.awayId === state.clubId)
     ? payingSponsors(state) : [];
+  const wages = kind === 'played' && (fixture.homeId === state.clubId || fixture.awayId === state.clubId) ? staffWages(state) : 0;
   const record: MatchIncomeRecord = {
     id, season: state.season, fixture: { ...fixture },
     matchBase: fixtureMatchBase(state, fixture, neutral),
-    kind, neutral, ...(sponsors.length ? { sponsors } : {}),
+    kind, neutral, ...(sponsors.length ? { sponsors } : {}), ...(wages ? { staffWages: wages } : {}),
     homeSponsor: level(state, fixture.homeId, 'sponsorBoard'), awaySponsor: level(state, fixture.awayId, 'sponsorBoard'),
     homeStand: level(state, fixture.homeId, 'grandstand'),
   };
@@ -157,7 +166,8 @@ export function reconcileMatchIncome(state: GameState, settlingWeek?: number): G
     const receipt = { ...quotes, ...(named.length ? { sponsors: named } : {}) };
     const namedTotal = named.reduce((sum, p) => sum + p.amount, 0);
     const playerQuote = fixture.homeId === state.clubId ? receipt.home : fixture.awayId === state.clubId ? receipt.away : undefined;
-    const money = next.money + (playerQuote?.total ?? 0) + namedTotal;
+    const wages = playerQuote ? staffWagesPaid({ ...record, receipt }) : 0;
+    const money = next.money + (playerQuote?.total ?? 0) + namedTotal - wages;
     const clubs = next.league.clubs.map(club => {
       if (cancelled) return club;
       if (club.id === state.clubId || (club.id !== fixture.homeId && club.id !== fixture.awayId)) return club;
@@ -170,7 +180,8 @@ export function reconcileMatchIncome(state: GameState, settlingWeek?: number): G
     const finance = playerQuote && !cancelled ? books.map(book => {
       if (book.season !== record.season) return book;
       const lines = { grant: book.grant + playerQuote.base, gate: book.gate + playerQuote.home,
-        sponsor: book.sponsor + playerQuote.sponsor + namedTotal, other: book.other + playerQuote.performance };
+        sponsor: book.sponsor + playerQuote.sponsor + namedTotal, other: book.other + playerQuote.performance,
+        overhead: book.overhead - wages };
       if (!Object.values(lines).every(Number.isSafeInteger)) throw new Error('Match income exceeds safe season book total');
       return { ...book, ...lines };
     }) : next.finance;
@@ -241,6 +252,9 @@ export function validMatchIncome(value: unknown, state?: { season: number; week?
       || r.kind !== 'played'
       || (state && (!state.competitions?.leagueCareer
         || (state.clubId !== undefined && r.fixture.homeId !== state.clubId && r.fixture.awayId !== state.clubId))))) return false;
+    // Staff wages owed for the club's own paid game, never more than a full staff could cost.
+    if (r.staffWages !== undefined && (!integer(r.staffWages, 1, MOST_STAFF_WAGES) || r.kind !== 'played'
+      || (state?.clubId !== undefined && r.fixture.homeId !== state.clubId && r.fixture.awayId !== state.clubId))) return false;
     const f = r.fixture;
     if ((!f.competitionId && (f.id !== undefined || f.stageId !== undefined || f.slot !== undefined))
       || (f.competitionId && (typeof f.id !== 'string' || typeof f.stageId !== 'string' || !integer(f.slot, 1)))) return false;
@@ -324,7 +338,7 @@ export function commitMatchState(next: GameState, extra: Partial<GameState> = {}
     if (!q) continue;
     // Named sponsors (club loop) land in the ledger's sponsor line with the Sponsor Board's cash.
     const named = (r.receipt.sponsors ?? []).reduce((sum, p) => sum + p.amount, 0);
-    for (const [reason, delta] of [['grant', q.base], ['gate', q.home], ['sponsor', q.sponsor + named], ['match performance', q.performance]] as const) {
+    for (const [reason, delta] of [['grant', q.base], ['gate', q.home], ['sponsor', q.sponsor + named], ['match performance', q.performance], ['staff wages', -staffWagesPaid(r)]] as const) {
       if (delta) bus.emit('money:changed', { reason, delta, balance: getState().money, booked: true, stamp: { season: r.season, week: r.fixture.slot ?? r.fixture.round } });
     }
   }

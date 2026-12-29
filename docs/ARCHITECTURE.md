@@ -222,7 +222,7 @@ shapes and comments. `GameState`'s fields:
 | `lineup` | the nine by slot, bench, rotation, tactics, kicker, captain (#69, N11) |
 | `training` | the squad's training focus (N11) |
 | `boardLoan` | renewals the board advanced in debt (N14.3) |
-| `staff` | hires, one per role at most (N14.5) |
+| `staff` | hires, one per role, as many as the league gives room for ([staff](specs/basketball-staff.md)); their wages are frozen on `matchIncome` at tip-off |
 | `potmTally?` | player-of-the-match awards this season (#190) |
 | `rngSeed` | advanced state of the seeded RNG |
 
