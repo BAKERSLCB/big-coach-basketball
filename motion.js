@@ -90,7 +90,7 @@ function select(k,keep=false){
      reachY=Math.max(reachY,Math.min(115,2*(sample.sprite[1]-sample.ball[1])+10))
    }
  }
- max=n-1;$('slider').max=String(max);i=keep?Math.min(before,max):startReduced&&film?Math.max(0,frames.findIndex(f=>f.time>=c.hits[Math.floor(c.hits.length/2)]-.001)):0
+ max=n-1;$('slider').max=String(max);i=keep?Math.min(before,max):startReduced&&film?Math.max(0,frames.findIndex(f=>f.time>=c.hits[Math.floor((c.hits.length-1)/2)]-.001)):0
  draw()
  if(keep?go:!startReduced)setPlay(true)
 }

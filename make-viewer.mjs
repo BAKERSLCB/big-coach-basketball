@@ -5,6 +5,14 @@ const original=process.env.ORIGINAL||'rig',current=process.env.CURRENT||'after'
 const quick=process.env.DEMO==='1'
 const load=p=>JSON.parse(read(p,'utf8'))
 const text={
+lift:['Front-on pull-up','Follow the ball from the bottom of the bounce into both hands. Watch the knees and elbows bend.'],
+fastpass:['Low dribble into a pass','Follow the last bounce by the shin. Watch the hands bring the ball up before it leaves.'],
+dunkload:['Dunk from a standstill','Watch the outside elbow stay down until the player starts to lift the ball.'],
+dunkrun:['Dunk on the move','Look for the change from one dribbling hand to two hands at the chest.'],
+second:['Board into a shot','Follow the ball across the player as he turns to put it back up.'],
+shoulder:['Catching under the hoop','Watch the ball stay by the shooting shoulder as the receiver plants for the shot.'],
+pickup:['Squaring after a run','Watch the ball move across the chest on its way into the shot.'],
+frombreak:['Pulling up at speed','Keep an eye on the player’s elbow as he crosses the ball in front of his body.'],
 inbound:['Taking the inbound','Watch the guard face up court as the pass crosses his body and he makes a single bounce.'],
 screen:['Screen and roll','Follow the screener as he braces in profile and offers a hand on the roll.'],
 fast:['Quick outlet on the run','Watch the running shoulder as the player gathers and passes in two steps.'],
@@ -59,7 +67,7 @@ other:['Opening tip in red','Follow the reach, the first touch and the landing.'
 swapped:['Opening tip in the other kit','Watch the jump ball again with the teams at opposite ends.'],
 }
 const data={}
-const order=['stride','slide','pass','reverse','shot','recovery','board','block','turn','lane','fist','dribble','jumper','dive','support','appeal','trail','left','catch','windmill','hammer','scoop','stepback','protect','grip','under','role','close','box','swat','warn','sideline','post','bounce','stripe','late','outlet','release','runner','knees','inbound','screen','fast','swing','square','lineback','andone','gather']
+const order=['stride','slide','pass','lift','reverse','shot','dunkload','recovery','board','block','turn','lane','fist','dribble','jumper','dive','support','appeal','trail','left','catch','windmill','hammer','scoop','stepback','protect','grip','under','role','close','box','swat','warn','sideline','post','bounce','stripe','late','outlet','release','runner','knees','inbound','screen','fast','swing','square','lineback','andone','gather','dunkrun','fastpass','second','shoulder','pickup','frombreak']
 function add(play,root){
  const [id,seed,jersey,at,end,hits,start,stop]=play
  const records=['before','after'].map(tag=>{
