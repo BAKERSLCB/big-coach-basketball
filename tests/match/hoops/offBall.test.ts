@@ -11,6 +11,7 @@ import { FRAME_H, FRAME_W, hooperAnchors, paintHooper } from '../../../src/match
 import { HooperFrames, pictureKey, type Worn } from '../../../src/match/hoops/view/art/hooper/frames';
 import { VIEWS, type HooperPicture, type Signal } from '../../../src/match/hoops/view/art/hooper/picture';
 import { hooperPose } from '../../../src/match/hoops/view/art/hooper/poses';
+import { headView } from '../../../src/match/hoops/view/art/hooper/signal';
 import { worldToCourt } from '../../../src/match/hoops/view/layout';
 import { OffBall } from '../../../src/match/hoops/view/offBall';
 import { Stage } from '../../../src/match/hoops/view/stage';
@@ -333,6 +334,21 @@ describe('in the picture', () => {
   const model = lab(1, 0).stage.men[1]!;
   const base: HooperPicture = { anim: 'run', frame: 2, left: false, moving: false, view: 'front', ball: false };
   const call: Signal = { kind: 'call', beat: 3, near: false, gaze: 'side' };
+  it('glances one view towards a target behind the runner without looking straight backwards', () => {
+    for (const view of VIEWS) for (const left of [true, false]) for (const gaze of VIEWS) {
+      const signal = { ...call, kind: 'cut' as const, near: true, gaze };
+      const p = { ...base, view, left, signal };
+      if (view !== 'side') {
+        expect(headView(p)).toBe(view);
+        continue;
+      }
+      const glance = gaze === 'back' ? 'back' : 'front';
+      const pose = hooperPose(model.look, p);
+      const facing = paintHooper(model, { ...p, signal: { ...signal, near: false, gaze: glance } }, { pose });
+      expect(paintHooper(model, p).data.every((v, i) => v === facing.data[i])).toBe(true);
+    }
+  });
+
   it('keeps the feet and spare hand, glances across and lifts the hand on the correct side', () => {
     for (const view of VIEWS) for (const left of [true, false]) for (const near of [true, false]) {
       for (const kind of ['call', 'cut', 'warn', 'credit', 'debut'] as const) {

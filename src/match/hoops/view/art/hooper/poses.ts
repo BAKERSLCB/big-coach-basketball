@@ -492,16 +492,37 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         dip: 13 + 2 * u, lean: 19, stretch: -7 - 2 * u, nod: 5 + u, near: [-22, 0, 0], far: [23, 0, 0], mouth: 'parted',
         nearArm: { to: [v(-13, 0, -13), 32 - u], half: 17.5, bend: [-1, 0], ...(back && { layer: 'over' as const }) }, farArm: { to: [v(4, 4, 8), 33 - u], half: 17.5, bend: [1, 0], ...(back && { layer: behind }) },
       }));
-    // Along the key for a free throw: two frames waiting, down and wide as the shooter sets himself, and up on his toes for it.
+    // Beside the key. Keep the elbows by the ribs, then bring the hands
+    // forward for a rebound. In profile both forearms point at the ring.
     case 'lane': {
+      const side = view === 'side';
+      type Target = [x: number, y: number, half: number, aim: number];
+      const ready = (hand: HandShape, near: Target, far: Target) => {
+        const arm = ([x, y, half, aim]: Target): Hand => ({ to: [x, y], half, aim, hand });
+        const farArm = arm(far);
+        if (side) {
+          farArm.layer = behind;
+          farArm.bend = [-1, 1];
+        }
+        return { nearArm: arm(near), farArm };
+      };
       const wait = (u: number): Key => ({
         dip: 11 + u, shift: 2 * u - 1, lean: 11, near: [-25, 0, 0], far: [27, 0, 0],
-        nearArm: { to: [v(-16, 8, -16), 21 - u], hand: 'open', bend: [-1, 0.3], ...(back && { layer: 'over' as const }) }, farArm: { to: [v(20, 26, 20), 18 - u], hand: 'open', bend: [1, 0.3] },
+        ...(side ? ready('guard', [5, 27 - u, 17, 55], [18, 22 - u, 17, 40])
+          : ready('guard', [-6, 28 - u, 16, 80], [6, 27 - u, 16, 96])),
       });
       return [
         wait(0), wait(1),
-        { dip: 19, lean: 13, near: [-31, 0, 0], far: [33, 0, 0], nearArm: { to: [-29, 9], hand: 'open', bend: [-0.6, 1], ...(back && { layer: 'over' as const }) }, farArm: { to: [32, 7], hand: 'open', bend: [0.6, 1] } },
-        { dip: 5, lean: 9, near: [-25, 0, 22], far: [27, 3, 18], nearArm: nearUp([-24, -20]), farArm: farUp([27, -24]), mouth: 'parted' },
+        {
+          dip: 19, lean: 13, near: [-31, 0, 0], far: [33, 0, 0],
+          ...(side ? ready('palm', [6, 22, 17, 15], [17, 11, 17, -14])
+            : ready('palm', [-9, 21, 14, 45], [10, 20, 14, 130])),
+        },
+        {
+          dip: 5, lean: 9, near: [-25, 0, 22], far: [27, 3, 18], mouth: 'parted',
+          ...(side ? ready('palm', [7, 14, 16, -19], [30, -3, 18, -38])
+            : ready('open', [-14, 7, 15, -75], [15, 3, 15, -102])),
+        },
       ];
     }
     // Hips stay on the cushion. Carry some height in the torso, even when slumped.
@@ -973,20 +994,38 @@ function moveWrist(arm: Arm, dx: number, dy: number): void {
 /** Keep the underlying feet, even when turning to get back on defence. A
  * rejected shooter can wince on the way down, but his landing owns both arms. */
 function respond(a: ChibiLook, p: HooperPicture, base: Pose): Pose {
-  const g = gestureFor(a.motion?.reaction, p.response!);
+  const response = p.response!;
+  const g = gestureFor(a.motion?.reaction, response);
   const t = g.strength;
   if (!t) return base;
   const face = { mouth: g.mouth, brows: g.eyes };
-  if (p.response?.faceOnly || p.anim === 'layup' || p.anim === 'jumpShot') return { ...base, ...face };
+  if (response.faceOnly || p.anim === 'layup' || p.anim === 'jumpShot') return { ...base, ...face };
   const body = sum(base.neck, g.lean * t, g.drop * t);
+  const followThrough = a.motion?.reaction === 'showman' && response.kind === 'score';
+  const shootingSide = response.hand === 'near' ? -1 : 1;
   const arm = (start: Arm, [x, y, hand, aim]: typeof g.near, side: number): Arm => {
     const high = y < -25;
+    const trailing = followThrough && p.view === 'side' && side === shootingSide && side < 0;
     const shift = g.lean + (high ? 6 * side : 0);
-    const drop = g.drop + side * g.tilt * 0.3 - (high ? 6 : 0);
+    const drop = g.drop + side * g.tilt * 0.3 - (high && !trailing ? 6 : 0);
     const shoulder = sum(start.shoulder, shift * t, drop * t);
+    // Only the shooting arm holds the finish. Carry the spare arm's swing
+    // with its shoulder as the scorer leans into the turn.
+    if (followThrough && side !== shootingSide) {
+      return { ...start, shoulder, elbow: sum(start.elbow, shift * t, drop * t), wrist: sum(start.wrist, shift * t, drop * t) };
+    }
+    // Pass outside the shoulder on the way up and down. A straight blend
+    // from the running fist to the raised wrist can cut through the head.
+    if (followThrough && (response.beat === 0 || response.beat === 6)) {
+      const wrist = sum(shoulder, side * (p.view === 'side' ? 24 : 19), response.tired ? 12 : 3);
+      return { shoulder, wrist, elbow: joint(shoulder, wrist, 19, [side, 1]), hand, aim: side < 0 ? 125 : 55, layer: 'over' };
+    }
     // In profile the shoulders sit closer together. Keep the upright
     // forearm clear of the cheek without stretching either half.
     const reach = p.view === 'side' && y < 0 ? x + side * 7 : x;
+    // A raised trailing shoulder would disappear into the hair. Keep it
+    // on the shirt and let the elbow come down before the wrist unfolds.
+    if (trailing) y = Math.max(y, response.beat === 5 ? -20 : -30);
     const scale = Math.min(1, 41 / Math.hypot(reach, y));
     const wrist = mid(start.wrist, sum(start.shoulder, shift + reach * scale, drop + y * scale), t);
     const bend = y > 26 ? 17.5 : 20.5;
@@ -996,7 +1035,7 @@ function respond(a: ChibiLook, p: HooperPicture, base: Pose): Pose {
   };
   return {
     ...base, ...face, neck: body, tilt: base.tilt + g.tilt * t, headAngle: base.headAngle + g.chin * t,
-    headLift: base.headLift + Math.max(0, p.response?.hand === 'near' ? -g.chin : g.chin) * 0.3 * t,
+    headLift: base.headLift + Math.max(0, g.chin) * 0.3 * t,
     nearArm: arm(base.nearArm, g.near, -1), farArm: arm(base.farArm, g.far, 1),
   };
 }

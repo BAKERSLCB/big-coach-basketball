@@ -268,6 +268,11 @@ Implemented for review on 28 December 2026 under [#258](https://github.com/ch-le
   spare arm in stride. A new job, screen, substitution, whistle or broken set takes
   priority. Reduced motion holds a single gesture. The hand nearest the target stays
   on that side and drops if the players cross in the picture.
+- **Glance over a shoulder.** When the target is behind a runner in profile, turn
+  the head one step towards or away from the camera. A player seen from the front
+  or back can glance across the shirt. Switching the reaching hand during a scoring
+  reaction leaves the face aligned with the body
+  ([#283](https://github.com/ch-leon/big-coach-basketball/issues/283)).
 
 A cut can span more than one pass and has no separate event. `view/offBall.ts` reads
 the jobs and player identities on each tick, including those skipped in Highlights or

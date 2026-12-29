@@ -13,6 +13,28 @@ import { Stage } from '../../../src/match/hoops/view/stage';
 
 const { home, away } = labSides('red', 'blue');
 
+describe('waiting beside the key', () => {
+  it('keeps both elbows low and the hands inside a bent reach through the load and rise', () => {
+    const man = new Stage(new HoopsSim(home, away, 13).snapshot()).men[2]!;
+    for (const view of VIEWS) for (const build of ['lean', 'athletic', 'stocky'] as const) {
+      for (let frame = 0; frame < FRAMES.lane; frame++) {
+        const pose = hooperPose({ ...man.look, build }, { anim: 'lane', frame, view, left: true, moving: false, ball: false });
+        if (view === 'side') expect(pose.nearArm.wrist[1] - pose.farArm.wrist[1]).toBeGreaterThan(4);
+        for (const { shoulder, elbow, wrist } of [pose.nearArm, pose.farArm]) {
+          expect(elbow[1]).toBeGreaterThan(shoulder[1] + 5);
+          expect(Math.hypot(wrist[0] - shoulder[0], wrist[1] - shoulder[1])).toBeLessThan(32);
+          if (view === 'side') {
+            expect(wrist[0]).toBeGreaterThan(elbow[0]);
+            expect(wrist[0]).toBeGreaterThanOrEqual(shoulder[0]);
+          } else {
+            expect(Math.abs(wrist[0] - shoulder[0])).toBeLessThan(16);
+          }
+        }
+      }
+    }
+  });
+});
+
 describe('finding the ring at the line', () => {
   it('keeps the same bounce, fingers and shoes in all six views, with a different outline for each shot form', () => {
     const man = new Stage(new HoopsSim(home, away, 6).snapshot()).men[13]!;

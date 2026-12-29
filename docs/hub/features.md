@@ -1,6 +1,6 @@
 # Features
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 What is in the basketball game today. The rugby league game's list, up to the point the
 two games parted, is in [nrl-sim](https://github.com/ch-leon/nrl-sim/blob/main/docs/hub/features.md).
@@ -66,6 +66,11 @@ rugby league match. So did weather, draws and match specials, and rugby league's
 A career from the rugby league game does not open here.
 
 ## Recently added
+
+- **Ready for the rebound.** Players beside the key tuck their elbows as the shooter
+  gathers. Watch Red #53 turn back on defence after a make. His shooting wrist stays
+  up for a beat while his free arm swings with his stride
+  ([#283](https://github.com/ch-leon/big-coach-basketball/issues/283)).
 
 - **Watch the hand all the way to the ring.** A dunk can miss. The scorer lands,
   nods to the teammate who made the pass and heads back. A chase-down block,

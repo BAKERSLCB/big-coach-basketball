@@ -85,7 +85,7 @@ export function gestureFor(style: ReactionStyle = 'steady', { kind, beat, tired,
     : kind === 'support' && style === 'showman' ? [30, -22, 'open', -55] : g.far;
   return {
     ...g, strength, lean: g.lean + (tired ? 4 : 0), drop: g.drop + (tired ? 7 : 0),
-    chin: (g.chin + (tired ? 6 : 0)) * (reverse ? -1 : 1), tilt: reverse ? -g.tilt : g.tilt,
+    chin: g.chin + (tired ? 6 : 0), tilt: reverse ? -g.tilt : g.tilt,
     near: hand(reverse ? far : g.near), far: hand(reverse ? g.near : far),
     eyes: tired ? 'heavy' as const : release ? 'level' as const : g.eyes,
     mouth: release || (tired && bad) ? 'parted' as const : g.mouth,

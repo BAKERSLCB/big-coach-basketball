@@ -1088,6 +1088,11 @@ A landing or run to the boards leaves only the expression. The chaser, contact, 
 a new touch and substitutions take priority. Players keep their stride when turning back.
 A planted showman can hold the last release through a long jumper, the same on a make or miss.
 
+On the turn back the shooting hand stays towards the ring while the head turns with
+the shirt. The free arm follows the stride and the raised wrist comes down outside the
+shoulder. Watch Red #53 after his second free throw in Red v Blue, seed 11, ticks
+2649–2667 ([#283](https://github.com/ch-leon/big-coach-basketball/issues/283)).
+
 Players with less than 60 in Legs show heavy lids, lower shoulders and shorter reaches.
 Reduced motion holds the settled gesture. The [bench and crowd](basketball-art.md#arena-reactions)
 still respond to the actual play. The same player shows his own response after a basket in
@@ -1120,6 +1125,10 @@ for about 0.59 seconds at normal speed. A seek starts that bounce in the hand as
 A pass, a still hold or a gather clears the look immediately. No extra bounce, pause or
 change to the release. Reduced motion omits the look.
 
+Beside the key, players keep their elbows low as the shooter gathers and bring both
+hands forward for the rebound. In profile the hands are staggered so both stay visible.
+The original footwork and the timing of the rise stay the same. See Red #53 in Red v
+Blue, seed 13, ticks 7874–7901 ([#283](https://github.com/ch-leon/big-coach-basketball/issues/283)).
 
 ### Off-ball stride contrast (#223, 26 December 2026)
 
