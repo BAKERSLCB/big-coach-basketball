@@ -276,9 +276,9 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
           { dip: 18, lean: 12, near: [-15, 0, 0], far: [14, 0, 0], ball: [v(2, 23, 28), 15], nearArm: nearBall, farArm: farBall },
           { dip: 9, lean: 8, near: [-14, 0, 2], far: [13, 0, 4], ball: [v(-22, 46, 34), v(-9, -14, -14)], nearArm: { ...nearBall, grip: [-8, 14] }, farArm: farBall },
           set,
-          { ...release, nearArm: snap(v(21, 33, 21), -69), farArm: farUp([v(15, 18, 15), -35]) },
-          { dip: -1, lean: 6, near: [-17, 0, 26], far: [17, 0, 22], nearArm: snap(v(30, 42, 30), -69), farArm: { to: [18, -5], hand: 'open' } },
-          { dip: 9, lean: 10, near: [-16, 0, 0], far: [23, 0, 0], nearArm: snap(v(41, 51, 41), -67), farArm: { to: [20, 21] } },
+          { ...release, nearArm: snap(17, -75), farArm: farUp([v(15, 18, 15), -35]) },
+          { dip: -1, lean: 6, near: [-17, 0, 26], far: [17, 0, 22], nearArm: snap(v(22, 20, 22), -74), farArm: { to: [18, -5], hand: 'open' } },
+          { dip: 9, lean: 10, near: [-16, 0, 0], far: [23, 0, 0], nearArm: snap(v(27, 23, 27), -72), farArm: { to: [20, 21] } },
         ];
       }
       if (form === 'high') {
@@ -966,7 +966,7 @@ function cheer(a: ChibiLook, view: View, f: number): Pose {
         to: [side ? 26 - 6 * tap : -19 + 42 * tap, 24 - 18 * tap],
         hand: 'fist', aim: -38, bend: [-1, 1], half: 18,
       },
-      farArm: { to: [19 + 5 * tap, 23 - 16 * tap], hand: 'fist', bend: [1, 1], layer: back ? 'over' : 'behind' },
+      farArm: { to: [19 + 5 * tap, 23 - 16 * tap], hand: 'fist', bend: [0.6, 1], layer: back ? 'over' : 'behind' },
     });
   }
   const jump = [0, 0.2, 0.75, 1, 0.9, 0.5, 0.1, 0][f]!;
@@ -1361,6 +1361,12 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
     // the wrist. The high and snap releases hold their own follow-through.
     const side = p.view === 'side';
     if (frame === 4) pose.nearArm.elbow = sum(pose.neck, side ? -16 : -26, -30);
+    if (p.anim === 'jumpShot' && a.shotForm === 'snap' && frame >= 5) {
+      // Fold the wrist forward over the brow. The upper arm stays beside
+      // the cheek through landing instead of following it into the hair.
+      pose.nearArm.shoulder = sum(pose.nearArm.shoulder, side ? -4 : 0, -6);
+      pose.nearArm.elbow = sum(pose.neck, side ? -18 : -26, -37);
+    }
     if (p.anim === 'layup' || !a.shotForm || a.shotForm === 'standard') {
       if (frame === 5 && side) pose.nearArm.elbow = sum(pose.neck, -16, -30);
       if (frame === 6) pose.nearArm.elbow = sum(pose.neck, side ? -26 : -36, -5);

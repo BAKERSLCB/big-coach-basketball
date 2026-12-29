@@ -180,7 +180,11 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face, 
     if (turning) showGrip = behindShirt(out, pose.ball, true);
   }
   if (farArm.layer === 'top') bareArm(out, farArm.shoulder, farArm.elbow, c, a);
-  if (nearArm.layer === 'top') bareArm(out, nearArm.shoulder, nearArm.elbow, c, a);
+  // On a high release the near elbow passes the ear. Painting the biceps
+  // behind the face leaves a detached forearm on top of the hair.
+  const raised = nearArm.layer === 'top' && (p.anim === 'jumpShot' || p.anim === 'layup')
+    && nearArm.elbow[1] < neck[1] - 24;
+  if (nearArm.layer === 'top' && !raised) bareArm(out, nearArm.shoulder, nearArm.elbow, c, a);
 
   const straight = face ?? hooperHead(h, p, pose, blink);
   const gaze = GAZE[headView(p)];
@@ -190,6 +194,7 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face, 
   else out.blit(straight, 2 * Math.round(top[0] / 2), 2 * Math.round(top[1] / 2));
 
   showGrip?.();
+  if (raised) bareArm(out, nearArm.shoulder, nearArm.elbow, c, a);
   if (ball && !ballBehind && !cradled && nearArm.layer !== 'over') basketball(out, pose.ball, pose.spin);
   if (farArm.layer === 'top') lowerArm(out, farArm, c, a);
   if (nearArm.layer === 'top') lowerArm(out, nearArm, c, a, cradled);

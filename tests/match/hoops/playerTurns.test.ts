@@ -3,6 +3,7 @@ import { Runner, TICK_S } from '../../../src/match/core/engine';
 import { labSides } from '../../../src/match/hoops/sheets';
 import { hoopsFactory } from '../../../src/match/hoops/sim';
 import { readMoments } from '../../../src/match/hoops/view/anim';
+import { paintHooper } from '../../../src/match/hoops/view/art/hooper/body';
 import { pictureKey } from '../../../src/match/hoops/view/art/hooper/frames';
 import { type HooperPicture, VIEWS } from '../../../src/match/hoops/view/art/hooper/picture';
 import { CENTRE, hooperPose } from '../../../src/match/hoops/view/art/hooper/poses';
@@ -136,6 +137,51 @@ describe('upper body through a turn', () => {
         const u = a[side].wrist, v = b[side].wrist;
         expect(Math.hypot(u[0] - v[0], u[1] - v[1])).toBeLessThan(25);
       }
+    }
+  });
+
+  it('keeps the far fist outside the elbow through both halves of the chest tap', () => {
+    const look = new Stage(new Runner(hoopsFactory(home, away), 1).cur).men[1]!.look;
+    expect(look.motion?.action).toBe('power');
+    for (const view of VIEWS) for (let frame = 0; frame < 8; frame++) {
+      const { farArm } = hooperPose(look, { anim: 'celebrate', view, frame, left: false, ball: false, moving: false });
+      expect(farArm.wrist[0] - farArm.elbow[0]).toBeGreaterThan(10);
+    }
+  });
+
+  it('keeps the compact shooting elbow beside the temple as the wrist folds forward', () => {
+    const look = new Stage(new Runner(hoopsFactory(home, away), 1).cur).men[1]!.look;
+    expect(look.shotForm).toBe('snap');
+    for (const view of ['front', 'side'] as const) for (const left of [false, true]) {
+      let last = -Infinity;
+      for (const frame of [5, 6, 7]) {
+        const { neck, nearArm: arm } = hooperPose(look, { anim: 'jumpShot', view, frame, left, ball: false, moving: false });
+        expect(arm.elbow[0] - neck[0]).toBeLessThan(view === 'front' ? -21 : -14);
+        expect(arm.wrist[0] - neck[0]).toBeGreaterThan(last);
+        expect(arm.wrist[1] - neck[1]).toBeLessThan(-38);
+        expect(Math.hypot(arm.elbow[0] - arm.wrist[0], arm.elbow[1] - arm.wrist[1])).toBeLessThan(43);
+        last = arm.wrist[0] - neck[0];
+      }
+    }
+  });
+
+  it('can still see the upper arm next to the head in profile', () => {
+    const h = new Stage(new Runner(hoopsFactory(home, away), 1).cur).men[1]!;
+    for (const frame of [4, 5, 6, 7]) {
+      const p: HooperPicture = { anim: 'jumpShot', frame, view: 'side', left: false, moving: false, ball: frame < 5 };
+      const pose = hooperPose(h.look, p);
+      const arm = pose.nearArm;
+      const x = Math.round((arm.shoulder[0] + arm.elbow[0]) / 4);
+      const y = Math.round((arm.shoulder[1] + arm.elbow[1]) / 4);
+      const actual = paintHooper(h, p, { pose });
+      const behind = paintHooper(h, p, { pose: { ...pose, nearArm: { ...arm, layer: 'behind' } } });
+      // If the hair covers both, painting the upper arm in front makes no difference.
+      let visible = 0;
+      for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) {
+        const pos = (j * actual.w + i) * 4;
+        if (actual.data[pos] !== behind.data[pos]) visible++;
+      }
+      expect(visible, 'frame ' + frame).toBeGreaterThan(10);
     }
   });
 
