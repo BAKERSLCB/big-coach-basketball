@@ -1,0 +1,57 @@
+name: Basketball poses for issue 283
+on:
+  push:
+    branches: [codex/hoops-turn-proof-283]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 94ec589ec3d702b698dd8f8701494deab0303cd4
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 10021a311f27be0b15d69da7c55fd4a16a0ce8d9
+          path: game
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build both recorded revisions
+        run: |
+          mkdir results
+          git -C base rev-parse HEAD > results/before.txt
+          git -C game rev-parse HEAD > results/after.txt
+          test "$(cat results/before.txt)" = "94ec589ec3d702b698dd8f8701494deab0303cd4"
+          test "$(cat results/after.txt)" = "10021a311f27be0b15d69da7c55fd4a16a0ce8d9"
+          cmp base/package-lock.json game/package-lock.json
+          for build in base game; do
+            (cd "$build" && npm ci --no-audit --no-fund && npm run build)
+          done
+          (cd game && npx playwright-core install --with-deps chromium webkit)
+      - name: Compare the two reports and nine other passages
+        run: |
+          (cd base && exec node node_modules/vite/bin/vite.js preview --strictPort --host 127.0.0.1 --port 52950) > before.log 2>&1 &
+          (cd game && exec node node_modules/vite/bin/vite.js preview --strictPort --host 127.0.0.1 --port 52951) > after.log 2>&1 &
+          for port in 52950 52951; do
+            curl -fsSL --retry 16 --retry-delay 1 --retry-connrefused http://127.0.0.1:$port/ >/dev/null
+          done
+          node capture-283.mjs chromium
+          node capture-283.mjs webkit
+          python3 report-283.py results
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: rebound-and-turn-283
+          path: results
+          retention-days: 90
+          if-no-files-found: error
