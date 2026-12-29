@@ -31,7 +31,7 @@ export function openPracticeScreen(): HTMLElement {
     el('h3', { class: 'nrl-practice-label', text: name }),
     el('div', { class: 'nrl-practice-tiles' }, ...ids.map((id) => {
       const b = button('', () => pick(id));
-      const title = el('span', { class: 'nrl-practice-name' }), how = el('small', { class: 'nrl-num' }), fill = el('i');
+      const title = el('span', { class: 'nrl-practice-name' }), how = el('small'), fill = el('i');
       b.append(title, how, el('span', { class: 'nrl-practice-bar', attrs: { 'aria-hidden': 'true' } }, fill));
       b.setAttribute('data-practice', id);
       b.title = LINES[id];
@@ -78,10 +78,10 @@ function ensurePracticeStyles(): void {
 .nrl-practice-week { flex: 1 1 240px; margin: 0; font-size: 0.875rem; color: var(--nrl-text); }
 .nrl-practice-group { display: flex; flex-direction: column; gap: 4px; flex: 0 0 auto; }
 .nrl-practice-label { margin: 0; font-family: var(--nrl-f-num); font-size: 0.6875rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--nrl-muted); }
-.nrl-practice-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 6px; }
-.nrl-practice .nrl-practice-tiles > .nrl-btn { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; min-width: 0; min-height: 56px; padding: 6px 10px; text-align: left; text-transform: none; letter-spacing: 0.02em; line-height: 1.15; }
-.nrl-practice-name { font-size: 0.9375rem; overflow-wrap: anywhere; }
-.nrl-practice-tiles small { font-size: 0.75rem; font-weight: 400; letter-spacing: 0; opacity: 0.85; }
+.nrl-practice-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 6px; }
+.nrl-practice .nrl-practice-tiles > .nrl-btn { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; min-width: 0; min-height: 56px; padding: 6px 8px; text-align: left; text-transform: none; letter-spacing: 0.02em; line-height: 1.15; }
+.nrl-practice-name { font-size: 0.875rem; overflow-wrap: anywhere; }
+.nrl-practice-tiles small { font-size: 0.75rem; font-weight: 400; letter-spacing: 0; font-family: var(--nrl-f-body); font-variant-numeric: tabular-nums; opacity: 0.85; }
 .nrl-practice-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 22%, transparent); overflow: hidden; }
 .nrl-practice-bar > i { display: block; height: 100%; background: currentColor; }
 .nrl-practice .nrl-btn.nrl-practice-next { box-shadow: inset 0 0 0 2px var(--nrl-accent); }

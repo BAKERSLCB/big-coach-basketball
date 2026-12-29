@@ -366,6 +366,9 @@ The side that opened Q1 opens the first. Team fouls carry over from the second h
 
 ## 6. Tactics
 
+**Practice** ([#290](https://github.com/ch-leon/big-coach-basketball/issues/290)) makes a side a little better at the offence, defence and set plays it
+works on through the weeks. The rules and what it is worth are in [weekly practice](basketball-practice.md).
+
 ### 6.1 Offence
 
 | Preset | What changes | Costs |
@@ -894,7 +897,8 @@ What the headless runner takes and returns. Stage 1 must produce it; Stage 2 wir
 
 - **Team sheet:** club id, name, two colours; five starters and up to five on the
   bench, each with name, position, the six stats, height, traits, injury risk and
-  starting legs; rotation; offence and defence presets; up to three set plays; captain.
+  starting legs; rotation; offence and defence presets; up to three set plays; how sharp practice has made each of them
+  ([weekly practice](basketball-practice.md)); captain.
 - **Options:** seed, injury rate, length (periods and minutes), the coach's calls and
   plan changes, the rival coach, the difficulty edge. No weather: the game is indoors.
 - **Result:**

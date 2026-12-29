@@ -914,6 +914,21 @@ where and in what order) are data in `src/match/hoops/plays/book.ts`.
 Measured with `npm run balance -- --plan src/match/hoops/balance/plays.json`; the results are in
 [§7 of the match spec](basketball-live-match.md#7-set-plays).
 
+## Practice
+
+What being as sharp as practice gets it is worth to a side ([weekly practice](basketball-practice.md)). It counts in proportion: 50 is worth half.
+Only a side with `sharp` on its sheet uses these, and they add no dice.
+
+| Knob | Value | Moving it |
+|---|---|---|
+| `practice.shot` | 0.8 | An offence at 100: points of make % on every shot from the floor short of a heave. A defence at 100 takes the same off the other side. Up: practice wins more matches |
+| `practice.pass` | 0.2 | The same for passes: points of % on each one getting there |
+| `practice.play` | 3 | A set play at 100: points of suit, on top of what the five give it, so times `play.suit` on a screen, seal or pop and times `play.suitDrive` on a drive |
+
+What a week adds and takes is the club's, not the match's: `PRACTICE` in `src/data/practice.ts` (25 on what they practise, a tenth off the rest).
+
+MEASURED_HERE
+
 ## Playing the clock (§5.10)
 
 `src/match/hoops/endgame.ts`. "The match" is the last quarter or an overtime.
