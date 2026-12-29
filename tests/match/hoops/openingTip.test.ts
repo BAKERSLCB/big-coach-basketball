@@ -251,6 +251,22 @@ describe('the opening jump', () => {
     }
   });
 
+  it.each(cases)('starts the bounce from the same grip when a slow paint skips the catch in %s v %s', (home, away, seed, _, guard) => {
+    const { draw, snaps } = opening(home, away, seed);
+    for (const t of [23.8, 23.96]) {
+      const first = t + 1 / 15 / TICK_S;
+      const frame = (skip: boolean) => {
+        const stage = new Stage(snaps[0]!);
+        draw(stage, t);
+        if (!skip) draw(stage, t + 2 / 3, 2 / 3);
+        draw(stage, first, skip ? 4 / 3 : 2 / 3);
+        expect(stage.bodies[guard]!.picture.anim).toBe('dribble');
+        return stage.ball;
+      };
+      expect(frame(true)).toEqual(frame(false));
+    }
+  });
+
   it('paints both jumpers in time even on a busy frame', () => {
     const { draw, snaps } = opening('red', 'blue', 2);
     const stage = new Stage(snaps[0]!);

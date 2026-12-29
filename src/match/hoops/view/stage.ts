@@ -463,7 +463,11 @@ export class Stage {
     const timing = pick.show?.quick ? FINISH : SHOW;
     const airborne = (!!pick.show && pick.show.s < timing.land) || beaten(now, ctx.moments, i, ctx.time);
     const aim = pick.swipe && !pick.faceHoop && ctx.approach ? ctx.approach : now;
-    const tipPush = pick.anim === 'dribble' && prev.ball.kind === 'held' && prev.ball.by === i && openingCatch(prev);
+    // On a slow display the guard can go straight from reaching for the
+    // tap to pushing it down. Recover the same grip as on a single step.
+    const tipPush = pick.anim === 'dribble' && p.slot === 0 && now.possession === 1 && now.phase === 'bring-up'
+      && ((prev.ball.kind === 'held' && prev.ball.by === i && openingCatch(prev))
+        || (!jumped && b.picture.anim === 'hold' && !b.picture.ball));
     if (!(airborne && b.airborne && !jumped) && lookAt(aim, i, pick, vec)) {
       // A seal or a nod can start in a facing dead band. Anchor it to the same
       // end on a seek as in play, independent of which way he arrived.
