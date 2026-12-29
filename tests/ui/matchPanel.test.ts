@@ -1,7 +1,7 @@
 // tests/ui/matchPanel.test.ts — what a coach has over a club match (#291): four buttons while it plays, his
 // five and the plan at a break, and pages that hold the match and leave it as it was.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { DEFAULT_TACTICS, OFFENCES, OFFENCE_BLURB } from '../../src/match/club/plans';
+import { DEFAULT_TACTICS, OFFENCES, OFFENCE_BLURB, type Sharpness } from '../../src/match/club/plans';
 import type { WatchMode } from '../../src/match/hoops/highlights/watch';
 import type { ManView } from '../../src/match/hoops/snapshot';
 import { MatchPanel, type MatchPanelView } from '../../src/ui/matchPanel';
@@ -19,11 +19,11 @@ const man = (place: number | null, over: Partial<ManView> = {}): ManView => ({
   id: place ?? 5, side: 'home', pos: 'PG', num: 7, name: `Man ${place}`, fouls: 0, trouble: false, out: false, hurt: false, legs: 80, gas: 100, played: 0, place, ...over,
 });
 
-function panel(over: Partial<MatchPanelView> = {}, waiting: 'break' | 'run' | null = null) {
+function panel(over: Partial<MatchPanelView> = {}, waiting: 'break' | 'run' | null = null, sharp?: Sharpness) {
   const goOn = vi.fn();
   const hooks = { toggle: vi.fn(), speed: vi.fn(), plan: vi.fn(), hold: vi.fn(() => goOn), skip: vi.fn(), saveAndExit: vi.fn(), mute: vi.fn() };
   const watch = { mode: 'highlights' as WatchMode, progress: '3 of 12', off: false, waiting, choose: vi.fn() };
-  const p = new MatchPanel(DEFAULT_TACTICS, hooks, {} as never, watch);
+  const p = new MatchPanel(DEFAULT_TACTICS, hooks, {} as never, watch, sharp);
   const view: MatchPanelView = { playing: !waiting, go: waiting ? 'Play on' : 'Play', speed: 1, muted: false, tactics: DEFAULT_TACTICS, finished: false, scouting: false, men: [0, 1, 2, 3, 4, null].map((n) => man(n)), ...over };
   p.sync(view, 0);
   const node = (p as unknown as { root: StubNode }).root;
@@ -145,4 +145,13 @@ it('says fouls, trouble and tired legs in more than colour', () => {
   expect(first!.querySelector('.nrl-mp-legs')!.getAttribute('aria-label')).toBe('Legs 20%');
   expect(first!.hasAttribute('data-tired')).toBe(true);
   expect(second!.hasAttribute('data-tired')).toBe(false);
+});
+
+it('shows how sharp a side that practises is at each choice, and nothing for one that does not', () => {
+  const { at, page } = panel({}, 'break', { [DEFAULT_TACTICS.offence]: 58.2 });
+  expect(at('[data-plan="offence"]').textContent).toContain('Offence · 58');
+  expect(at('[data-plan="defence"]').textContent).toContain('Defence · 0');
+  at('[data-plan="offence"]').click();
+  expect(page.querySelector(`[data-pick="${DEFAULT_TACTICS.offence}"]`)!.textContent).toContain(' · 58');
+  expect(panel({}, 'break').at('[data-plan="offence"]').textContent).not.toContain('·');
 });

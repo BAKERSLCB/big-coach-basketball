@@ -25,7 +25,7 @@ always on show.
 - **Left alone, the team works through the game plan.** It practises whichever thing in his plan is least sharp. That is the
   setting a career starts on, so nobody who ignores the screen falls behind.
 - **It counts this week.** Practice happens before the match, trials included.
-- **The Game plan shows it.** Each offence, defence and set play carries its sharpness, so changing the plan on the night has a price
+- **The Game plan shows it**, and so do the picks at the tip, at a break and in a timeout. Each offence, defence and set play carries its sharpness, so changing the plan on the night has a price
   he can see.
 
 ## 2. What it does in a match
@@ -62,11 +62,11 @@ A career saved before practice existed starts with everything at 0 on both sides
 | | Wanted | Measured |
 |---|---|---|
 | One offence at 100 | 2 to 4 more wins in 100 | +2.8 ± 0.8 |
-| One defence at 100 | 2 to 4 | +1.7 ± 0.8 |
+| One defence at 100 | 2 to 4 | +2.7 ± 0.8 |
 | Three set plays at 100 | 1 to 4 | +1.4 ± 0.8 |
-| Two things at 95 v everything at 60 | Under 3 | +0.4 ± 0.8 |
+| Two things at 95 v everything at 60 | Under 3 | +1.0 ± 0.8 |
 | Both sides equally sharp | Every band in the match spec's §12 still met; alley-oops no higher than before practice | No band moved. Alley-oops 2.4 a match with and without |
-| Any rival's share of wins in its league, all sharp | 53% or under | The Blowflies, the strongest, 53.0% ± 0.5; 52.5% ± 0.5 with no practice |
+| Any rival's share of wins in its league, all sharp | 53% or under | The Blowflies, the strongest, 52.9% ± 0.5; 52.5% ± 0.5 with no practice |
 
 ## 6. Numbers and code
 

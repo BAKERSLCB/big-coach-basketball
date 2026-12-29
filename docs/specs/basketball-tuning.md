@@ -935,17 +935,18 @@ three set plays each, shot luck out:
 |---|---|---|
 | Neither side practises | 50.7% ± 0.6 | |
 | Offence at 100 | 53.5% ± 0.6 | +2.8 |
-| Defence at 100 | 52.4% ± 0.6 | +1.7 |
+| Defence at 100 | 53.4% ± 0.6 | +2.7 |
 | Three set plays at 100 | 52.1% ± 0.6 | +1.4 |
-| Two things at 95 v everything at 60 (6,000 matches) | 51.1% ± 0.5 | +0.4 |
-| Both sides at 60 at everything | 50.8% ± 0.6 | nothing |
+| Two things at 95 v everything at 60 | 51.7% ± 0.6 | +1.0 |
+| Both sides at 60 at everything | 49.9% ± 0.6 | nothing |
 
 - A difference between two rows is good to ±0.8.
 - With both sides at 60 every band stands where it did without practice. Three were out before it and are out by the same: shots at the
   rim 42%, points from fast breaks 9.6%, and 2.4 alley-oops a match when both sides run Special Delivery.
-- In the league ([rival clubs](basketball-clubs.md)), all practised to 60: the Blowflies win 53.0% ± 0.5 (6,000 matches), and 52.5% ± 0.5 over the
-  same fixtures with no practice, so they are still right at the 53% limit. The Bluebottles, next in the first run of 240 a pairing, come out at
-  51.0% ± 0.6 (5,600). Nobody else was over 52.8% ± 1.0. Alley-oops are 1.85 a match over the league (1.84 before).
+- In the league ([rival clubs](basketball-clubs.md)), all practised to 60: the Blowflies win 52.9% ± 0.5 (6,000 matches), and 52.5% ± 0.5 over the
+  same fixtures with no practice, so they are still right at the 53% limit. Every pairing was run 240 times just before `practice.guard` went in: the
+  Bluebottles, second there, come out at 51.0% ± 0.6 over 5,600, nobody else was over 52.8% ± 1.0, and alley-oops were 1.85 a match (1.84 before practice).
+- With `practice.guard` at 1, taking back only what an offence adds, a defence at 100 was worth 1.7 wins, under the 2 it should be.
 - `practice.shot` at 2 and `practice.pass` at 0.5, the first guess, made an offence worth far too much (about 10 more wins, 200 matches).
 - A set play that suited the five better instead (more screens and drives coming off, up to 3 points of suit) was worth nothing, and gave more alley-oops.
 
