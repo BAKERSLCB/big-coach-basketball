@@ -154,6 +154,23 @@ describe('defensive arms through the turn', () => {
       }
     });
 
+  it.each(['dive', 'scoop'] as const)('keeps the far elbow outside the grip as a %s rises into the outlet', move => {
+    // Seed 1, #36 at 6640. The quick rise shows beats 7, 9 and 11 in successive pictures.
+    for (const build of ['lean', 'athletic', 'stocky'] as const) for (const view of VIEWS) {
+      const pose = (beat: number) => hooperPose({ ...cast[19].look, build }, {
+        ...base, view, anim: 'hold', moving: false, ball: true, weight: { move, beat },
+      });
+      for (const beat of [7, 8.5, 9]) {
+        const a = pose(beat).farArm, b = pose(beat + 2).farArm;
+        expect(gap(reach(a, 'elbow'), reach(b, 'elbow')), [build, view, beat].join('/')).toBeLessThan(18);
+        expect(gap(b.elbow, b.wrist)).toBeGreaterThan(9);
+      }
+      const q = pose(11);
+      expect(q.farArm.wrist).toEqual([q.ball[0] + 17, q.ball[1] + 1]);
+      expect(q.farArm.elbow[0]).toBeGreaterThan(q.farArm.shoulder[0]);
+    }
+  });
+
   it.each(['strip', 'pick'] as const)('keeps both forearms through the %s and first held beats', swipe => {
     for (const { look } of cast.slice(0, 4)) for (const view of VIEWS) for (let frame = 0; frame < FRAMES.steal; frame++) {
       const q = hooperPose(look, { ...base, view, anim: 'steal', swipe, frame, ball: true, contact: { x: -12, up: 48 } });

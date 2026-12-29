@@ -165,7 +165,13 @@ function loose(solve: Solve, blend: Blend, moveWrist: MoveWrist, f: number, dive
     return open;
   }
   if (f < 7) return blend(reach(true), tuck(), (f - PICKUP.grip) / 2);
-  return f >= PICKUP.last ? base : blend(tuck(), rise(), (f - 7) / 3);
+  if (f >= PICKUP.last) return base;
+  // The palm crosses the shoulder on a quick outlet. Keep the elbow
+  // wide through the rise and leave room for the forearm in profile.
+  const up = rise();
+  up.farArm.elbow = sum(up.farArm.shoulder, 18, 15);
+  keepFold(up.farArm);
+  return blend(tuck(), up, (f - 7) / 3);
 }
 
 /** Keep a bent elbow beside the ribs as a low grip crosses the body.
