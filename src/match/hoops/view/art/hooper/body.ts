@@ -15,7 +15,7 @@ import type { Side } from '../../../court';
 import { KIT_BASE, type SideColours } from '../look';
 import { BALL_R, bareArm, basketball, hoopsLeg, printNumber, seat, singlet } from './kit';
 import { headView, mirroredGlance } from './signal';
-import { holding, type HooperPicture } from './picture';
+import { holding, rimStroke, type HooperPicture } from './picture';
 import { CENTRE, FLOOR, HEIGHT, hooperPose, WIDTH, type Arm, type Pose } from './poses';
 
 /** A painted frame, in the 88-pixel art's pixels: half a match pixel each. */
@@ -79,8 +79,14 @@ function thumbsUp(b: PixelBuffer, arm: Arm, c: Colour): void {
   l(s[0], 1, 4, 6, 5, 12, 4);
 }
 
-function lowerArm(b: PixelBuffer, arm: Arm, c: Colour, a: ChibiLook, cradled?: Pose): void {
-  forearm(b, arm.elbow, arm.wrist, c, a);
+// Both brushes overlap the elbow. With a fully extended arm the
+// overlap alone can draw a spike as long as the player's fingers.
+function elbowCap(elbow: P, toward: P): P {
+  return [elbow[0] + (toward[0] - elbow[0]) / 8, elbow[1] + (toward[1] - elbow[1]) / 8];
+}
+
+function lowerArm(b: PixelBuffer, arm: Arm, c: Colour, a: ChibiLook, cradled?: Pose, elbow = arm.elbow): void {
+  forearm(b, elbow, arm.wrist, c, a);
   if (cradled) basketball(b, cradled.ball, cradled.spin);
   // A fist and an open hand are drawn pointing up, the gripping hand pointing right.
   if (arm.hand === 'fist') fist(b, arm.wrist, arm.aim + 90, c);
@@ -182,7 +188,8 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face, 
   if (farArm.layer === 'top') bareArm(out, farArm.shoulder, farArm.elbow, c, a);
   // On a high release the near elbow passes the ear. Painting the biceps
   // behind the face leaves a detached forearm on top of the hair.
-  const raised = nearArm.layer === 'top' && (p.anim === 'jumpShot' || p.anim === 'layup')
+  const rim = !back && (p.anim === 'dunkHang' || rimStroke(p.anim, p.frame) !== undefined);
+  const raised = nearArm.layer === 'top' && (p.anim === 'jumpShot' || p.anim === 'layup' || rim)
     && nearArm.elbow[1] < neck[1] - 24;
   if (nearArm.layer === 'top' && !raised) bareArm(out, nearArm.shoulder, nearArm.elbow, c, a);
 
@@ -194,10 +201,16 @@ export function paintHooper(h: Hooper, p: HooperPicture, { blink = false, face, 
   else out.blit(straight, 2 * Math.round(top[0] / 2), 2 * Math.round(top[1] / 2));
 
   showGrip?.();
-  if (raised) bareArm(out, nearArm.shoulder, nearArm.elbow, c, a);
+  if (raised) {
+    const elbow = rim ? elbowCap(nearArm.elbow, nearArm.shoulder) : nearArm.elbow;
+    bareArm(out, nearArm.shoulder, elbow, c, a);
+  }
   if (ball && !ballBehind && !cradled && nearArm.layer !== 'over') basketball(out, pose.ball, pose.spin);
   if (farArm.layer === 'top') lowerArm(out, farArm, c, a);
-  if (nearArm.layer === 'top') lowerArm(out, nearArm, c, a, cradled);
+  if (nearArm.layer === 'top') {
+    const elbow = raised && rim ? elbowCap(nearArm.elbow, nearArm.wrist) : nearArm.elbow;
+    lowerArm(out, nearArm, c, a, cradled, elbow);
+  }
   out.outline(ink);
   const sprite = reduce(out, 2);
   return p.left ? reflected(sprite) : sprite;

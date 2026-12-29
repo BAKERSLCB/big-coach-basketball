@@ -327,6 +327,14 @@ clock. The game still chooses every basket, miss, foul, steal and rebound.
   lift, bring the ball through the centre as the shoulders turn and carry the wrists with it.
   In a match a regular takeoff peaks near the backboard and the descent starts 61% through
   the flight. Keep the original catch height for a lob and the full jump in a contest or reel.
+- **Over the brow** ([#213](https://github.com/ch-leon/big-coach-basketball/issues/213)).
+  On a one-handed finish, two-handed finish or windmill, the shoulder rises and
+  the elbow moves forward with the wrist. Keep both arm segments visible over
+  the hair, the eyes clear and the hand on its original contact point. Carry
+  the bend through the first swing, including the contest's direct cut to the
+  ring. In Big Prawns v Blowflies, watch #5 from the front at 7026–7029 in
+  seed 5 and #8 at 11396–11399 in seed 4. Compare #19 in profile in Red v Blue
+  seed 1 at 446–449 and the miss by #32 in seed 5 at 7322.
 - **Miss.** The same hand leaves the ball at the ring, opens and comes down. The feet plant in
   0.15 seconds. A rebound or other live assignment can take over. A missed dunk earns no word,
   hang, fall or cheers for scoring. A raised hand on the far side takes the bounce over

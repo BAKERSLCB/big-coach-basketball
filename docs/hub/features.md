@@ -67,6 +67,11 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **At the rim.** On a one-handed slam, two-handed finish or windmill,
+  the dunker brings his elbow forward with the ball. Follow the bend in
+  his arm as he takes the ring and swings underneath
+  ([#213](https://github.com/ch-leon/big-coach-basketball/issues/213)).
+
 - **The first tap.** Follow both centres off the floor. One hand gets to
   the ball first and taps it straight to the guard. The name of the winner
   appears above the play so you can still see the touch
