@@ -938,7 +938,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     if (p.side === s.offence) return set(out, 'hold', 0, 0, true);
     // Stay low until the tap clears his head, then turn to run back.
     // A full-width shuffle at the catch puts his palm through the pass.
-    return set(out, 'run', cycleFrame('run', motion.cycle), 0, null);
+    return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, null);
   }
 
   if (b.kind === 'pass' && b.passer === i) {

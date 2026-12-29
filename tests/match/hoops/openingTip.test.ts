@@ -137,6 +137,19 @@ describe('the opening jump', () => {
     }
   });
 
+  it.each([
+    ['red.tight.legs60', 'blue', 3, 0],
+    ['blue', 'red.tight.legs60', 7, 5],
+  ] as const)('keeps the tired guard in his own stride as he retreats in %s v %s', (home, away, seed, defender) => {
+    const { snaps, draw } = opening(home, away, seed);
+    const stage = new Stage(snaps[0]!);
+    for (let t = 22; t <= 25; t++) {
+      draw(stage, t);
+      expect(stage.bodies[defender]!.picture.anim).toBe('trudge');
+      expect(distances(stage, defender).head).toBeGreaterThan(10);
+    }
+  });
+
   it.each(cases)('both centres spring and land as the ball clears their faces in %s v %s', (home, away, seed) => {
     for (const heights of [[180, 216], [216, 180]] as const) {
       const { snaps, draw } = opening(home, away, seed, heights);
