@@ -676,7 +676,8 @@ function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, m
     case 'trail':
       return solve(a, view, {
         ...feet, dip: 10 + bob, lean: 18, tilt: -6, head: 6,
-        nearArm: { to: [-14 - 5 * swing, 24], bend: [-1, 0], hand: 'fist' }, farArm: open(40, -8 + 6 * swing, false),
+        // The low fist opens into the balancing palm of a closeout.
+        nearArm: { to: [-14 - 5 * swing, 24], bend: [0, 1], hand: 'fist' }, farArm: open(40, -8 + 6 * swing, false),
       });
     case 'drop':
       return solve(a, view, {

@@ -47,6 +47,20 @@ describe('defensive arms through the turn', () => {
     }
   });
 
+  it('keeps the low elbow on its arc when the chaser plants for a closeout', () => {
+    for (const left of [false, true]) for (const view of VIEWS) {
+      const look = cast[0].look;
+      const close = hooperPose(look, { ...base, left, view, anim: 'contest', challenge: 'close', frame: 0 }).nearArm;
+      for (let frame = 0; frame < FRAMES.trail; frame++) {
+        const trail = hooperPose(look, { ...base, left, view, anim: 'trail', frame }).nearArm;
+        // The profile opens farther than the front. In either view the
+        // elbow should follow the hand without overtaking it.
+        const hand = gap(reach(trail, 'wrist'), reach(close, 'wrist'));
+        expect(gap(reach(trail, 'elbow'), reach(close, 'elbow')), view + '/' + frame).toBeLessThanOrEqual(hand);
+      }
+    }
+  });
+
   it('keeps the low arm bent the same way when a closeout leaves the floor', () => {
     for (const view of VIEWS) {
       const arm = (frame: number) => hooperPose(cast[2].look, { ...base, anim: 'contest', challenge: 'close', view, frame }).nearArm;
