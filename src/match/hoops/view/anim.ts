@@ -6,6 +6,7 @@
 // and nothing allocates when handed an `out`, so the scene calls it every frame.
 //
 // It only reads the match: same snapshot and history, same picture, after a seek too.
+import { openingCatch, openingTap, tipTime } from './opening';
 import { contactLine, contactWeight } from './contactWeight';
 import { TICK_S } from '../../core/engine';
 import { attackDir, depthFrom, hoopOf, zoneOf, type Dir, type Side } from '../court';
@@ -467,17 +468,6 @@ export function sinceDunk(s: HoopsSnapshot, m: Moments, time: number, dir: Dir):
   return sm >= 0 && sm < SHOW.back && attackDir(m.makeSide) === dir && wasDunk(s, m) ? sm : -1;
 }
 
-/** The tip is the only non-setup pass during the first bring-up. */
-export function openingTap(s: HoopsSnapshot): boolean {
-  return s.possession === 1 && s.phase === 'bring-up' && s.ball.kind === 'pass' && !s.ball.setup;
-}
-
-/** The guard has secured the tap and has yet to take his first bounce. */
-export function openingCatch(s: HoopsSnapshot): boolean {
-  const b = s.ball;
-  return b.kind === 'held' && !b.dribbling && s.possession === 1 && s.phase === 'bring-up' && s.players[b.by]!.job === 'receive';
-}
-
 /** How long a passer draws the ball in before it goes, ticks. */
 export const passWind = (b: Extract<HoopsBall, { kind: 'pass' }>): number => Math.min(ANIM.passWind / TICK_S, b.ticks * ANIM.passWindShare);
 
@@ -936,17 +926,18 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   }
   const tap = b.kind === 'pass' && openingTap(s) ? clamp01((t - b.t0) / b.ticks) : -1;
   if (p.slot === 4 && b.kind === 'pass' && tap >= 0) {
-    const frame = b.passer === i ? play(tap, TIP_TOUCH, FRAMES.jumpBall - 1) : TIP_TOUCH - 1 - play(tap, 0, TIP_TOUCH - 1);
+    const u = tipTime(tap);
+    const frame = b.passer === i ? play(u, TIP_TOUCH, FRAMES.jumpBall - 1) : TIP_TOUCH - 1 - play(u, 0, TIP_TOUCH - 1);
     // Let the knees take the weight over the last part of the pass.
-    const down = clamp01(tap / 0.9);
+    const down = clamp01(u / 0.9);
     return set(out, 'jumpBall', frame, ANIM.rebound * (1 - down * down * (3 - 2 * down)), true);
   }
-  if (p.slot === 0 && (tap >= 0.5 || openingCatch(s))) {
+  if (p.slot === 0 && (tap >= (p.side === s.offence ? 0.5 : 2 / 3) || openingCatch(s))) {
     // Keep the receiving guard turned up court through the catch. Looking
     // back at the pass would flip his shoulders twice in two ticks.
     if (p.side === s.offence) return set(out, 'hold', 0, 0, true);
-    // The other guard is turning to run back. A full-width shuffle here
-    // puts his open palm straight through a pass he never touched.
+    // Stay low until the tap clears his head, then turn to run back.
+    // A full-width shuffle at the catch puts his palm through the pass.
     return set(out, 'run', cycleFrame('run', motion.cycle), 0, null);
   }
 

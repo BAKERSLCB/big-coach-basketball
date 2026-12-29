@@ -440,9 +440,7 @@ export class HoopsScene extends Phaser.Scene {
     const dt = r.playing && time > this.lastTime ? Math.min((time - this.lastTime) * TICK_S, (delta / 1000) * r.speed) : 0;
     this.lastTime = time;
     // A seek, a step or a new layout jumps the window; play eases it, and a pause or full time leaves it where it is.
-    // The incoming pass points to the winner. Keep the camera on the toss
-    // until the tap is actually on screen.
-    cameraTarget(l, alpha < 1 && prev.ball.kind === 'toss' ? prev : cur, this.target);
+    cameraTarget(l, cur, this.target, time);
     const jumped = this.lastTick < 0 || cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS || (!r.playing && !cur.finished && cur.tick !== this.lastTick);
     if (jumped) {
       this.cam.x = this.target.x;

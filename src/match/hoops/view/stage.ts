@@ -7,6 +7,7 @@
 // follow the ball through a whole match. World px throughout, unsnapped.
 //
 // It only reads the match. Nothing it does reaches the sim.
+import { openingCatch, openingTap, tipTime } from './opening';
 import { chargeSlide, finishPickup, meetLob } from './contactWeight';
 import { aimResponse, OffBall } from './offBall';
 import { Dribble } from './dribble';
@@ -18,7 +19,7 @@ import { attackDir, hoopAt, hoopOf } from '../court';
 import { HOOPS } from '../knobs';
 import { hooperMen, type LookFor } from './art/hooper/cast';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, beaten, blockContact, canPickOff, contester, cycleRate, dunkCarom, easeLift, isDunk, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, openingCatch, openingTap, passShown, pickAnim, reelDunk, rimCarom, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
+import { ANIM, beaten, blockContact, canPickOff, contester, cycleRate, dunkCarom, easeLift, isDunk, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, passShown, pickAnim, reelDunk, rimCarom, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
 import { BALL_TURNS, hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
 import { CENTRE, FLOOR, hooperPose, WIDTH } from './art/hooper/poses';
 import { swatTarget } from './art/hooper/swat';
@@ -1196,11 +1197,12 @@ export class Stage {
         // jumper and guard. The other travels over two heads before it
         // turns down. Scale the horizontal bend to the actual grip.
         // Roll off the fingers over the first displayed frames.
-        const u = elapsed * (1 - (1 - elapsed) ** 3);
+        const tap = tipTime(elapsed);
+        const u = tap * (1 - (1 - tap) ** 4);
         const across = u * (1 - u);
         const far = now.players[to]!.side === 'away';
-        const bend = far ? (1 - u) * (0.25 + 3.25 * u) : -0.5;
-        const arc = far ? 22.5 - 17.5 * u * u : 4.5 * (1 - u);
+        const bend = far ? (1 - u) * (3 * u - 0.25) : -0.5;
+        const arc = far ? 27 - 17 * u * u : 4.5 * (1 - u);
         o.x = mix(o.x, hand.x, u + across * bend);
         o.ground = mix(o.ground, hand.ground, u);
         o.height = arcLift(HOOPS.tip.peak * LIFT_PX, hand.height, arc, u);

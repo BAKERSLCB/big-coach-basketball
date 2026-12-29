@@ -1197,6 +1197,9 @@ the reach and camera reveal nothing about the winner. At the award the winner
 touches the ball with one hand. The other centre drops away. The first pass
 starts at the touch and finishes in the guard's hands as the centres land.
 Keep one ball through the toss, the pass and the catch, including on a seek.
+Keep the touch visible at 15 frames per second. Frame centre court until
+contact, including when stepping, then follow the pass over the other guard.
+Rewinding from the first dribble must show the same shoulder and catch.
 The simulation still owns the tip, pass, possession and clock.
 
 Check both ends with the feed covered. Big Prawns v Blowflies seed 7 has #54

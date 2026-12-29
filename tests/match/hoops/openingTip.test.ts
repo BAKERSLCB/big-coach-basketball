@@ -9,6 +9,7 @@ import { readMoments } from '../../../src/match/hoops/view/anim';
 import { HooperFrames, PAINT, type Worn } from '../../../src/match/hoops/view/art/hooper/frames';
 import { holding } from '../../../src/match/hoops/view/art/hooper/picture';
 import { CENTRE, FLOOR, hooperPose, type Arm } from '../../../src/match/hoops/view/art/hooper/poses';
+import { cameraTarget, courtToWorld, hoopsLayout, toScreen } from '../../../src/match/hoops/view/layout';
 import { HOOPER_SCALE, Stage } from '../../../src/match/hoops/view/stage';
 
 const cases = [
@@ -62,6 +63,35 @@ function distances(stage: Stage, i: number) {
 }
 
 describe('the opening jump', () => {
+  it.each(cases)('keeps the tap visible in %s v %s when the display drops to 15 Hz', (home, away, seed, winner) => {
+    const { snaps, draw } = opening(home, away, seed);
+    const stage = new Stage(snaps[0]!);
+    // At normal speed the next paint can land anywhere in this interval.
+    for (let sample = 0; sample <= 16; sample++) {
+      const t = 18 + sample / 16 / 15 / TICK_S;
+      draw(stage, t);
+      expect(distances(stage, winner).lead, 'winning fingers at ' + t).toBeLessThan(4.5);
+      expect(distances(stage, winner === 4 ? 9 : 4).lead).toBeGreaterThan(6);
+    }
+  });
+
+  it.each(cases)('holds centre court through the touch when stepping %s v %s', (home, away, seed) => {
+    const { snaps } = opening(home, away, seed);
+    for (const l of [hoopsLayout({ w: 844, h: 390 }), hoopsLayout({ w: 667, h: 375 })]) {
+      const ball = snaps[17]!.ballAt;
+      const centre = courtToWorld(ball.x, ball.y);
+      let cam = cameraTarget(l, snaps[17]!);
+      expect(toScreen(l, cam, centre).x).toBeCloseTo(l.court.x + l.court.w / 2);
+      expect(cameraTarget(l, snaps[18]!, undefined, 17.9)).toEqual(cam);
+      expect(cameraTarget(l, snaps[18]!)).toEqual(cam);
+      for (let t = 19; t <= 24; t++) {
+        const next = cameraTarget(l, snaps[t]!);
+        expect(Math.hypot(next.x - cam.x, next.y - cam.y) * l.artPx, 'step ' + t).toBeLessThan(20);
+        cam = next;
+      }
+    }
+  });
+
   it.each(cases)('%s v %s has one fingertip tap and one catch', (home, away, seed, winner, guard) => {
     const { snaps, history, draw } = opening(home, away, seed);
     expect(history.find(e => e.kind === 'tip-off')).toMatchObject({ tick: 18, player: winner });
@@ -81,9 +111,6 @@ describe('the opening jump', () => {
       expect(touch.off).toBeGreaterThan(14);
       expect(distances(stage, winner === 4 ? 9 : 4).lead).toBeGreaterThan(6);
     }
-    // Contact must be legible even if the display misses the exact event.
-    draw(stage, 18 + 1 / 3);
-    expect(distances(stage, winner).lead).toBeLessThan(4.5);
     draw(stage, 23.999);
     const { x, ground, height } = stage.ball;
     draw(stage, 24);
@@ -95,6 +122,8 @@ describe('the opening jump', () => {
     ['big-prawns', 'blowflies', 2],
   ] as const)('keeps the receiving guard turned up court in %s v %s', (home, away, seed) => {
     const { snaps, draw } = opening(home, away, seed);
+    // Even a tall opponent in the passing lane has to fit under the arc.
+    for (const s of snaps) s.men[s.players[0]!.man]!.heightCm = 203;
     const stage = new Stage(snaps[0]!);
     expect(snaps[18]!.ball).toMatchObject({ receiver: 5 });
     for (let k = 18 * 3; k <= 25 * 3; k++) {
@@ -102,6 +131,7 @@ describe('the opening jump', () => {
       expect(stage.bodies[5]!.picture, 'guard at ' + k / 3).toMatchObject({ view: 'back', left: true });
       if (k <= 24 * 3) {
         const other = distances(stage, 0);
+        expect(other.head, 'other guard at ' + k / 3).toBeGreaterThan(10);
         expect(Math.min(other.lead, other.off), 'other guard at ' + k / 3).toBeGreaterThan(4);
       }
     }
