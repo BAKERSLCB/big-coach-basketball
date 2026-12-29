@@ -41,6 +41,9 @@ export interface CallChoice {
 export interface CallMenu {
   /** On the button. */
   label: string;
+  /** Calls and timeouts left, and what is on or coming instead of a new one. */
+  all: number;
+  on: string | null;
   /** Under the card's heading. */
   left: string;
   choices: CallChoice[];
@@ -63,6 +66,8 @@ export function callMenu(s: HoopsSnapshot, side: Side, made: readonly Pick<CallI
   });
   const on = asked ? CALL_NAMES[asked.call as LiveCall] : c.active ? CALL_NAMES[c.active.call] : null;
   return {
+    all: c.live + c.timeouts,
+    on: stop ? 'Timeout coming' : on,
     label: stop ? 'Timeout coming' : on ?? `Make a call (${c.live + c.timeouts})`,
     left: `${count(c.live, 'call')} and ${count(c.timeouts, 'timeout')} left this half`,
     choices,
@@ -121,8 +126,8 @@ export class CallSheet {
   private wasPlaying = false;
   private last = '';
 
-  /** `short`: the button has little room. */
-  constructor(private readonly host: CallHost, cls: string, private readonly short = false) {
+  /** `short`: the button has little room. `face` paints it another way. */
+  constructor(private readonly host: CallHost, cls: string, private readonly short = false, private readonly face?: (b: HTMLButtonElement, m: CallMenu) => void) {
     ensureStyles();
     this.huddle = new TimeoutHuddle(host.side, host.huddle);
     this.button = button('', () => this.show(), { class: cls });
@@ -157,12 +162,16 @@ export class CallSheet {
     if (through !== undefined) this.huddle.sync(cur.phase === 'timeout' && cur.tick > through ? prev : cur, history);
     const m = this.menu();
     const { finished } = this.host.runner;
+    // Sent on from somewhere else, such as the tip: it does not play on under the card.
+    if (this.open && this.host.runner.playing) this.close(false);
     const key = `${m?.label}|${finished}`;
     if (key === this.last) return;
     this.last = key;
     this.button.hidden = !m;
     this.button.disabled = finished;
-    this.button.textContent = `📣 ${(this.short && m?.label.replace('Make a call', 'Call')) || (m?.label ?? '')}`;
+    if (this.face) {
+      if (m) this.face(this.button, m);
+    } else this.button.textContent = `📣 ${(this.short && m?.label.replace('Make a call', 'Call')) || (m?.label ?? '')}`;
     if (finished && this.open) this.close();
   }
 
@@ -330,7 +339,7 @@ function ensureStyles(): void {
 }
 .cs-huddle canvas { display: block; margin: auto; image-rendering: pixelated; }
 .cs-card {
-  position: fixed; box-sizing: border-box; z-index: 32; pointer-events: auto; overflow-y: auto; overscroll-behavior: contain;
+  position: fixed; box-sizing: border-box; z-index: 34; pointer-events: auto; overflow-y: auto; overscroll-behavior: contain;
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px calc(10px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 10px;
   background: #0d1222; color: #fff; font-family: sans-serif; line-height: 1.25;

@@ -519,7 +519,8 @@ works with reduced motion, which keeps the existing zoom and shake effects off.
 The zoom is the largest whole
 number of canvas pixels per art pixel at which 260 × 150 world px (`SET_VIEW`, a half-court
 set) still fits: a standing player is about 74 CSS px at 844 × 390. Upright the window is
-capped at 350 world px high, and the panel takes the rest.
+capped at 350 world px high, and the panel takes the rest. In a club match the court is painted over the whole
+screen (`full` in `hoopsLayout`): the play is still framed clear of the score, the notch and the home bar, and at least as large.
 
 ## The picture clock
 

@@ -20,6 +20,7 @@ function match(want: WatchMode, at = 0, returning = false) {
   const record = () => recordMatch(factory, SEED);
   const watch = new Watch(undefined, () => results.push(runner.tick));
   const club = new ClubWatch(watch, { runner, record, side: 'home' }, want, (m) => kept.push(m), returning ? { returning: true } : undefined);
+  runner.onStep = () => { watch.stepped(runner); club.stepped(); };
   if (at) runner.seek(at);
   const frame = (): void => { runner.update(50); watch.frame(); };
   const toStop = (): number => {
@@ -126,4 +127,40 @@ it('introduces the five only at a fresh, watched tip (#226)', () => {
     m.runner.pause();
     expect(m.club.introduce).toBe(false);
   }
+});
+
+it('a full match stops at every break for the plan, and goes on when he plays on', () => {
+  const m = match('full');
+  m.club.start();
+  let stops = 0;
+  for (let i = 0; !m.runner.finished && i < 50_000; i++) {
+    m.runner.update(400);
+    m.watch.frame();
+    if (m.club.waiting !== 'break') continue;
+    expect(m.runner.cur.phase).toBe('interval');
+    expect(m.club.go).toBe('Play on');
+    stops++;
+    m.club.toggle();
+    expect([m.club.waiting, m.club.playedOn]).toEqual([null, true]);
+  }
+  expect(m.runner.finished).toBe(true);
+  expect(stops).toBe(m.record().periods - 1);
+});
+
+it('a full match picked up at a break is still waiting there', () => {
+  const first = match('full');
+  first.club.start();
+  first.toStop();
+  const again = match('full', first.runner.tick, true);
+  again.club.resume();
+  expect([again.club.waiting, again.runner.playing]).toEqual(['break', false]);
+  again.club.toggle();
+  expect(again.runner.playing).toBe(true);
+});
+
+it('Skip goes to the result this once, and keeps how he watches', () => {
+  const m = match('highlights');
+  m.club.start();
+  m.club.skip();
+  expect([m.runner.finished, m.results.length, m.club.mode, m.kept]).toEqual([true, 1, 'highlights', []]);
 });

@@ -123,7 +123,8 @@ export class Scoreboard {
   private readonly shot = el('span', { class: 'hb-shot' });
   private last = '';
 
-  constructor(identity?: CourtIdentity) {
+  /** `tags`: three letters a side, where the board floats over the court and has no room for names. */
+  constructor(identity?: CourtIdentity, private readonly tags?: Readonly<Record<Side, string>>) {
     ensureStyles();
     const part = (k: Side): { team: HTMLElement; name: HTMLElement; score: HTMLElement; fouls: HTMLElement; stops: HTMLElement; bars: HTMLElement[] } => {
       const crest = identity ? [crestEl(identity, k)] : [];
@@ -152,6 +153,7 @@ export class Scoreboard {
     s.fontSize = `${l.boardPx}px`;
     this.root.setAttribute('data-orient', l.orientation);
     this.root.toggleAttribute('data-compact', compact(l));
+    this.root.toggleAttribute('data-float', l.full);
     for (const k of ['home', 'away'] as const) this.parts[k].name.style.fontSize = `${nameRoom(l).px}px`;
   }
 
@@ -162,7 +164,7 @@ export class Scoreboard {
     this.last = key;
     for (const k of ['home', 'away'] as const) {
       const p = this.parts[k];
-      p.name.textContent = m[k].name;
+      p.name.textContent = this.tags?.[k] ?? m[k].name;
       p.name.setAttribute('aria-label', m[k].full);
       p.score.textContent = m[k].score;
       p.team.toggleAttribute('data-ball', m[k].ball);
@@ -231,6 +233,8 @@ function ensureStyles(): void {
 .hb-board[data-compact] .hb-team { padding-right: ${2 * SIZE.compact.pad - SIZE.landscape.pad}px; gap: 2px; }
 .hb-board[data-compact] .hb-clock { flex-basis: ${SIZE.compact.clock}px; padding: 0 3px; gap: 2px; }
 .hb-board[data-compact] .hb-fouls { padding-inline: 3px; }
+.hb-board[data-float] { padding-block: 0; }
+.hb-board[data-float] > * { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
 .hb-board[data-orient='portrait'] .hb-team { flex-wrap: wrap; align-content: flex-start; gap: 1px 6px; padding: 1px ${SIZE.portrait.pad}px 0; }
 .hb-board[data-orient='portrait'] .hoops-crest { position: absolute; left: 50%; bottom: 5px; margin-left: -${CREST_PX / 2}px; }
 .hb-board[data-orient='portrait'] .hb-name { max-width: calc(100% - ${BALL}px); }

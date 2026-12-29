@@ -1,8 +1,10 @@
 // src/match/club/watching.ts — how the coach watches a club match, from the tip or from where he
 // left it. DOM-free. Watch (hoops/highlights/watch.ts) does the watching; this adds what a match that
-// counts needs: a choice made before the tip, one way off from it, and no way back once it is over.
+// counts needs: a choice made before the tip, one way off from it, and no way back once it is over. It
+// also stops a full match at each quarter break, as the highlights do: that is where the coach sets his plan.
 import type { CallInput, PlanInput } from './plans';
 import type { Watch, Watched, WatchMode } from '../hoops/highlights/watch';
+import type { HoopsSnapshot } from '../hoops/snapshot';
 
 /** How a match opens until the coach picks another way. */
 export const WATCH_FIRST: WatchMode = 'highlights';
@@ -17,7 +19,12 @@ interface Prior {
   plans?: readonly PlanInput[];
 }
 
+/** A quarter has ended on this very tick, with more to play. */
+const justEnded = (s: HoopsSnapshot): boolean => s.phase === 'interval' && s.events.some((e) => e.kind === 'quarter-end' && e.tick === s.tick);
+
 export class ClubWatch {
+  /** The break a full match is waiting at. */
+  private breakAt: number | null = null;
   private playedOnAt: number | null = null;
   private readonly fresh: boolean;
 
@@ -45,7 +52,19 @@ export class ClubWatch {
   get mode(): WatchMode { return this.want; }
   get progress(): string { return this.watch.progress; }
   get off(): boolean { return this.watch.off; }
-  get waiting(): Watch['waiting'] { return this.watch.waiting; }
+  get waiting(): Watch['waiting'] {
+    const { runner } = this.on;
+    return this.watch.waiting ?? (this.want === 'full' && this.breakAt === runner.tick && !runner.playing ? 'break' : null);
+  }
+
+  /** After every tick. True as a full match stops at a break. */
+  stepped(): boolean {
+    const { runner } = this.on;
+    if (this.want !== 'full' || this.watch.skipping || !runner.playing || runner.finished || !justEnded(runner.cur)) return false;
+    this.breakAt = runner.tick;
+    runner.pause();
+    return true;
+  }
 
   /** Nothing has been played: the scout report is up, or he has put it away. */
   get atTip(): boolean {
@@ -69,6 +88,11 @@ export class ClubWatch {
     this.want = mode;
     this.chosen(mode);
     if (!tip || mode === 'result') this.start();
+  }
+
+  /** Straight to the result, this once: the next match is watched as he has it set. */
+  skip(): void {
+    this.watch.choose('result');
   }
 
   /** Off it goes, watched the way he wants. */
@@ -104,6 +128,10 @@ export class ClubWatch {
     // Watch.stepped now holds the exact tick, even at high speed.
     // Earlier stops have already been answered.
     if (this.want === 'highlights') this.watch.choose('highlights', this.playedOn ? 0 : 1);
+    else if (justEnded(runner.cur) && !this.playedOn) {
+      this.watch.choose('full');
+      this.breakAt = runner.tick;
+    }
     else this.start();
   }
 }

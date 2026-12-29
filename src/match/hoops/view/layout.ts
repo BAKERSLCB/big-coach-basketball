@@ -84,6 +84,8 @@ export interface HoopsLayout {
   board: Rect;
   court: Rect;
   panel: Rect;
+  /** The court is painted over the whole screen, under everything else. `court` is still what is framed: the part nothing sits on. */
+  full: boolean;
   /** Canvas px per CSS px the layout was made for. */
   density: number;
   /** The camera: canvas px per art px, always a whole number. */
@@ -134,8 +136,9 @@ export function zoomFor(w: number, h: number, density: number): number {
 }
 
 /** The panel runs under the insets on its own edges and pads itself clear of them; the board and court stay out of them. */
-export function hoopsLayout(vp: Viewport, safe: Insets = NO_INSETS, density = 1): HoopsLayout {
+export function hoopsLayout(vp: Viewport, safe: Insets = NO_INSETS, density = 1, full = false): HoopsLayout {
   const d = density > 0 ? density : 1;
+  if (full) return fullLayout(vp, safe, d);
   if (vp.h >= vp.w) {
     const board: Rect = { x: 0, y: safe.top, w: vp.w, h: BOARD_PORTRAIT };
     const top = board.y + board.h;
@@ -153,7 +156,18 @@ export function hoopsLayout(vp: Viewport, safe: Insets = NO_INSETS, density = 1)
   return finish(vp, 'landscape', board, court, panel, d, zoomFor(court.w, court.h, d));
 }
 
-function finish(vp: Viewport, orientation: HoopsLayout['orientation'], board: Rect, court: Rect, panel: Rect, density: number, zoom: number): HoopsLayout {
+/** A club match: the score floats over the top left corner, and the panel is a sheet from the right that is only there when it is opened. */
+const FULL = { edge: 8, board: 380, sheet: 320 } as const;
+function fullLayout(vp: Viewport, safe: Insets, d: number): HoopsLayout {
+  const w = Math.max(0, vp.w - safe.left - safe.right);
+  const board: Rect = { x: safe.left, y: safe.top + FULL.edge, w: Math.min(w, FULL.board), h: BOARD_LANDSCAPE };
+  const top = board.y + board.h;
+  const court: Rect = { x: safe.left, y: top, w, h: Math.max(0, vp.h - top - safe.bottom) };
+  const side = Math.min(w, FULL.sheet) + safe.right;
+  return finish(vp, vp.h >= vp.w ? 'portrait' : 'landscape', board, court, { x: vp.w - side, y: 0, w: side, h: vp.h }, d, zoomFor(court.w, court.h, d), true);
+}
+
+function finish(vp: Viewport, orientation: HoopsLayout['orientation'], board: Rect, court: Rect, panel: Rect, density: number, zoom: number, full = false): HoopsLayout {
   const artPx = zoom / density;
   return {
     vp,
@@ -161,6 +175,7 @@ function finish(vp: Viewport, orientation: HoopsLayout['orientation'], board: Re
     board,
     court,
     panel,
+    full,
     density,
     zoom,
     artPx,
