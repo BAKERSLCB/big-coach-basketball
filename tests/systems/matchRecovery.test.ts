@@ -10,7 +10,7 @@ import { initLeague } from '../../src/systems/fixtures';
 import { registerEconomySystem } from '../../src/systems/economy';
 import { registerTrainingSystem } from '../../src/systems/training';
 import { MATCH_RESTARTED_TEXT, registerPlayerMatchSystem, resumePlayerMatch } from '../../src/systems/matchday';
-import { isLiveMatchRecord, liveMatchSameRules, peelLiveMatchExport, readLiveMatch, writeLiveMatch } from '../../src/systems/liveMatchRecord';
+import { isLiveMatchRecord, liveMatchSameRules, peelLiveMatchExport, readLiveMatch, setLiveMatchWatch, writeLiveMatch } from '../../src/systems/liveMatchRecord';
 import { isMatchEngineIdentity, matchEngineIdentity } from '../../src/systems/matchEngineIdentity';
 import { activePack } from '../../src/content';
 import { HOOPS } from '../../src/match/hoops/knobs';
@@ -300,4 +300,13 @@ it.each(['highlights', 'full', 'result'] as const)('keeps an injury change in Ne
   expect(live.lineupNotice).toBe(watch === 'result' ? undefined : changes[0]!.text);
   expect(!!changes[0]!.quiet).toBe(watch !== 'result');
   expect(readLiveMatch()).not.toHaveProperty('lineupNotice');
+});
+
+it('a way of watching chosen in Settings reaches the match that is parked, and makes none (#291)', () => {
+  setLiveMatchWatch('full');
+  expect(readLiveMatch()).toBeNull();
+  const parked = { season: 1, week: 1, round: 1, homeId: 'a', awayId: 'b', seed: 5, plans: [], tick: 40, watch: 'highlights' as const };
+  expect(writeLiveMatch(parked)).toBe(true);
+  setLiveMatchWatch('full');
+  expect(readLiveMatch()).toEqual({ ...parked, watch: 'full' });
 });

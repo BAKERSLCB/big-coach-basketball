@@ -174,7 +174,7 @@ export class BannerStrip {
   place(l: HoopsLayout): void {
     const s = this.root.style;
     s.left = `${l.court.x + 8}px`;
-    s.bottom = `${l.vp.h - l.court.y - l.court.h + 8}px`;
+    s.bottom = `${l.vp.h - l.court.y - l.court.h + (l.full ? 64 : 8)}px`;
     s.maxWidth = `${Math.min(l.court.w - 16, 340)}px`;
     s.fontSize = `${l.panelPx}px`;
   }

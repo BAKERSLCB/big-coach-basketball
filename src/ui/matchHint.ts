@@ -10,7 +10,7 @@ import { hintsArmed, markHintSeen } from './tutorial';
 
 export const CALL_HINT = 'match-call';
 export const CALL_HINT_TEXT = {
-  break: (coach: string): string => `End of the quarter, ${coach}. Make a call or change the plan if you like, then Play on.`,
+  break: (coach: string): string => `End of the quarter, ${coach}. Change the plan or make a call if you like, then Play on.`,
   run: (coach: string): string => `They're on a run, ${coach}. Make a call: a timeout stops it.`,
 } as const;
 
@@ -46,8 +46,9 @@ export class CallHint {
   place(l: HoopsLayout): void {
     this.layout = l;
     if (!this.card) return;
-    const w = Math.min(l.court.w - 16, 460);
-    Object.assign(this.card.style, { left: `${l.court.x + (l.court.w - w) / 2}px`, width: `${w}px`, top: `${l.court.y + 8}px` });
+    // Clear of the sheet that opens at a break, and under the line of commentary.
+    const w = Math.min(l.panel.x - l.court.x - 16, 460);
+    Object.assign(this.card.style, { left: `${l.court.x + 8}px`, width: `${w}px`, top: `${l.court.y + 40}px` });
   }
 
   private hide(): void {

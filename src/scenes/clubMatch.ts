@@ -36,6 +36,7 @@ import { aboveTicker, Ticker } from '../match/hoops/view/ticker';
 import { Commentary } from '../match/hoops/words/commentary';
 import { setMatchBack } from '../ui/back';
 import { MATCH_NOT_SAVED_TEXT, MATCH_SAVED_TEXT } from '../ui/hud';
+import { teamTags } from '../ui/teamTag';
 import { CLUB_SPEEDS, MatchPanel, type ClubSpeed } from '../ui/matchPanel';
 import { callHinted, CallHint, markCallHinted } from '../ui/matchHint';
 import { setMatchColours } from '../ui/matchParts';
@@ -138,6 +139,7 @@ export class ClubMatchScene extends HoopsScene {
       canJoinBench: (man) => !!this.sides.men[man]?.entry?.id,
       // Draw from that day's sheet, even if a junior has grown since.
       lookFor: (man) => sheetFigure(this.sides.men[man.id]?.entry, man.rosterKey),
+      full: true,
       onLayout: (l) => this.place(l),
     });
   }
@@ -145,7 +147,8 @@ export class ClubMatchScene extends HoopsScene {
   override create(): void {
     document.body.classList.add(MATCH_ACTIVE_CLASS);
     const { fixture, home, away, live } = this.match;
-    this.board = new Scoreboard(this.venue.identity);
+    const [homeTag, awayTag] = teamTags(home.name, away.name);
+    this.board = new Scoreboard(this.venue.identity, { home: homeTag, away: awayTag });
     this.strip = new BannerStrip();
     this.ticker = new Ticker();
     this.booth = new SoundBooth(matchSound());
@@ -159,6 +162,12 @@ export class ClubMatchScene extends HoopsScene {
       },
       speed: (s) => { this.runner.setSpeed(s); this.saveProgress(); },
       plan: (t) => this.changePlan(t),
+      hold: () => {
+        const was = this.runner.playing;
+        this.runner.pause();
+        return () => { if (was && !this.runner.finished) this.watching.playOn(); };
+      },
+      skip: () => this.watching.skip(),
       saveAndExit: () => this.saveAndExit(),
       mute: () => this.mute(),
     }, {
@@ -184,6 +193,7 @@ export class ClubMatchScene extends HoopsScene {
     } else {
       const mine = live.planSide, theirs = mine === 'home' ? 'away' : 'home';
       this.scout = new ScoutCard(this.sides[theirs].name, scoutReport(this.sides[mine], this.sides[theirs], facilityLevel(getState(), 'videoRoom')), () => this.watching.start());
+      this.scout.plan(this.panel.tiles());
       this.parts.push(this.scout);
     }
     this.savedTick = this.runner.tick;
@@ -219,6 +229,8 @@ export class ClubMatchScene extends HoopsScene {
     this.strip.read(cur, seen);
     this.words.hear(cur, seen, this.strip.tallied);
     if (seen) this.watch.stepped(this.runner);
+    // Kept at once: there is no next tick to save before the page can close.
+    if (seen && this.watching.stepped()) this.saveProgress();
     if (seen && (tick - this.savedTick) * TICK_S >= SAVE_EVERY_S) this.saveProgress();
   }
 
@@ -234,7 +246,7 @@ export class ClubMatchScene extends HoopsScene {
     this.scout?.label(this.watching.go === 'Result' ? 'See the result' : 'Tip off');
     this.scout?.sync(r);
     this.panel?.sync({
-      playing: r.playing, go: this.watching.go, speed: r.speed, muted: getState().settings.muted, tactics: this.tactics(),
+      playing: r.playing, go: this.watching.go, speed: r.speed, muted: getState().settings.muted, tactics: this.tactics(), finished: r.finished, scouting: this.scout?.up ?? false,
       men: r.cur.men.filter((m) => m.side === this.match.live.planSide),
     }, through);
     this.watch.frame();
@@ -281,7 +293,7 @@ export class ClubMatchScene extends HoopsScene {
   private readonly saveProgress = (): boolean => {
     if (this.reported) return true;
     this.savedTick = this.runner.tick;
-    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, this.watching.mode, callHinted(), this.watching.playedOn) ?? false;
+    return this.match.live.onProgress?.(this.runner.tick, this.plans, this.runner.speed as ClubSpeed, this.calls, getState().settings.watch ?? WATCH_FIRST, callHinted(), this.watching.playedOn) ?? false;
   };
 
   private saveAndExit(): void {
