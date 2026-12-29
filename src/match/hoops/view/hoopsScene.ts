@@ -440,7 +440,7 @@ export class HoopsScene extends Phaser.Scene {
     const dt = r.playing && time > this.lastTime ? Math.min((time - this.lastTime) * TICK_S, (delta / 1000) * r.speed) : 0;
     this.lastTime = time;
     // A seek, a step or a new layout jumps the window; play eases it, and a pause or full time leaves it where it is.
-    cameraTarget(l, cur, this.target);
+    cameraTarget(l, cur, this.target, time);
     const jumped = this.lastTick < 0 || cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS || (!r.playing && !cur.finished && cur.tick !== this.lastTick);
     if (jumped) {
       this.cam.x = this.target.x;
@@ -624,7 +624,7 @@ export class HoopsScene extends Phaser.Scene {
     if (key === null) return;
     this.frames.read(hooper, picture, b.pixels, key);
     const a = picture.anim;
-    b.anchors = b.ball || a === 'contest' || a === 'steal' || a === 'rebound'
+    b.anchors = b.ball || a === 'contest' || a === 'steal' || a === 'rebound' || a === 'jumpBall'
       ? hooperAnchors(hooper.look, picture) : undefined;
   }
 
@@ -770,7 +770,9 @@ export class HoopsScene extends Phaser.Scene {
       p.text.setScale(Math.min(1 / (l.artPx * (this.cameras.main.zoom / l.zoom)), (this.window.w * 0.96) / p.text.width));
       const h = p.text.displayHeight;
       const x = s.x;
-      const y = s.y - FIGURE_ART_PX - 4 - rise - h / 2;
+      // The tip stays above the jumpers and the guard throughout the tap.
+      const above = p.kind === 'tip-off' ? HOOPS.tip.peak * LIFT_PX + 13 : FIGURE_ART_PX + 4;
+      const y = s.y - above - rise - h / 2;
       // Over his head, but never over the ring: a close shot is still seen going in.
       const hoop = hoopAt(q.at.x > HOOPS.court.length / 2 ? 1 : -1);
       const rim = courtToWorld(hoop.x, hoop.y, HOOPS.court.rimHeight, this.pt);

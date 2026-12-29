@@ -12,6 +12,9 @@
 // the biggest at which a half-court set fits the window, and frames the half in play:
 // the hoop attacked, the ball and everyone up there with it. When that is more than the
 // window holds (a fast break), it keeps the ball in and looks ahead to the hoop.
+import { progress } from '../ball';
+import { HOOPS } from '../knobs';
+import { openingTap } from './opening';
 import { gridToScreen } from '../../../world/iso';
 import { hoopAt, depthFrom } from '../court';
 import type { HoopsSnapshot } from '../snapshot';
@@ -172,7 +175,7 @@ function finish(vp: Viewport, orientation: HoopsLayout['orientation'], board: Re
 // ── The camera ───────────────────────────────────────────────────────────────
 
 /** What the camera needs of a snapshot. */
-export type Framed = Pick<HoopsSnapshot, 'players' | 'phase' | 'offence' | 'ball' | 'ballAt' | 'dir'>;
+export type Framed = Pick<HoopsSnapshot, 'tick' | 'possession' | 'players' | 'phase' | 'offence' | 'ball' | 'ballAt' | 'dir'>;
 
 /** A body further than this from the attacked baseline (a trailer, a man still getting back) is not waited for, metres. */
 const UP_COURT_M = 16;
@@ -199,7 +202,7 @@ function take(x: number, y: number, up: number): void {
 const within = (v: number, c: number, room: number): number => Math.max(c - room, Math.min(c + room, v));
 
 /** The world point the window wants to be centred on. */
-export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 0 }): Point {
+export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 0 }, time = s.tick): Point {
   const { w } = l.view;
   const strip = Math.min(l.view.h, TICKER_H / l.artPx);
   const h = l.view.h - strip;
@@ -242,6 +245,15 @@ export function cameraTarget(l: HoopsLayout, s: Framed, out: Point = { x: 0, y: 
   }
   out.x = within(out.x, ball.x, w / 2 - Math.min(BALL_ROOM.px, w * BALL_ROOM.share));
   out.y = within(out.y, ball.y - BALL_UP, h / 2 - Math.min(BALL_ROOM.px, h * BALL_ROOM.share)) + strip / 2;
+  // Frame both jumpers at centre court. Move towards the guard on the
+  // pass clock so even single steps stay on the hands at contact.
+  if (s.ball.kind === 'toss' || (s.ball.kind === 'pass' && openingTap(s))) {
+    const u = s.ball.kind === 'toss' ? 0 : progress(s.ball, time);
+    courtToWorld(HOOPS.court.length / 2, HOOPS.court.width / 2, HOOPS.tip.peak / 2, pt);
+    out.x = pt.x + (out.x - pt.x) * u;
+    const y = pt.y + strip / 2;
+    out.y = y + (out.y - y) * u;
+  }
   return out;
 }
 

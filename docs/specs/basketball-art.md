@@ -139,6 +139,13 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
   substitute has his own face, number and build. From the tick he takes the place he runs on
   from the scorer's table while the other man, now one of the bench, walks off, and a seek or
   a link to a later tick shows the same man as playing to it. `substitutes.test.ts` checks this.
+- **Opening jump ([#282](https://github.com/ch-leon/big-coach-basketball/issues/282)).**
+  The two centres have a separate one-handed reach (`jumpBall`). The stage uses the
+  height and hand position of each player to bring both within reach of the same
+  touch point. Both follow the toss until the award. Only the winning hand reaches
+  the ball, which stays separate from the jumpers' sprites. The first pass starts
+  there without a wind-up. The far-side pass clears the heads on its way to the guard.
+  Keep the camera centred until contact and the tip caption above the hands.
 - **Facing.** By the heading as it points on screen (`headingToScreen`, then `faceToward`):
   front, side or back, and left or right, with the rugby match's bands and some hysteresis
   so it doesn't flicker. Home attacks toward the camera and right, away up the screen and

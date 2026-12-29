@@ -20,7 +20,7 @@ import type { Leg } from '../../../../../labs/art/chibi/limbs';
 import { carryStride } from '../../../../../labs/art/chibi/stride';
 import { CENTRE as RUGBY_CENTRE, FOOT as RUGBY_FOOT } from '../../../../../art/prototype/player';
 import { swatPose } from './swat';
-import { dunking, FRAMES, holding, reel, screenAction, type ScreenAnim, type HooperPicture, type HoopsAnim, type Challenge, type Slide, type View } from './picture';
+import { dunking, FRAMES, holding, reel, screenAction, TIP_TOUCH, type ScreenAnim, type HooperPicture, type HoopsAnim, type Challenge, type Slide, type View } from './picture';
 
 /** The drawing: room to stretch both arms and the ball over the biggest man's head. */
 export const WIDTH = 224;
@@ -1321,7 +1321,48 @@ function pickup(a: ChibiLook, p: HooperPicture, base: Key): Pose {
   return (first && !p.entry) || dunking(p.anim) ? grip : chestGrip(grip);
 }
 
+/** The inside arm leads. Keep the free hand low, swing the elbow outside
+ * the cheek and flick the fingers through the tip. The contact key names
+ * the centre of the loose ball. Only the jump changes with height. */
+function jumpBall(frame: number, power: boolean, back: boolean): Key {
+  const reach = (x: number, y: number, aim: number): Hand => ({
+    to: [x, y], hand: 'open', bend: [0, 1], layer: 'over', aim,
+  });
+  const off = (x: number, y: number): Hand => ({
+    to: [x, y], hand: 'guard', bend: [0, 1], layer: 'over', aim: 130,
+  });
+  const loaded: Key = {
+    square: true, near: [-19, 0, 0], far: [19, 0, 0], lean: 0, head: -8,
+    dip: power ? 21 : 15, nearArm: off(-19, 14), farArm: reach(12, 18, 68),
+  };
+  const up: Key = {
+    near: [-13, 7, 36], far: [14, 10, 32], lean: 1, tilt: -5, head: -10, mouth: 'parted',
+    nearArm: off(-22, 18), farArm: reach(13, -24, -80),
+  };
+  switch (frame) {
+    case 0: return { ...loaded, dip: 4, nearArm: off(-8, 28), farArm: reach(7, 27, 80) };
+    case 1: return { ...loaded, dip: power ? 13 : 9, nearArm: off(-14, 22), farArm: reach(9, 22, 72) };
+    case 2: return loaded;
+    case 3: return { ...loaded, dip: 10, nearArm: off(-24, 9), farArm: reach(17, 8, 8) };
+    case 4: return { ...loaded, dip: 4, nearArm: off(-26, 8), farArm: reach(21, 0, -38) };
+    case 5: return { ...up, dip: 2, nearArm: off(-28, 9), farArm: reach(20, -9, -60) };
+    case 6: return { ...up, nearArm: off(-25, 14), farArm: reach(16, -18, -74) };
+    case 7: return up;
+    case TIP_TOUCH: return {
+      ...up, dip: -3, lean: 2, stretch: 3, tilt: -10, ball: [52, -54], nearArm: off(-16, 26),
+      farArm: { to: 'ball', grip: back ? [-7, 32] : [-15, 26], bend: [1, 0], hand: 'open', layer: 'top', aim: back ? -80 : -60 },
+    };
+    case 9: return { ...up, dip: -3, stretch: 2, tilt: -9, nearArm: off(-16, 24), farArm: back ? reach(23, -31, -100) : reach(22, -32, -32) };
+    case 10: return { ...up, dip: -1, nearArm: off(-18, 22), farArm: back ? reach(19, -29, -120) : reach(26, -26, -6) };
+    case 11: return { ...up, nearArm: off(-24, 17), farArm: back ? reach(21, -12, -72) : reach(27, -14, 15) };
+    case 12: return { ...up, dip: 2, head: -4, nearArm: off(-23, 14), farArm: reach(24, 0, 38) };
+    case 13: return { ...loaded, dip: 6, head: 0, nearArm: off(-18, 17), farArm: reach(21, 10, 48) };
+    default: return { ...loaded, lean: 6, head: 1, dip: power ? 13 : 9, farArm: reach(15, 16, 58) };
+  }
+}
+
 function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
+  if (p.anim === 'jumpBall') return solve(a, p.view, jumpBall(f, a.motion?.action === 'power', p.view === 'back'));
   if (screenAction(p.anim)) return screenPose(a, p.view, p.anim, f, p.moving);
   if (p.anim === 'run') return run(a, p.view, f);
   if (p.anim === 'trudge') return trudge(a, p.view, f);
