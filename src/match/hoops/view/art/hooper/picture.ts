@@ -129,7 +129,10 @@ export const LOOPS: ReadonlySet<HoopsAnim> = new Set([...SCREEN_ACTIONS, 'idle',
 
 /** When the near arm swings forward over the head. A reverse or a
  * through-the-legs finish uses a different grip. */
-export function rimStroke(anim: HoopsAnim, frame: number): 'lift' | 'strike' | 'through' | undefined {
+export function rimStroke(anim: HoopsAnim, at: number): 'lift' | 'strike' | 'through' | undefined {
+  if (!dunking(anim)) return undefined;
+  // A fractional or held frame shares the same pose and cache entry.
+  const frame = reel(anim, at);
   if ((anim === 'dunk' && frame === 6) || (anim === 'dunkHang' && frame === 0)) return 'through';
   if (anim !== 'dunkOne' && anim !== 'dunkTwo' && anim !== 'dunkMill') return undefined;
   const last = FRAMES[anim] - 1;

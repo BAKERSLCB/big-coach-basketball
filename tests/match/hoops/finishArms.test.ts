@@ -7,6 +7,7 @@ import type { HoopsSnapshot } from '../../../src/match/hoops/snapshot';
 import { readMoments } from '../../../src/match/hoops/view/anim';
 import { paintHooper } from '../../../src/match/hoops/view/art/hooper/body';
 import { hooperLook } from '../../../src/match/hoops/view/art/hooper/cast';
+import { pictureKey } from '../../../src/match/hoops/view/art/hooper/frames';
 import { FRAMES, holding, VIEWS, type HooperPicture } from '../../../src/match/hoops/view/art/hooper/picture';
 import { CENTRE, hooperPose, type Arm } from '../../../src/match/hoops/view/art/hooper/poses';
 import { reelFactory, reelItems } from '../../../src/match/hoops/view/show/reel';
@@ -15,6 +16,11 @@ import { Stage } from '../../../src/match/hoops/view/stage';
 const distance = (a: Arm['elbow'], b: Arm['elbow']) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const look = hooperLook({ side: 'home', name: 'Test', num: 19, pos: 'C', heightCm: 211 });
 const still = { view: 'front', left: false, moving: false, ball: true } as const;
+
+function lanwell() {
+  const { home, away } = labSides('big-prawns', 'blowflies');
+  return new Stage(new Runner(hoopsFactory(home, away), 5).cur).men.find(m => m.number === 5)!;
+}
 
 describe('elbows at the ring', () => {
   // Dunling, Red v Blue 3 at 6913. Ashster, Big Prawns v Blowflies 11 at 3116.
@@ -154,9 +160,23 @@ describe('elbows at the ring', () => {
     }
   });
 
+  it('paints the same arm for fractional and held copies of a cached finish', () => {
+    const h = lanwell();
+    for (const anim of ['dunkOne', 'dunkTwo', 'dunkMill', 'dunk'] as const) {
+      const frame = anim === 'dunk' ? 6 : FRAMES[anim] - 1;
+      const p: HooperPicture = { ...still, anim, frame, ball: anim !== 'dunk' };
+      const pixels = paintHooper(h, p).data;
+      for (const offset of anim === 'dunk' ? [0.5] : [0.5, 1]) {
+        const held = { ...p, frame: frame + offset };
+        expect(pictureKey(held)).toBe(pictureKey(p));
+        const other = paintHooper(h, held).data;
+        expect(pixels.every((v, i) => v === other[i]), pictureKey(held)).toBe(true);
+      }
+    }
+  });
+
   it('paints the upper arm over the hair through contact and the first swing', () => {
-    const { home, away } = labSides('big-prawns', 'blowflies');
-    const h = new Stage(new Runner(hoopsFactory(home, away), 5).cur).men.find(m => m.number === 5)!;
+    const h = lanwell();
     for (const view of ['front', 'side'] as const) for (const left of [true, false]) {
       const frames: HooperPicture[] = [
         { ...still, left, view, anim: 'dunkTwo', frame: 4 },
