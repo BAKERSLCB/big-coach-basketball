@@ -20,15 +20,15 @@ export interface StaffDef {
 
 export const STAFF: Record<StaffRole, StaffDef> = {
   assistantCoach: {
-    title: 'Skills Coach', effect: 'Doubles the XP players earn for what they do in a match.',
+    title: 'Skills Coach', effect: 'Doubles the XP players earn for playing well.',
     blurb: 'Doubles the XP your players earn for what they do in a match: points, rebounds, assists and player of the match.',
   },
   analyst: {
-    title: 'Analyst', effect: 'Reads the matchup and says who should guard their star.',
+    title: 'Analyst', effect: 'Says who should guard their star.',
     blurb: 'Before each match, says who is bigger, quicker and stronger, and who of yours should guard their star. One tap in the Game plan puts him on.',
   },
   welfare: {
-    title: 'Welfare Manager', effect: 'Halves the trouble: fewer grievances, and big nights go wrong less.',
+    title: 'Welfare Manager', effect: 'Halves the trouble: grievances and big nights out.',
     blurb: 'Halves the trouble. A player’s grievance turns up half as often, and a risky night out or trip is half as likely to go wrong.',
   },
 };
