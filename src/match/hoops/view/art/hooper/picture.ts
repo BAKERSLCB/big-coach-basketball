@@ -8,7 +8,7 @@ import type { Swat } from './swat';
 export type Challenge = 'chase' | 'rim' | 'close';
 export type ScreenAnim = 'brace' | 'roll' | 'protect' | 'trail' | 'drop' | 'switch' | 'hedge';
 export type HoopsAnim = ScreenAnim | 'idle' | 'defend' | 'run' | 'dribble' | 'hold' | 'pass' | 'jumpShot' | 'layup' | 'dunk' | 'rebound' | 'contest' | 'steal' | 'celebrate'
-  | 'receive'
+  | 'receive' | 'jumpBall'
   // The show (view/show/): dunks in the air, on the ring after, going up for a lob, what it does to the man underneath, and strutting.
   | 'dunkOne' | 'dunkTwo' | 'dunkMill' | 'dunkLegs' | 'dunkBack' | 'dunkHang' | 'lob' | 'cower' | 'floored' | 'swagger' | 'nod'
   // Tired legs, standing and running; along the lane for a free throw; and on the bench.
@@ -43,6 +43,9 @@ export interface Signal {
 }
 
 export type Flair = 'breaker' | 'bite' | 'spinMove' | 'stepBack' | 'floater' | 'scoop';
+
+/** The first frame after both centres have shown the same reach. */
+export const TIP_TOUCH = 8;
 
 /** Pickup poses. An interrupted gather can play the half frames between these. */
 export const PICKUP = { grip: 5, up: 10, last: 12 } as const;
@@ -119,7 +122,7 @@ export const FRAMES: Readonly<Record<HoopsAnim, number>> = {
   brace: 8, roll: 8, protect: 8, trail: 8, drop: 8, switch: 8, hedge: 8,
   idle: 4, defend: 8, run: 12, dribble: 12, hold: 4, pass: 6, jumpShot: 8, layup: 8, dunk: 9, rebound: 7, contest: 6, steal: 6, celebrate: 8,
   dunkOne: 5, dunkTwo: 5, dunkMill: 9, dunkLegs: 8, dunkBack: 5, dunkHang: 8, lob: 4, cower: 2, floored: 4, swagger: 8, nod: 3,
-  receive: 7,
+  receive: 7, jumpBall: 15,
   spent: 4, trudge: 12, lane: 4, seat: 4,
 };
 export const LOOPS: ReadonlySet<HoopsAnim> = new Set([...SCREEN_ACTIONS, 'idle', 'defend', 'run', 'dribble', 'hold', 'celebrate', 'cower', 'spent', 'trudge']);
@@ -137,7 +140,7 @@ export function reel(anim: HoopsAnim, frame: number): number {
 }
 
 /** The actions that never have the ball in them. */
-const EMPTY: ReadonlySet<HoopsAnim> = new Set(['brace', 'roll', 'trail', 'drop', 'switch', 'hedge', 'idle', 'defend', 'run', 'contest', 'celebrate', 'dunkHang', 'cower', 'floored', 'swagger', 'nod', 'spent', 'trudge', 'lane', 'seat']);
+const EMPTY: ReadonlySet<HoopsAnim> = new Set(['brace', 'roll', 'trail', 'drop', 'switch', 'hedge', 'idle', 'defend', 'run', 'contest', 'celebrate', 'dunkHang', 'cower', 'floored', 'swagger', 'nod', 'spent', 'trudge', 'lane', 'seat', 'jumpBall']);
 
 /** Is the ball drawn in his hands in this frame? */
 export function holding(p: HooperPicture): boolean {

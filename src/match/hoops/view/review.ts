@@ -38,6 +38,7 @@ const ROWS: readonly { name: string; anim: HoopsAnim; moving: boolean; boxOut?: 
   { name: 'jump shot · high', form: 'high', anim: 'jumpShot', moving: false },
   { name: 'layup', anim: 'layup', moving: false },
   { name: 'dunk', anim: 'dunk', moving: false },
+  { name: 'opening tip', anim: 'jumpBall', moving: false },
   { name: 'rebound · standard', anim: 'rebound', moving: false, motion: {} },
   { name: 'rebound · power', anim: 'rebound', moving: false, motion: { action: 'power' } },
   { name: 'screen, stepping', anim: 'brace', moving: true },

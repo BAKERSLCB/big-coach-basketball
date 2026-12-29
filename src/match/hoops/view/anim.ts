@@ -11,7 +11,7 @@ import { TICK_S } from '../../core/engine';
 import { attackDir, depthFrom, hoopOf, zoneOf, type Dir, type Side } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsBall, HoopsEvent, HoopsSnapshot, ShotChallenge } from '../snapshot';
-import { FRAMES, GATHERED, PICKUP, RELEASED, screenAction, type HooperPicture, type ScreenAnim, type HoopsAnim, type View } from './art/hooper/picture';
+import { FRAMES, GATHERED, PICKUP, RELEASED, TIP_TOUCH, screenAction, type HooperPicture, type ScreenAnim, type HoopsAnim, type View } from './art/hooper/picture';
 import type { Mood } from './art/crowd';
 import { NET, type NetFrame } from './art/hoop';
 import { afterwards, dunkGrip, flopped, inFlight, ringBend, FINISH, SHOW, yawAt, type Show } from './show/choreo';
@@ -467,6 +467,11 @@ export function sinceDunk(s: HoopsSnapshot, m: Moments, time: number, dir: Dir):
   return sm >= 0 && sm < SHOW.back && attackDir(m.makeSide) === dir && wasDunk(s, m) ? sm : -1;
 }
 
+/** The tip is the only non-setup pass during the first bring-up. */
+export function openingTap(s: HoopsSnapshot): boolean {
+  return s.possession === 1 && s.phase === 'bring-up' && s.ball.kind === 'pass' && !s.ball.setup;
+}
+
 /** How long a passer draws the ball in before it goes, ticks. */
 export const passWind = (b: Extract<HoopsBall, { kind: 'pass' }>): number => Math.min(ANIM.passWind / TICK_S, b.ticks * ANIM.passWindShare);
 
@@ -916,9 +921,28 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
   const sr = since(t, m.reboundTick);
   // A quick outlet, whistle or another action takes over as soon as he lets go.
   if (out.ball && sr >= 0 && sr < ANIM.reboundCatch && i === m.reboundPlayer) return set(out, 'rebound', FRAMES.rebound - 1, 0, false);
-  if (b.kind === 'toss' && p.job === 'jump') {
+  // Both centres reach on the same clock. Do not consult the next snapshot,
+  // even when the runner already has the tip-off event. Only the passer
+  // completes the reach. The other jumper comes down with his hand short.
+  if (p.slot === 4 && b.kind === 'toss') {
     const u = clamp01((t - b.t0) / b.ticks);
-    return set(out, 'rebound', u < 0.45 ? 0 : u < 0.6 ? 1 : 2, ANIM.rebound * clamp01((u - 0.45) / 0.45), false);
+    return set(out, 'jumpBall', play((u - 0.4) / 0.6, 0, TIP_TOUCH - 1), ANIM.rebound * arc(u - 2 / 3, 2 / 3), true);
+  }
+  const tap = b.kind === 'pass' && openingTap(s) ? clamp01((t - b.t0) / b.ticks) : -1;
+  if (p.slot === 4 && b.kind === 'pass' && tap >= 0) {
+    const frame = b.passer === i ? play(tap, TIP_TOUCH, FRAMES.jumpBall - 1) : TIP_TOUCH - 1 - play(tap, 0, TIP_TOUCH - 1);
+    // Let the knees take the weight over the last part of the pass.
+    const down = clamp01(tap / 0.9);
+    return set(out, 'jumpBall', frame, ANIM.rebound * (1 - down * down * (3 - 2 * down)), true);
+  }
+  const tipCatch = b.kind === 'held' && !b.dribbling && s.possession === 1 && s.phase === 'bring-up' && s.players[b.by]!.job === 'receive';
+  if (p.slot === 0 && (tap >= 0.5 || tipCatch)) {
+    // Keep the receiving guard turned up court through the catch. Looking
+    // back at the pass would flip his shoulders twice in two ticks.
+    if (p.side === s.offence) return set(out, 'hold', 0, 0, true);
+    // The other guard is turning to run back. A full-width shuffle here
+    // puts his open palm straight through a pass he never touched.
+    return set(out, 'run', cycleFrame('run', motion.cycle), 0, null);
   }
 
   if (b.kind === 'pass' && b.passer === i) {
