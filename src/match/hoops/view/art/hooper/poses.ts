@@ -1263,6 +1263,16 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
   if (p.anim === 'dribble') {
     // The initial push, protection and hand change have their own paths.
     const pose = a.motion && !p.handle && p.entry === undefined ? handlePose(base, a.motion.handle, p.view, f) : base;
+    if (p.view === 'front' && (p.handle === 'shield' || p.handle === 'cross' || p.handle === 'reverse') && pose.farArm.hand === 'palm') {
+      // Keep the elbow outside the protected grip through the hand change.
+      // As the palm pushes down, lift the elbow before drawing it inward.
+      const arm = pose.farArm;
+      const drop = arm.wrist[1] - arm.shoulder[1];
+      const down = Math.max(0, (drop - 15) / 8);
+      const width = Math.min(17, arm.wrist[0] - arm.shoulder[0] + 10, drop + 1);
+      const grip = sum(arm.shoulder, Math.max(2, width - 9 * down ** 2), 21 - 10 * Math.min(1, 2 * down));
+      arm.elbow = p.entry === undefined ? grip : mid(arm.elbow, grip, f / 3);
+    }
     return p.pivot && !p.flair ? dribbleTurn(pose) : pose;
   }
   if (!a.motion || p.anim === 'run' || p.anim === 'trudge') return stride;
@@ -1289,9 +1299,9 @@ function pickup(a: ChibiLook, p: HooperPicture, base: Key): Pose {
     nearArm: { to: 'ball', grip: [-14, 1], aim: -12, layer: 'top', ...(!dunking(p.anim) && { bend: [0, 1] as P }) },
     farArm: { to: 'ball', grip: [14, 0], aim: 175, layer: 'top' },
   });
-  // Unfold the forearms down to the low bounce. Bend out only when
-  // the ball comes back to the chest.
-  return first || dunking(p.anim) ? grip : chestGrip(grip);
+  // Unfold down to a low bounce. A shot entering from a previous
+  // grip already has the ball at the chest on the first picture.
+  return (first && !p.entry) || dunking(p.anim) ? grip : chestGrip(grip);
 }
 
 function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {

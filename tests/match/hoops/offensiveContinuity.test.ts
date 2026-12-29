@@ -127,6 +127,28 @@ describe('offensive movement through the catch, release and landing', () => {
     }
   });
 
+  it('keeps a bent forearm over the protected bounce as the other hand closes on it', () => {
+    for (const build of ['lean', 'athletic', 'stocky'] as const) {
+      const look = { ...man.look, build };
+      const p = { view: 'front' as const, left: false, ball: true };
+      const hold = hooperPose(look, { ...p, anim: 'hold', frame: 2, moving: false });
+      for (let frame = 0; frame < 12; ++frame) {
+        const { farArm } = hooperPose(look, { ...p, anim: 'dribble', handle: 'shield', frame, moving: true });
+        const { elbow, wrist } = farArm;
+        expect(Math.hypot(elbow[0] - wrist[0], elbow[1] - wrist[1]), [build, frame].join('/')).toBeGreaterThan(9);
+        if (frame === 11) expect(moved(farArm, hold.farArm, 'elbow')).toBeLessThan(15);
+      }
+    }
+  });
+
+  it('keeps the lead elbow out when a shot starts with the ball already at the chest', () => {
+    const look = { ...man.look, build: 'stocky' as const, stature: 1 };
+    const p = { anim: 'jumpShot' as const, frame: 0, view: 'front' as const, left: false, ball: true, moving: false };
+    const start = hooperPose(look, { ...p, handle: 'scoop', entry: -1 });
+    const gather = hooperPose(look, { ...p, handle: 'centre', entry: -0.5 });
+    expect(moved(start.nearArm, gather.nearArm, 'elbow')).toBeLessThan(15);
+  });
+
   it('brings the same grip into the screen, Red #42 in seed 1 at tick 4543', () => {
     const hold = hooperPose(man.look, { anim: 'hold', frame: 2, view: 'front', left: false, moving: false, ball: true });
     const protect = hooperPose(man.look, { anim: 'protect', frame: 6, view: 'front', left: false, moving: false, ball: true });
