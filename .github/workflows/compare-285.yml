@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 5f15e400c31e11d8c43a497741a029db2e9607c3
+          ref: b0014b6d19765319122642250027d87b08b0232f
           path: game
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -32,7 +32,7 @@ jobs:
           git -C base rev-parse HEAD > results/before.txt
           git -C game rev-parse HEAD > results/after.txt
           test "$(cat results/before.txt)" = "a8dec213f880ddc720448dd2e0ac74e6df47b781"
-          test "$(cat results/after.txt)" = "5f15e400c31e11d8c43a497741a029db2e9607c3"
+          test "$(cat results/after.txt)" = "b0014b6d19765319122642250027d87b08b0232f"
           cmp base/package-lock.json game/package-lock.json
           for build in base game; do
             (cd "$build" && npm ci --no-audit --no-fund && npm run build)

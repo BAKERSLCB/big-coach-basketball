@@ -5,6 +5,7 @@ const original=process.env.ORIGINAL||'rig',current=process.env.CURRENT||'after'
 const quick=process.env.DEMO==='1'
 const load=p=>JSON.parse(read(p,'utf8'))
 const text={
+scoop24:['Shooting off a loose ball','Watch the low scoop turn into a shot. The hands come up on the side that picked up the ball.'],
 lift:['Front-on pull-up','Follow the ball from the bottom of the bounce into both hands. Watch the knees and elbows bend.'],
 fastpass:['Low dribble into a pass','Follow the last bounce by the shin. Watch the hands bring the ball up before it leaves.'],
 dunkload:['Dunk from a standstill','Watch the outside elbow stay down until the player starts to lift the ball.'],
@@ -67,7 +68,7 @@ other:['Opening tip in red','Follow the reach, the first touch and the landing.'
 swapped:['Opening tip in the other kit','Watch the jump ball again with the teams at opposite ends.'],
 }
 const data={}
-const order=['stride','slide','pass','lift','reverse','shot','dunkload','recovery','board','block','turn','lane','fist','dribble','jumper','dive','support','appeal','trail','left','catch','windmill','hammer','scoop','stepback','protect','grip','under','role','close','box','swat','warn','sideline','post','bounce','stripe','late','outlet','release','runner','knees','inbound','screen','fast','swing','square','lineback','andone','gather','dunkrun','fastpass','second','shoulder','pickup','frombreak']
+const order=['stride','slide','pass','lift','reverse','shot','dunkload','recovery','board','block','turn','lane','fist','dribble','jumper','dive','support','appeal','trail','left','catch','windmill','hammer','scoop','stepback','protect','grip','under','role','close','box','swat','warn','sideline','post','bounce','stripe','late','outlet','release','runner','knees','inbound','screen','fast','swing','square','lineback','andone','gather','dunkrun','fastpass','second','shoulder','pickup','frombreak','scoop24']
 function add(play,root){
  const [id,seed,jersey,at,end,hits,start,stop]=play
  const records=['before','after'].map(tag=>{
