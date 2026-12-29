@@ -95,7 +95,17 @@ function waitForBall(moveWrist: MoveWrist, arm: Arm, start: Arm, end: Arm, grip:
   // outside it. The wrist can ease past either side without snapping.
   const shift = room - across * across / (2 * room) - along;
   if (shift <= 0) return;
-  moveWrist(arm, nx * shift, ny * shift);
+  if (end.hand !== 'open') {
+    moveWrist(arm, nx * shift, ny * shift);
+    return;
+  }
+  // The reaching hand can pass directly over the shoulder in projection.
+  // Follow half its travel with the elbow, keeping the bend above both
+  // joints. Leave more vertical room when they line up horizontally.
+  arm.wrist = sum(arm.wrist, nx * shift, ny * shift);
+  const [elbowX, elbowY] = sum(arm.elbow, nx * shift / 2, ny * shift / 2);
+  const above = (p: P) => p[1] - 11 + Math.abs(p[0] - elbowX) * 0.6;
+  arm.elbow = [elbowX, Math.min(elbowY, above(arm.shoulder), above(arm.wrist))];
 }
 
 /** On a long chase he extends over a planted palm. On a short pickup
@@ -146,6 +156,8 @@ function loose(solve: Solve, blend: Blend, moveWrist: MoveWrist, f: number, dive
     q.nearArm.aim = 97;
     if (dive) q.farArm.elbow = sum(q.farArm.shoulder, 11, -17);
     const open = f < 2 ? blend(start, q, f / 2) : blend(q, end, (f - 2) / 2);
+    // Reach around the far side of his face until the catch.
+    open.farArm.layer = 'over';
     if (approach) {
       waitForBall(moveWrist, open.farArm, start.farArm, end.farArm, end.ball, approach);
       waitForBall(moveWrist, open.nearArm, start.nearArm, end.nearArm, end.ball, approach);
@@ -153,7 +165,43 @@ function loose(solve: Solve, blend: Blend, moveWrist: MoveWrist, f: number, dive
     return open;
   }
   if (f < 7) return blend(reach(true), tuck(), (f - PICKUP.grip) / 2);
-  return f >= PICKUP.last ? base : blend(tuck(), rise(), (f - 7) / 3);
+  if (f >= PICKUP.last) return base;
+  // The palm crosses the shoulder on a quick outlet. Keep the elbow
+  // wide through the rise and leave room for the forearm in profile.
+  const up = rise();
+  up.farArm.elbow = sum(up.farArm.shoulder, 18, 15);
+  keepFold(up.farArm);
+  return blend(tuck(), up, (f - 7) / 3);
+}
+
+/** Keep a bent elbow beside the ribs as a low grip crosses the body.
+ * Leave the palm and the ball exactly where the play put them. */
+export function cradleElbow(arm: Arm, side: number): void {
+  const dx = (arm.wrist[0] - arm.shoulder[0]) * side;
+  const dy = arm.wrist[1] - arm.shoulder[1];
+  const out = Math.min(15, 12 + dx / 2);
+  arm.elbow = sum(arm.shoulder, out * side, Math.max(14, dy + 11 - 0.6 * Math.abs(dx - out)));
+}
+
+/** When the body folds under a fixed grip, keep both segments at
+ * least as long as the arm is wide. The wrist and shoulder stay put. */
+export function keepFold(arm: Arm, width = 10): void {
+  const { shoulder, elbow, wrist } = arm;
+  const gap = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const upper = gap(shoulder, elbow), lower = gap(wrist, elbow);
+  const short = Math.min(upper, lower);
+  if (short >= width) return;
+  const [pivot, other] = upper < lower ? [shoulder, wrist] : [wrist, shoulder];
+  const scale = width / (short || 1);
+  arm.elbow = short ? sum(pivot, (elbow[0] - pivot[0]) * scale, (elbow[1] - pivot[1]) * scale) : sum(pivot, -width, 0);
+  if (gap(arm.elbow, other) >= width) return;
+  // Both ends crowd the elbow. Open out from their midpoint.
+  const dx = wrist[0] - shoulder[0], dy = wrist[1] - shoulder[1];
+  const span = gap(shoulder, wrist);
+  if (!span) return;
+  const bend = dx * (elbow[1] - shoulder[1]) - dy * (elbow[0] - shoulder[0]);
+  const out = Math.sign(bend || 1) * Math.sqrt(Math.max(0, width * width - span * span / 4)) / span;
+  arm.elbow = sum(shoulder, dx / 2 - dy * out, dy / 2 + dx * out);
 }
 
 /** Shift the shoulders under fixed wrists. Bending the elbows half as
@@ -213,6 +261,7 @@ export function weightPose(a: ChibiLook, p: HooperPicture, base: Pose, solve: So
       // The hand away from the bounce screens the defender at the ribs.
       const arm = q.nearArm.hand === 'palm' ? q.farArm : q.nearArm;
       const sign = arm === q.farArm ? 1 : -1;
+      cradleElbow(arm === q.farArm ? q.nearArm : q.farArm, -sign);
       arm.elbow = sum(arm.shoulder, 14 * sign, 14);
       arm.wrist = sum(arm.shoulder, 2 * sign, 5);
       arm.hand = 'guard';
@@ -231,13 +280,18 @@ export function weightPose(a: ChibiLook, p: HooperPicture, base: Pose, solve: So
         nearArm: { to: 'ball', grip: [-grip, 1], hand, aim: -12, layer: 'top', bend: [-1, 0] },
         farArm: { to: 'ball', grip: [grip, 1], hand, aim: -168, layer: 'top', bend: [1, 0] },
       });
-      return beat ? blend(low, base, beat / 4) : low;
+      const q = beat ? blend(low, base, beat / 4) : low;
+      keepFold(q.nearArm);
+      return q;
     }
     case 'board': return brace(base, -4, beat === 1 ? 10 : 5, 7);
     case 'brace': return brace(base, -5, beat === 2 ? 11 : 5, beat === 0 ? 5 : -9);
     case 'finish': {
       if (beat < 2) {
         const q = brace(base, 5, 4, beat === 0 ? -14 : -9);
+        keepFold(q.nearArm);
+        // A reverse can tuck both hands against the chest before contact.
+        if (p.tuck) keepFold(q.farArm);
         q.near.ankle = sum(q.near.ankle, 11, -9);
         q.far.ankle = sum(q.far.ankle, -12, -6);
         return q;

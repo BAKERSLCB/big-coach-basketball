@@ -1173,6 +1173,17 @@ world speed, shot odds or the match clock. The ordinary bounce still hits the fl
 6. Rebounds keep both wrists fixed and contests return to the base pose at contact. The frame
 cache already keys on the entire look. No save data or random draw is added.
 
+Test the changes of action in continuous play as well as the individual poses
+([#285](https://github.com/ch-leon/big-coach-basketball/issues/285)). In Red v Blue
+seed 1, watch #19 slide at tick 957, hang from a reverse finish at 2869 and bring
+down the board at 6735. In seed 5, follow #13's throw to the right at 8939. Start
+about 20 ticks early to see the approach. The previous grip, planted shoulder and
+stage of the turn affect the drawing between actions. The ball still changes hands
+on the match clock. For the tight change of grip, watch #9 bring the ball in on
+the reverse in seed 3 at 6913. Follow #42 out of a screen in seed 7 at 8174 and
+#52 off the floor in the same match at 10369. In Big Prawns v Blowflies seed 1,
+watch #15 finish the pass back to the free thrower at 2696.
+
 For comparison, open `/src/match/hoops/view/review.html?player=2&frame=3`. The final label
 is the favourite dunk. Before that, the selector
 lists stride, handle, shot, action and reaction. Compare the rows with the same player in each direction.

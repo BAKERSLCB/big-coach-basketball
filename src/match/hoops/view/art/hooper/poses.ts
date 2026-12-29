@@ -6,14 +6,14 @@
 //
 // Units are drawing texels, four to a match pixel; y down; he faces right. The body is
 // the rugby build: hips 50 up, collar 39 above them, a 60-texel head above that.
-import { bitePose, driveKey, driveReach, liftArc, runnerFinish, shotKey } from './offensiveStyle';
-import { weightPose } from './weightPose';
+import { bitePose, chestGrip, driveKey, driveReach, liftArc, raiseShot, runnerFinish, shotKey } from './offensiveStyle';
+import { cradleElbow, keepFold, weightPose } from './weightPose';
 import type { Brows } from '../../../../../art/playerExpression';
 import { gestureFor } from '../../../../../art/playerResponse';
 import { actionPose } from './actionStyle';
-import { handlePose } from './handleStyle';
+import { dribbleTurn, handlePose } from './handleStyle';
 import { signalPose } from './signal';
-import { stridePose } from './strideStyle';
+import { stridePose, uprightStride } from './strideStyle';
 import { sum, type P } from '../../../../../labs/art/chibi/ink';
 import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
 import type { Leg } from '../../../../../labs/art/chibi/limbs';
@@ -160,6 +160,23 @@ function blendArm(a: Arm, b: Arm, t: number): Arm {
   const turn = ((((b.aim - a.aim) % 360) + 540) % 360) - 180;
   return { ...nearer, shoulder: mid(a.shoulder, b.shoulder, t), elbow: mid(a.elbow, b.elbow, t), wrist: mid(a.wrist, b.wrist, t), aim: a.aim + turn * t };
 }
+
+/** Turn a limb through the shorter arc without shrinking it halfway. */
+function swingSegment(from: P, to: P, a: P, b: P, origin: P, t: number): P {
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const x = b[0] - a[0], y = b[1] - a[1];
+  const angle = Math.atan2(dy, dx) + t * Math.atan2(dx * y - dy * x, dx * x + dy * y);
+  const length = mixNum(Math.hypot(dx, dy), Math.hypot(x, y), t);
+  return sum(origin, Math.cos(angle) * length, Math.sin(angle) * length);
+}
+
+function swingArm(start: Arm, end: Arm, t: number): Arm {
+  const arm = blendArm(start, end, t);
+  arm.elbow = swingSegment(start.shoulder, start.elbow, end.shoulder, end.elbow, arm.shoulder, t);
+  arm.wrist = swingSegment(start.elbow, start.wrist, end.elbow, end.wrist, arm.elbow, t);
+  return arm;
+}
+
 /** Joints part of the way from one pose to the next. */
 function blend(a: Pose, b: Pose, t: number): Pose {
   if (t <= 0) return a;
@@ -231,8 +248,8 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         { dip: 5, lean: 4, near: [-16, 0, 0], far: [18, 6, -12], nearArm: { to: [v(0, 23, 12), 4], hand: 'open', aim: -55 }, farArm: { to: [v(12, 30, 26), -8], hand: 'open', aim: -70 } },
         { dip: 3, lean: 11, near: [-21, 0, 12], far: [26, 0, 0], ball: [v(19, 36, 39), 6], nearArm: { ...nearBall, hand: 'open', grip: [-20, 6] }, farArm: { ...farBall, hand: 'open', grip: [19, -3] } },
         { dip: 5, lean: 10, near: [-21, 0, 10], far: [26, 0, 0], ball: [v(18, 34, 38), 9], nearArm: nearBall, farArm: farBall },
-        { dip: 12, shift: v(0, 0, -15), lean: v(2, 2, -5), near: [v(-21, -21, -6), 0, 0], far: [v(26, 26, 37), 0, 0], ball: [v(0, 0, 26), 18], nearArm: { ...nearBall, bend: [-1, 0.6] }, farArm: farBall },
-        { dip: 15, shift: v(0, 0, -14), lean: v(7, 7, -5), near: [v(-19, -19, -7), 0, 0], far: [v(20, 20, 34), 0, 0], ball: [v(-4, -4, 25), v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
+        { dip: 12, shift: v(0, -13, -15), lean: v(2, 2, -5), near: [v(-21, -8, -6), 0, 0], far: [v(26, 39, 37), 0, 0], ball: [v(0, 13, 26), 18], nearArm: nearBall, farArm: farBall },
+        { dip: 15, shift: v(0, -13, -14), lean: v(7, 3, -5), near: [v(-19, -8, -7), 0, 0], far: [v(20, 33, 34), 0, 0], ball: [v(-4, 13, 25), v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
       ];
     case 'hold':
       return [
@@ -257,11 +274,11 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         const snap = (x: number, y: number): Hand => ({ ...nearUp([x, y], 'palm'), aim: 66 });
         return [
           { dip: 18, lean: 12, near: [-15, 0, 0], far: [14, 0, 0], ball: [v(2, 23, 28), 15], nearArm: nearBall, farArm: farBall },
-          { dip: 9, lean: 8, near: [-14, 0, 2], far: [13, 0, 4], ball: [v(23, 32, 34), -14], nearArm: { ...nearBall, grip: [-8, 14] }, farArm: farBall },
+          { dip: 9, lean: 8, near: [-14, 0, 2], far: [13, 0, 4], ball: [v(-22, 46, 34), v(-9, -14, -14)], nearArm: { ...nearBall, grip: [-8, 14] }, farArm: farBall },
           set,
-          { ...release, nearArm: snap(v(21, 33, 21), -69), farArm: farUp([v(15, 18, 15), -35]) },
-          { dip: -1, lean: 6, near: [-17, 0, 26], far: [17, 0, 22], nearArm: snap(v(30, 42, 30), -69), farArm: { to: [18, -5], hand: 'open' } },
-          { dip: 9, lean: 10, near: [-16, 0, 0], far: [23, 0, 0], nearArm: snap(v(41, 51, 41), -67), farArm: { to: [20, 21] } },
+          { ...release, nearArm: snap(17, -75), farArm: farUp([v(15, 18, 15), -35]) },
+          { dip: -1, lean: 6, near: [-17, 0, 26], far: [17, 0, 22], nearArm: snap(v(22, 20, 22), -74), farArm: { to: [18, -5], hand: 'open' } },
+          { dip: 9, lean: 10, near: [-16, 0, 0], far: [23, 0, 0], nearArm: snap(v(27, 23, 27), -72), farArm: { to: [20, 21] } },
         ];
       }
       if (form === 'high') {
@@ -269,7 +286,7 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         const tall = (y: number): Hand => ({ ...nearUp([v(-3, 14, -3), y], 'palm'), aim: -14 });
         return [
           { dip: 10, lean: 2, near: [-23, 0, 0], far: [25, 0, 0], ball: [v(14, 30, 32), 14], nearArm: nearBall, farArm: farBall },
-          { dip: 1, lean: 1, near: [-19, 0, 10], far: [18, 0, 10], ball: [v(35, 43, 36), -27], nearArm: { ...nearBall, grip: [-11, 11] }, farArm: farBall },
+          { dip: 1, lean: 1, near: [-19, 0, 10], far: [18, 0, 10], ball: [v(-30, 46, 36), v(-14, -27, -27)], nearArm: { ...nearBall, grip: [-11, 11] }, farArm: farBall },
           set,
           { ...release, nearArm: tall(-74), farArm: farUp([21, -57]) },
           { dip: -2, lean: 1, stretch: 2, near: [-10, 0, 33], far: [10, 0, 33], nearArm: tall(-73), farArm: farUp([34, -27]) },
@@ -278,20 +295,20 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
       }
       return [
         { dip: 15, lean: 8, near: [-18, 0, 0], far: [19, 0, 0], ball: [v(10, 27, 31), v(24, 24, 20)], nearArm: nearBall, farArm: farBall },
-        { dip: 5, lean: 5, near: [-16, 0, 6], far: [17, 0, 6], ball: [v(33, 42, 36), v(-4, -8, -8)], nearArm: { ...nearBall, grip: [-11, 11] }, farArm: farBall },
+        { dip: 5, lean: 5, near: [-16, 0, 6], far: [17, 0, 6], ball: [v(-12, 43, 36), v(2, -8, -8)], nearArm: { ...nearBall, grip: [-11, 11] }, farArm: farBall },
         set, release,
-        { dip: -2, lean: 3, stretch: 1, near: [-13, 0, 34], far: [13, 0, 34], nearArm: { ...nearUp([v(14, 24, 14), v(-70, -67, -70)], 'palm'), flex: 85 }, farArm: farUp([v(18, 22, 18), -40]) },
-        { dip: 12, lean: 8, near: [-20, 0, 0], far: [21, 0, 0], nearArm: { to: [v(-14, 20, -14), v(10, 8, 12)] , ...(back && { layer: 'over' as const }) }, farArm: { to: [v(24, 26, 24), 10] } },
+        { dip: -2, lean: 3, stretch: 1, near: [-13, 0, 34], far: [13, 0, 34], nearArm: { ...nearUp([v(-16, 4, -16), -42], 'palm'), aim: 30 }, farArm: farUp([20, -18]) },
+        { dip: 12, lean: 8, near: [-20, 0, 0], far: [21, 0, 0], nearArm: { to: [v(-25, 30, -25), -2], hand: 'fist', aim: v(135, -12, 135) }, farArm: { to: [10, 28], hand: 'fist', bend: [1, 0] } },
       ];
     }
     case 'layup':
       return [
         { dip: 11, lean: 12, near: [-24, 7, 40], far: [16, 0, 0], ball: [v(12, 26, 31), 25], nearArm: nearBall, farArm: farBall },
-        { dip: 1, lean: 9, near: [14, 20, -4], far: [-7, 0, 26], ball: [v(34, 42, 36), v(4, 0, 0)], nearArm: nearBall, farArm: farBall },
+        { dip: 1, lean: 9, near: [14, 20, -4], far: [-7, 0, 26], ball: [v(-10, 42, 36), v(4, 0, 0)], nearArm: nearBall, farArm: farBall },
         { dip: -3, lean: 5, tilt: v(-5, -5, 0), near: [15, 25, 4], far: [-12, 2, 48], ball: [v(16, 28, 16), v(-61, -60, -61)], spin: 1, nearArm: { to: 'ball', grip: [-9, 15], bend: [-1, 0.1] }, farArm: { to: [27, v(-4, 2, -4)], hand: 'open', ...(back && { layer: behind }) }, mouth: 'parted' },
         { dip: -4, lean: 6, stretch: 2, tilt: v(-6, -6, 0), near: [13, 21, 10], far: [-14, 3, 54], nearArm: nearUp([v(22, 30, 22), v(-73, -72, -73)]), farArm: { to: [29, 4], hand: 'open', ...(back && { layer: behind }) }, mouth: 'parted' },
-        { dip: -1, lean: 5, near: [2, 9, 18], far: [-10, 3, 34], nearArm: nearUp([v(18, 34, 18), v(-50, -44, -50)]), farArm: { to: [26, 14], hand: 'open' } },
-        { dip: 14, lean: 11, near: [-18, 0, 0], far: [21, 0, 0], nearArm: { to: [v(-15, 16, -15), 19], ...(back && { layer: 'over' as const }) }, farArm: { to: [24, 17] } },
+        { dip: -1, lean: 5, near: [2, 9, 18], far: [-10, 3, 34], nearArm: { ...nearUp([v(-14, 4, -14), -42]), aim: 15 }, farArm: { to: [26, 14], hand: 'open' } },
+        { dip: 14, lean: 11, near: [-18, 0, 0], far: [21, 0, 0], nearArm: { to: [v(-25, 30, -25), -2], hand: 'fist', aim: v(135, -12, 135) }, farArm: { to: [10, 28], hand: 'fist', bend: [1, 0] } },
       ];
     case 'dunk':
       return [
@@ -299,28 +316,29 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         { dip: 0, lean: 6, near: [15, 24, -2], far: [-8, 3, 36], ball: [v(-38, -26, -47), v(2, 4, 8)], nearArm: { to: 'ball', grip: [v(2, 2, 6), -12], bend: [v(-1, -1, 1), v(0.3, 0.3, 1)], ...(back && { layer: 'over' as const }) }, farArm: { to: [27, -14], hand: 'open', ...(back && { layer: behind }) }, mouth: 'parted' },
         { dip: -3, lean: 0, stretch: 2, tilt: v(-8, -9, 0), head: v(-6, -6, 0), near: [9, 27, 22], far: [-14, 21, 62], ball: [v(-34, -32, -34), v(-52, -54, -52)], spin: 1.3, nearArm: { to: 'ball', grip: [4, 12], bend: [-1, 0.2] }, farArm: { to: [v(26, 32, 26), -30], hand: 'open', bend: [1, 0.2], layer: behind }, mouth: 'smile' },
         { dip: -4, lean: 7, stretch: 3, near: [8, 23, 24], far: [-15, 17, 60], ball: [v(16, 22, 16), v(-70, -69, -70)], spin: 1.8, nearArm: { to: 'ball', grip: [-9, 14], bend: [-1, 0.1] }, farArm: { to: [28, -18], hand: 'open', ...(back && { layer: behind }) }, mouth: 'smile' },
-        { dip: -1, lean: 15, tilt: v(9, 10, 0), head: v(5, 6, 0), near: [-3, 17, 32], far: [-19, 12, 56], nearArm: { to: [v(68, 62, 66), v(-34, -36, -38)], bend: [-0.3, -1], flex: 50, layer: behind }, farArm: { to: [27, 2], hand: 'open', ...(back && { layer: behind }) }, mouth: 'smile' },
-        { dip: 0, lean: 6, near: [-8, 7, 30], far: [9, 10, 30], nearArm: { to: [v(58, 52, 56), -14], bend: [-0.3, -1], flex: 40, layer: behind }, farArm: { to: [24, 10], hand: 'fist' }, mouth: 'smile' },
+        { dip: -1, lean: 15, tilt: v(9, 10, 0), head: v(5, 6, 0), near: [-3, 17, 32], far: [-19, 12, 56], nearArm: { to: [v(68, 62, 66), v(-34, -36, -38)], bend: [-0.3, -1], flex: 50 }, farArm: { to: [27, 2], hand: 'open', ...(back && { layer: behind }) }, mouth: 'smile' },
+        { dip: 0, lean: 6, near: [-8, 7, 30], far: [9, 10, 30], nearArm: { to: [v(58, 52, 56), -14], bend: [0, 1], flex: 40 }, farArm: { to: [24, 10], hand: 'fist' }, mouth: 'smile' },
         { dip: 17, lean: 11, near: [-22, 0, 0], far: [23, 0, 0], nearArm: { to: [v(-15, 14, -15), 20], hand: 'fist', ...(back && { layer: 'over' as const }) }, farArm: { to: [24, 18], hand: 'fist' }, mouth: 'smile' },
       ];
     case 'rebound': {
       // Open wide, clamp both sides of the ball and bring it down beside the cheek.
       // Keep the fingers on the edges so the orange is readable between them.
-      const grip = (width: number, y: number, angle: number, open = false): Pick<Key, 'nearArm' | 'farArm'> => {
-        const hand: HandShape = open ? 'open' : 'palm';
+      const grip = (width: number, y: number, angle: number, phase?: 'open' | 'lower'): Pick<Key, 'nearArm' | 'farArm'> => {
+        const hand: HandShape = phase === 'open' ? 'open' : 'palm';
         const layer = back ? behind : 'top';
         return {
-          nearArm: { to: 'ball', grip: [-width, y], hand, aim: -angle, bend: [-1, 0], layer },
+          // Lead with the elbow on the way down, before the hand crosses shoulder height.
+          nearArm: { to: 'ball', grip: [-width, y], hand, aim: -angle, bend: phase === 'lower' ? [0, 1] : [-1, 0], layer },
           farArm: { to: 'ball', grip: [width, y], hand, aim: angle - 180, bend: [1, 0], layer },
         };
       };
       const planted = { near: [-26, 0, 0] as Foot, far: [27, 0, 0] as Foot };
       return [
         { dip: 16, lean: 9, near: [-21, 0, 0], far: [21, 0, 0], nearArm: { to: [-16, 18], hand: 'open', ...(back && { layer: 'over' as const }) }, farArm: { to: [20, 14], hand: 'open' } },
-        { dip: -3, lean: 3, stretch: 2, near: [-10, 5, 42], far: [13, 11, 30], ball: [v(8, 14, 8), -76], ...grip(25, 18, 68, true), mouth: 'parted' },
+        { dip: -3, lean: 3, stretch: 2, near: [-10, 5, 42], far: [13, 11, 30], ball: [v(8, 14, 8), -76], ...grip(25, 18, 68, 'open'), mouth: 'parted' },
         { dip: -3, lean: 3, stretch: 2, near: [-10, 6, 46], far: [14, 13, 32], ball: [v(8, 14, 8), -69], spin: 0.9, ...grip(18, 9, 63), mouth: 'parted' },
-        { dip: 0, lean: 4, head: -5, near: [-21, 4, 20], far: [23, 5, 16], ball: [v(28, 34, 38), -36], spin: 0.8, ...grip(18, 7, 55) },
-        { dip: 8, lean: 6, ...planted, ball: [v(19, 27, 32), -2], spin: 0.6, ...grip(18, 6, 44) },
+        { dip: 0, lean: 4, head: -5, near: [-21, 4, 20], far: [23, 5, 16], ball: [v(28, 34, 38), -36], spin: 0.8, ...grip(18, 7, 55, 'lower') },
+        { dip: 8, lean: 6, ...planted, ball: [v(19, 27, 32), -2], spin: 0.6, ...grip(18, 6, 44, 'lower') },
         { dip: 15, lean: 7, ...planted, ball: [v(5, 24, 29), 20], ...grip(18, 5, 32) },
       ];
     }
@@ -387,7 +405,7 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         { dip: -2, lean: 4, near: [13, 24, 0], far: [-10, 8, 48], ball: [v(20, 30, 32), v(14, 12, 10)], nearArm: nearBall, farArm: farBall, mouth: 'parted' },
         { dip: 4, lean: 10, near: [6, 38, 14], far: [-8, 36, 30], ball: [v(16, 26, 32), v(24, 22, 20)], nearArm: nearBall, farArm: farBall, mouth: 'smile' },
         { dip: -4, lean: -9, stretch: 3, tilt: v(-5, -6, 0), head: v(-5, -5, 0), near: [-6, 28, 66], far: [-20, 26, 76], ball: [v(-12, -22, -12), v(-68, -67, -68)], spin: 1.2, nearArm: { ...nearHigh, grip: [-13, 10] }, farArm: { ...farHigh, grip: [14, 9] }, mouth: 'parted' },
-        slam({ near: [4, 26, 30], far: [-10, 22, 52], nearArm: { to: 'ball', grip: [-13, -6], bend: [-0.3, -1], aim: 40, ...(back && { layer: behind }) }, farArm: { to: 'ball', grip: [2, -13], bend: [0.4, -1], aim: 60, layer: behind } }),
+        slam({ near: [4, 26, 30], far: [-10, 22, 52], nearArm: { to: 'ball', grip: [-13, -6], bend: [-0.3, -1], aim: 40, ...(back && { layer: behind }) }, farArm: { to: 'ball', grip: [2, -13], bend: [1, 0], aim: 60, layer: behind } }),
       ];
     // A whole circle of the arm: down in front, past the hip, up behind and over.
     case 'dunkMill': {
@@ -416,7 +434,7 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         { dip: -2, lean: 10, near: [22, 40, -4], far: [-18, 14, 60], ball: [46, 44], nearArm: { to: [-22, 14], hand: 'open', ...(back && { layer: 'over' as const }) }, farArm: { to: 'ball', grip: [-3, -13], bend: [1, 0.2], ...over }, mouth: 'smile' },
         { dip: -4, lean: 4, stretch: 2, near: [14, 32, 4], far: [-18, 18, 62], ball: [v(60, 60, 60), 4], nearArm: { to: [-26, 4], hand: 'open', ...(back && { layer: 'over' as const }) }, farArm: { to: 'ball', grip: [-13, 2], bend: [0.4, 1], ...over }, mouth: 'smile' },
         { dip: -4, lean: 0, stretch: 3, near: [6, 26, 20], far: [-18, 20, 64], ball: [v(30, 30, 30), -70], nearArm: { to: [-28, -8], hand: 'open', ...(back && { layer: 'over' as const }) }, farArm: { to: 'ball', grip: [2, 13], bend: [1, 0.1], ...over }, mouth: 'smile' },
-        slam({ near: [-6, 22, 44], far: [-20, 18, 64], nearArm: { to: [-24, 12], hand: 'fist', ...(back && { layer: 'over' as const }) }, farArm: { to: 'ball', grip: [-6, -13], bend: [0.2, -1], aim: 55, ...(back ? { layer: behind } : { layer: 'top' as const }) } }),
+        slam({ near: [-6, 22, 44], far: [-20, 18, 64], nearArm: { to: [-24, 12], hand: 'fist', ...(back && { layer: 'over' as const }) }, farArm: { to: 'ball', grip: [-6, -13], bend: [1, 0], aim: 55, ...(back ? { layer: behind } : { layer: 'top' as const }) } }),
       ];
     }
     // Turned away from the ring: swung up from the knees and thrown down behind him.
@@ -429,10 +447,11 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
       ];
     // The ball gone and the ring in his hands: legs kicked out in front, then behind, then let go.
     case 'dunkHang': {
-      const near = { ...nearUp([v(16, 20, 16), -62], 'palm'), aim: -70, layer: behind };
-      const far = { ...farUp([v(4, 8, 4), -62], 'palm'), aim: -100 };
+      // Both wrists stay planted. Spread the elbows outside his temples.
+      const near = { ...nearUp([v(16, 20, 16), -62], 'palm'), half: v(42, 47, 42), aim: -70, layer: behind };
+      const far = { ...farUp([v(4, 8, 4), -62], 'palm'), half: 39, aim: -100 };
       return [
-        { ...slam({ near: [4, 26, 30], far: [-10, 22, 52], nearArm: { to: [v(58, 62, 58), -44], bend: [-0.3, -1], flex: 50, layer: behind }, farArm: { to: [26, 4], hand: 'fist', ...(back && { layer: behind }) } }) },
+        slam({ near: [4, 26, 30], far: [-10, 22, 52], nearArm: { to: [v(58, 62, 58), -44], bend: [-0.3, -1], flex: 50 }, farArm: { to: [26, 4], hand: 'fist', ...(back && { layer: behind }) } }),
         { dip: -2, lean: -7, stretch: 4, tilt: v(-4, -5, 0), near: [34, 34, -34], far: [28, 22, -22], nearArm: near, farArm: far, mouth: 'smile' },
         { dip: -3, lean: 9, stretch: 4, tilt: v(4, 5, 0), near: [-24, 26, 74], far: [-16, 16, 60], nearArm: near, farArm: far, mouth: 'smile' },
         { dip: -2, lean: 3, near: [-10, 8, 34], far: [10, 11, 30], nearArm: nearUp([-22, -40]), farArm: farUp([24, -40]), mouth: 'smile' },
@@ -479,7 +498,7 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
         { ...stance, dip: 6, lean: 2, nearArm: { to: [-19, -24], hand: 'fist', bend: [-1, 0.9], half: 21 }, farArm: { to: [21, -24], hand: 'fist', bend: [1, 0.9], half: 21, layer: behind } },
         { ...stance, dip: 10, lean: 5, tilt: v(4, 4, 0), nearArm: { to: [-15, -21], hand: 'fist', bend: [-1, 0.7], half: 22 }, farArm: { to: [17, -21], hand: 'fist', bend: [1, 0.7], half: 22, layer: behind } },
         { ...stance, dip: 7, lean: 1, head: v(-4, -4, 0), nearArm: { to: [v(16, 14, 8), 14], hand: 'fist', bend: [-1, 0.6] }, farArm: { to: [30, 10], hand: 'open' } },
-        { ...stance, dip: 9, lean: 4, nearArm: { to: [v(-8, 4, -10), 6], hand: 'fist', bend: [-1, 0.4] }, farArm: { to: [30, 6], hand: 'open' } },
+        { ...stance, dip: 9, lean: 4, nearArm: { to: [v(2, 4, 0), 8], hand: 'fist', bend: [-1, 0.4] }, farArm: { to: [30, 6], hand: 'open' } },
         { ...stance, dip: 5, lean: 7, nearArm: hip, farArm: { to: [46, -16], hand: 'fist', bend: [0.1, 1], ...(back && { layer: behind }) } },
         { ...stance, dip: 8, lean: 9, tilt: v(4, 4, 0), nearArm: hip, farArm: { to: [48, -10], hand: 'fist', bend: [0.1, 1], ...(back && { layer: behind }) } },
         { ...stance, dip: 8, lean: 9, head: v(8, 8, 0), nearArm: hip, farArm: { ...farUp([v(18, 20, 18), -28]), bend: [1, 0.4] } },
@@ -550,7 +569,7 @@ function contestKey(challenge: Challenge, view: View, stature: number, frame: nu
     to: [x + (side ? 13 : 0), y], hand: 'open', aim, bend: [1, 0.4], layer: 'behind',
   });
   const off = (x: number, y: number, aim: number): Hand => ({
-    to: [x - (side ? 9 : 0), y], hand: 'open', aim, bend: [-1, 0.4], layer: 'over',
+    to: [x - (side ? 9 : 0), y], hand: 'open', aim, bend: [0, 1], layer: 'over',
   });
   if (challenge === 'chase') {
     // One-foot take-off. Drive the knee and throw the other arm back for balance.
@@ -637,16 +656,18 @@ function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, m
     far: [spread, lift * Math.max(0, -step), Math.max(0, -step) * 24],
   };
   const bob = moving ? 3 * Math.cos(2 * u) : 2 * swing;
+  // These hands always stay outside the shoulders. Bend below the
+  // reach throughout the swing, even as the hand dips past the elbow.
   const open = (x: number, y: number, near: boolean): Hand => ({
-    to: [x, y], hand: 'open', bend: [near ? -1 : 1, 0.5], ...(back && near && { layer: 'over' }),
+    to: [x, y], hand: 'open', bend: [0, 1], ...(back && near && { layer: 'over' }),
   });
   switch (anim) {
     case 'protect':
-      return solve(a, view, {
+      return chestGrip(solve(a, view, {
         ...feet, dip: 15 + bob, lean: 12, tilt: -7, ball: [side ? 25 : back ? 34 : 16, 29],
         nearArm: { to: 'ball', grip: [-16, 4], aim: -12 },
         farArm: { to: 'ball', grip: [14, -4], aim: 165 },
-      });
+      }));
     case 'roll':
       return solve(a, view, {
         ...feet, dip: 8 + bob, lean: 13, tilt: 9, head: -7,
@@ -655,7 +676,8 @@ function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, m
     case 'trail':
       return solve(a, view, {
         ...feet, dip: 10 + bob, lean: 18, tilt: -6, head: 6,
-        nearArm: { to: [-14 - 5 * swing, 24], hand: 'fist' }, farArm: open(40, -8 + 6 * swing, false),
+        // The low fist opens into the balancing palm of a closeout.
+        nearArm: { to: [-14 - 5 * swing, 24], bend: [0, 1], hand: 'fist' }, farArm: open(40, -8 + 6 * swing, false),
       });
     case 'drop':
       return solve(a, view, {
@@ -691,13 +713,16 @@ function shuffle(a: ChibiLook, view: View, frame: number, slide: Slide): Pose {
     const swing = moving ? Math.max(0, wave * side * lead) : 0;
     return [side * 27 + dx * offset, lift * swing - dy * offset, swing * lift];
   };
-  // Glide spreads both hands across the passing lanes. Drive takes one
-  // hand high and keeps the trailing hand low, ready for the bounce.
+  // Ease the high hand down towards the middle on a slide into depth.
+  // Pulse with the load on both feet so reversing the step doesn't
+  // reverse the arms. Glide still spreads both hands across the lanes.
+  const lateral = moving ? dx / Math.hypot(dx, 2 * dy) : 0;
+  const pulse = moving ? 1 - 2 * wave * wave : wave;
   const hand = (side: number): Hand => {
-    const high = side === lead;
-    const reach = tired ? 21 : glide ? 36 : drive ? (high ? 23 : 28) : 31;
-    const height = tired ? 20 : glide ? 1 : drive ? (high ? -13 : 17) : (high ? -5 : 9);
-    const work = wave * side * (tired ? 2 : glide ? 4 : 7);
+    const high = side * lateral;
+    const reach = tired ? 21 : glide ? 36 : drive ? 25.5 - 2.5 * high : 31;
+    const height = tired ? 20 : glide ? 1 : 2 - (drive ? 8 : 6) * high;
+    const work = pulse * side * (tired ? 2 : 4);
     return {
       to: [side * reach, height - work], bend: [side * 0.4, 1], hand: 'open',
       ...(side < 0 && view === 'back' && { layer: 'over' as const }),
@@ -942,7 +967,7 @@ function cheer(a: ChibiLook, view: View, f: number): Pose {
         to: [side ? 26 - 6 * tap : -19 + 42 * tap, 24 - 18 * tap],
         hand: 'fist', aim: -38, bend: [-1, 1], half: 18,
       },
-      farArm: { to: [19 + 5 * tap, 23 - 16 * tap], hand: 'fist', bend: [1, 1], layer: back ? 'over' : 'behind' },
+      farArm: { to: [19 + 5 * tap, 23 - 16 * tap], hand: 'fist', bend: [0.6, 1], layer: back ? 'over' : 'behind' },
     });
   }
   const jump = [0, 0.2, 0.75, 1, 0.9, 0.5, 0.1, 0][f]!;
@@ -984,11 +1009,39 @@ function recover(a: ChibiLook, view: View, step: number): Pose {
   });
 }
 
+// The trailing forearm points almost opposite the running one. Sweep
+// through the low point of the swing so the fist can't cross the elbow.
+function swingForearm(arm: Arm, from: Arm, to: Arm, t: number): void {
+  const angle = (a: Arm) => Math.atan2(a.wrist[0] - a.elbow[0], a.wrist[1] - a.elbow[1]);
+  const length = (a: Arm) => Math.hypot(a.wrist[0] - a.elbow[0], a.wrist[1] - a.elbow[1]);
+  const flex = (a: Arm) => a.aim - along(a.elbow, a.wrist);
+  const theta = mixNum(angle(from), angle(to), t);
+  const r = mixNum(length(from), length(to), t);
+  arm.wrist = sum(arm.elbow, r * Math.sin(theta), r * Math.cos(theta));
+  arm.aim = along(arm.elbow, arm.wrist) + mixNum(flex(from), flex(to), t);
+}
+
 /** Move a wrist with its elbow still folded towards the original bend. */
 function moveWrist(arm: Arm, dx: number, dy: number): void {
   const bend: P = [arm.elbow[0] - arm.shoulder[0], arm.elbow[1] - arm.shoulder[1]];
   arm.wrist = sum(arm.wrist, dx, dy);
   arm.elbow = joint(arm.shoulder, arm.wrist, 20.5, bend);
+}
+
+/** Carry the grip's elbow arc through a turn. Solving the joint anew as
+ * the wrist crosses the shoulder can put the elbow on the opposite side. */
+function tuckWrist(arm: Arm, dx: number): void {
+  const { shoulder, wrist, elbow } = arm;
+  const bend = elbow[0] - (shoulder[0] + wrist[0]) / 2;
+  arm.wrist = sum(wrist, dx, 0);
+  const x = arm.wrist[0] - shoulder[0], y = arm.wrist[1] - shoulder[1];
+  // Follow the midpoint. At full reach (two 20.5-texel segments) project
+  // along the arm to keep the lengths balanced. Ease off as the wrist
+  // folds into the body, where rotating around the shoulder is unstable.
+  const reach2 = x * x + y * y;
+  const slide = dx * bend * reach2 / Math.max(41 * 41, reach2) ** 2;
+  arm.elbow = sum(elbow, dx / 2 - slide * x, -slide * y);
+  keepFold(arm, 9);
 }
 
 /** Keep the underlying feet, even when turning to get back on defence. A
@@ -1027,11 +1080,18 @@ function respond(a: ChibiLook, p: HooperPicture, base: Pose): Pose {
     // on the shirt and let the elbow come down before the wrist unfolds.
     if (trailing) y = Math.max(y, response.beat === 5 ? -20 : -30);
     const scale = Math.min(1, 41 / Math.hypot(reach, y));
-    const wrist = mid(start.wrist, sum(start.shoulder, shift + reach * scale, drop + y * scale), t);
+    const target = sum(start.shoulder, shift, drop);
+    const wrist = sum(target, reach * scale, y * scale);
     const bend = y > 26 ? 17.5 : 20.5;
-    const elbow = joint(shoulder, wrist, bend, [side, 1]);
+    // In profile the forward fist folds over the elbow. Flaring it out
+    // instead would reverse the arm at the back of the running swing.
+    const under = p.view === 'side' && reach > 0 && y > 0;
+    const elbow = joint(target, wrist, bend, [under ? 0 : side, 1]);
     const layer = p.view === 'back' && x * side < 0 ? 'behind' : 'over';
-    return { ...blendArm(start, { shoulder, wrist, elbow, hand, aim, layer }, t), shoulder, wrist, elbow };
+    // Solve the gesture once at full extension. Solving a fresh elbow at
+    // every intermediate wrist position can send it through the ribs.
+    const end: Arm = { shoulder: target, wrist, elbow, hand, aim, layer };
+    return t === 1 ? end : swingArm(start, end, t);
   };
   return {
     ...base, ...face, neck: body, tilt: base.tilt + g.tilt * t, headAngle: base.headAngle + g.chin * t,
@@ -1058,6 +1118,25 @@ function findRing(q: Pose, form: ChibiLook['shotForm'], beat: number): Pose {
   };
 }
 
+// A grip can take a wrist from the waist to above the head in six drawings.
+// If a segment reverses, a straight blend may carry the elbow right through
+// its other end. Bow that path around the joint, leaving both grips exact.
+function gripElbow(start: Arm, end: Arm, arm: Arm, t: number, outside: number): void {
+  for (const joint of ['shoulder', 'wrist'] as const) {
+    const ax = start.elbow[0] - start[joint][0], ay = start.elbow[1] - start[joint][1];
+    const bx = end.elbow[0] - end[joint][0], by = end.elbow[1] - end[joint][1];
+    if (ax * bx + ay * by >= 0) continue;
+    // Signed distance from the joint to the elbow's path. Prefer the
+    // outside of the body when they line up within a drawing texel.
+    const nx = ay - by, ny = bx - ax;
+    const d = Math.hypot(nx, ny);
+    const gap = (ax * nx + ay * ny) / d;
+    const way = Math.abs(gap) < 1 ? outside * Math.sign(nx) : Math.sign(gap);
+    const arc = way * Math.max(0, 12 - Math.abs(gap)) * 4 * t * (1 - t) / d;
+    arm.elbow = sum(arm.elbow, arc * nx, arc * ny);
+  }
+}
+
 /** The joints for a picture. A pure function: the same look and picture, the same pose. */
 export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   const finish = p.anim === 'celebrate' && p.response ? solve(a, p.view, { nearArm: HANG_NEAR, farArm: HANG_FAR }) : action(a, p);
@@ -1068,21 +1147,33 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
     // the opposite wrist. Keep a balancing arm away from the ball.
     for (const arm of [from.nearArm, from.farArm]) {
       if (Math.hypot(arm.wrist[0] - from.ball[0], arm.wrist[1] - from.ball[1]) > 20) continue;
-      moveWrist(arm, (from.ball[0] - arm.wrist[0]) / 2, from.ball[1] + 20 - arm.wrist[1]);
+      const dx = (from.ball[0] - arm.wrist[0]) / 2;
+      const dy = from.ball[1] + 20 - arm.wrist[1];
+      if (arm === from.nearArm && from.ball[0] > from.neck[0]) {
+        // Keep the high elbow through release. As his head rises past
+        // the forearm, let it cover the grip until he swings underneath.
+        arm.wrist = sum(arm.wrist, dx, dy);
+        arm.elbow = sum(arm.elbow, 0, dy / 2);
+        if (p.view !== 'back') arm.layer = 'over';
+      } else moveWrist(arm, dx, dy);
       arm.hand = 'palm';
       arm.aim = 75;
     }
   }
   const base = from ? blend(from, finish, g.step / 6) : finish;
+  if (from && g.step > 0 && g.step < 6 && dunking(p.anim)) {
+    gripElbow(from.nearArm, finish.nearArm, base.nearArm, g.step / 6, -1);
+    gripElbow(from.farArm, finish.farArm, base.farArm, g.step / 6, 1);
+  }
   if (p.tuck) {
     const dx = (CENTRE - base.ball[0]) * p.tuck / 6;
     for (const arm of [base.nearArm, base.farArm]) {
       // Leave a balancing arm free. Only a hand on the ball follows it.
-      if (Math.hypot(arm.wrist[0] - base.ball[0], arm.wrist[1] - base.ball[1]) <= 20) moveWrist(arm, dx, 0);
+      if (Math.hypot(arm.wrist[0] - base.ball[0], arm.wrist[1] - base.ball[1]) <= 20) tuckWrist(arm, dx);
     }
     base.ball = sum(base.ball, dx, 0);
   }
-  if (p.entry && (p.anim === 'layup' || p.anim === 'jumpShot')) {
+  if (p.entry && g?.from !== 'hold' && (p.anim === 'layup' || p.anim === 'jumpShot')) {
     const from: P = [CENTRE + Math.sign(p.entry) * (p.left ? -9 : 9), FLOOR - 44];
     const ball = mid(base.ball, from, Math.abs(p.entry));
     for (const arm of [base.nearArm, base.farArm]) {
@@ -1112,7 +1203,8 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
   if (p.flair && (p.anim === 'jumpShot' || p.anim === 'layup')) {
     const pose = (frame: number): Pose => {
       const k = shotKey(p, frame);
-      const q = k ? solve(a, p.view, pickup(p, k)) : basePose(a, p, frame);
+      const q = k ? pickup(a, p, k) : basePose(a, p, frame);
+      if (k && !p.handle && (frame < 2 || (p.flair === 'stepBack' && frame === 2))) chestGrip(q);
       return runnerFinish(q, p, frame);
     };
     return p.rising ? liftArc(blend(pose(f), pose(f + 1), 0.5), p, f) : pose(f);
@@ -1124,6 +1216,13 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     const shoulder = base.nearArm.shoulder;
     const move = (q: P) => sum(q, shoulder[0] - hand.shoulder[0], shoulder[1] - hand.shoulder[1]);
     base.nearArm = { ...hand, shoulder, elbow: move(hand.elbow), wrist: move(hand.wrist) };
+  }
+  if (p.anim === 'rebound' && f === FRAMES.rebound - 1 && p.ball) {
+    // Lead the ball down into the chest. Letting the elbow flare back
+    // up here would leave it to fall on its own as the grip settles.
+    const landed = actionPose(base, a.motion?.action, p.anim, p.view, f);
+    landed.farArm.elbow = sum(landed.farArm.shoulder, 16, 13);
+    return landed;
   }
   if (p.anim === 'rebound' && f === FRAMES.rebound - 1 && !p.ball) {
     // Meet a floor pickup at the same low tuck as the first held
@@ -1138,45 +1237,88 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     base.nearArm.hand = base.farArm.hand = 'open';
     base.mouth = 'parted';
   }
-  const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
+  const running = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
+  const stride = p.pivot && (p.anim === 'run' || p.anim === 'trudge') ? uprightStride(running) : running;
   if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
     // Keep the full running stride under the shoulder turn, including both foot plants.
-    const chase = blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.19);
+    const turn = recover(a, p.view, 2);
+    const t = (6 - p.recovery) * 0.19;
+    const chase = blend(stride, turn, t);
+    swingForearm(chase.nearArm, stride.nearArm, turn.nearArm, t);
+    swingForearm(chase.farArm, stride.farArm, turn.farArm, t);
     return { ...chase, hip: stride.hip, near: stride.near, far: stride.far };
   }
   if (p.exit) {
     // Turn the head first. The palms open in disbelief, then the arms
     // fall with the shoulders. Retain the moving player's own footfalls.
-    const appeal = p.exit === 'appeal';
-    const drop = p.exit === 'drop';
-    const breath = p.exit === 'breath';
-    const upper = solve(a, p.view, {
-      lean: drop ? 10 : breath ? 6 : 1,
-      stretch: drop ? -9 : breath ? -3 : 2,
-      head: drop ? 17 : breath ? 5 : -12, nod: drop ? 5 : 0,
-      tilt: appeal ? -7 : drop ? 5 : 0,
-      mouth: drop ? 'closed' : 'parted',
-      nearArm: appeal ? { to: [-33, -4], bend: [-1, 1], hand: 'open', aim: -130 } : HANG_NEAR,
-      farArm: appeal ? { to: [33, 3], bend: [1, 1], hand: 'open', aim: -36 } : HANG_FAR,
-    });
+    const pose = (exit: HooperPicture['exit']) => {
+      const appeal = exit === 'appeal';
+      const drop = exit === 'drop';
+      const breath = exit === 'breath';
+      return solve(a, p.view, {
+        lean: drop ? 10 : breath ? 6 : 1,
+        stretch: drop ? -9 : breath ? -3 : 2,
+        head: drop ? 17 : breath ? 5 : -12, nod: drop ? 5 : 0,
+        tilt: appeal ? -7 : drop ? 5 : 0,
+        mouth: drop ? 'closed' : 'parted',
+        nearArm: appeal ? { to: [-33, -4], bend: [-1, 1], hand: 'open', aim: -130 } : HANG_NEAR,
+        farArm: appeal ? { to: [33, 3], bend: [1, 1], hand: 'open', aim: -36 } : HANG_FAR,
+      });
+    };
+    const end = pose(p.exit);
+    let upper = end;
+    if (p.exitStep) {
+      const start = pose(p.exit === 'appeal' ? 'glance' : 'appeal');
+      const t = p.exitStep / 4;
+      upper = blend(start, end, t);
+      upper.nearArm = swingArm(start.nearArm, end.nearArm, t);
+      upper.farArm = swingArm(start.farArm, end.farArm, t);
+    }
     return { ...upper, hip: stride.hip, near: stride.near, far: stride.far };
   }
   if (p.signal) return signalPose(stride, p.signal, p.view);
-  if (!a.motion || p.anim === 'run') return stride;
-  // The initial push, protection and hand change have their own paths.
-  if (p.anim === 'dribble' && !p.handle && p.entry === undefined) return handlePose(base, a.motion.handle, p.view, f);
+  if (p.anim === 'dribble') {
+    // The initial push, protection and hand change have their own paths.
+    const pose = a.motion && !p.handle && p.entry === undefined ? handlePose(base, a.motion.handle, p.view, f) : base;
+    if (p.view === 'front' && (p.handle === 'shield' || p.handle === 'cross' || p.handle === 'reverse') && pose.farArm.hand === 'palm') {
+      // Keep the elbow outside the protected grip through the hand change.
+      // As the palm pushes down, lift the elbow before drawing it inward.
+      const arm = pose.farArm;
+      const drop = arm.wrist[1] - arm.shoulder[1];
+      const down = Math.max(0, (drop - 15) / 8);
+      const width = Math.min(17, arm.wrist[0] - arm.shoulder[0] + 10, drop + 1);
+      const grip = sum(arm.shoulder, Math.max(2, width - 9 * down ** 2), 21 - 10 * Math.min(1, 2 * down));
+      arm.elbow = p.entry === undefined ? grip : mid(arm.elbow, grip, f / 3);
+    }
+    return p.pivot && !p.flair ? dribbleTurn(pose) : pose;
+  }
+  if (!a.motion || p.anim === 'run' || p.anim === 'trudge') return stride;
   return actionPose(base, a.motion.action, p.anim, p.view, f);
 }
 
 // Draw the last low bounce through the middle even with the weight off centre.
-function pickup(p: HooperPicture, base: Key): Key {
-  if (p.handle !== 'scoop' && p.handle !== 'centre') return base;
+function pickup(a: ChibiLook, p: HooperPicture, base: Key): Pose {
+  if (p.handle !== 'scoop' && p.handle !== 'centre') return solve(a, p.view, base);
   const first = p.handle === 'scoop';
-  return {
+  if (p.view === 'back' && !dunking(p.anim)) {
+    // Sit to the inside of the grip so it can peek past the hip without
+    // painting either arm across the back number.
+    const grip = solve(a, p.view, {
+      ...base, lean: first ? 10 : -6, ball: [first ? -36 : 24, first ? 39 : 28],
+      nearArm: first ? { to: 'ball', grip: [10, -12], aim: 125 } : { to: 'ball', grip: [-14, 1], aim: -12 },
+      farArm: { to: 'ball', grip: [14, 0], aim: 175 },
+    });
+    if (first) grip.nearArm.elbow = sum(grip.neck, -34, 17);
+    return first ? grip : chestGrip(grip);
+  }
+  const grip = solve(a, p.view, {
     ...base, ball: [(first ? -19 : 12) - (base.lean ?? 3) - (base.shift ?? 0), first ? 38 : 28],
-    nearArm: { to: 'ball', grip: [-14, 1], aim: -12, layer: 'top' },
+    nearArm: { to: 'ball', grip: [-14, 1], aim: -12, layer: 'top', ...(!dunking(p.anim) && { bend: [0, 1] as P }) },
     farArm: { to: 'ball', grip: [14, 0], aim: 175, layer: 'top' },
-  };
+  });
+  // Unfold down to a low bounce. A shot entering from a previous
+  // grip already has the ball at the chest on the first picture.
+  return (first && !p.entry) || dunking(p.anim) ? grip : chestGrip(grip);
 }
 
 function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
@@ -1211,8 +1353,67 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   const t = TIMING[p.anim]?.[frame] ?? 0;
   const k = keys(p.anim, p.view, a.stature, a.shotForm, p.swipe, p.contact);
   const i = Math.min(k.length - 1, Math.floor(t));
-  if (p.handle === 'scoop' || p.handle === 'centre') return solve(a, p.view, pickup(p, k[0]!));
+  if (p.handle === 'scoop' || p.handle === 'centre') return pickup(a, p, k[0]!);
+  if ((p.anim === 'hold' || (p.anim === 'pass' && frame === 1)) && p.entry === 1) {
+    // Let the shoulders sink with the knees while the fingers stay on the low ball.
+    return solve(a, p.view, {
+      ...k[0]!, dip: 16, lean: 8, ball: [p.view === 'front' ? 17 : 28, 39],
+      farArm: { ...k[0]!.farArm, bend: [0, 1] },
+    });
+  }
+  if ((p.anim === 'hold' || (p.anim === 'pass' && frame === 1)) && p.entry === 0) {
+    const back = p.view === 'back';
+    const shift = back ? -17 : 0;
+    return chestGrip(solve(a, p.view, {
+      ...k[0]!, shift, lean: back ? -5 : 0, dip: 10, ball: [back ? 22 : 0, 23],
+      near: [-20 - shift, 0, 0], far: [19 - shift, 0, 0],
+    }));
+  }
   const from = solve(a, p.view, k[i]!);
   const pose = t === i ? from : blend(from, solve(a, p.view, k[i + 1]!), t - i);
+  if (p.view !== 'back' && dunking(p.anim)) {
+    // On the downward stroke, show the elbow outside the temple and
+    // swing the forearm over the brow, all the way to the ring.
+    const strike = p.anim === 'dunkOne' || p.anim === 'dunkTwo' || p.anim === 'dunkMill';
+    const through = (p.anim === 'dunk' && frame === 6) || (p.anim === 'dunkHang' && frame === 0);
+    if (through || (strike && frame >= FRAMES[p.anim] - 2)) {
+      const rising = strike && frame === FRAMES[p.anim] - 2;
+      pose.nearArm.elbow = sum(pose.neck, -25, rising ? -39 : -46);
+      if (through) pose.nearArm.aim = along(pose.nearArm.elbow, pose.nearArm.wrist) + 50;
+    }
+  }
+  if (p.anim === 'rebound' && frame === 1) {
+    // A straight blend from crouch to reach folds both elbows into the shoulders.
+    const { nearArm, farArm } = pose;
+    nearArm.elbow = joint(nearArm.shoulder, nearArm.wrist, 20.5, [-1, 0]);
+    farArm.elbow = joint(farArm.shoulder, farArm.wrist, 20.5, [1, 0]);
+  }
+  if (p.anim === 'steal' && (p.swipe === 'pick' || (p.swipe === 'strip' && f > 0))) {
+    // Once he has the ball, bring both elbows in with the grip.
+    cradleElbow(pose.nearArm, -1);
+    cradleElbow(pose.farArm, 1);
+  }
+  if (p.anim === 'receive' || p.anim === 'hold' || (p.anim === 'pass' && frame < 3) ||
+      (p.anim === 'dunk' && frame === 0 && p.view === 'front')) return chestGrip(pose);
+  if (p.anim === 'jumpShot' || p.anim === 'layup') {
+    if (frame < 3) return chestGrip(pose);
+    if (frame === 3) return raiseShot(pose, p);
+    // Bend beside the temple at release, then drop the elbow before
+    // the wrist. The high and snap releases hold their own follow-through.
+    const side = p.view === 'side';
+    if (frame === 4) pose.nearArm.elbow = sum(pose.neck, side ? -16 : -26, -30);
+    if (p.anim === 'jumpShot' && a.shotForm === 'snap' && frame >= 5) {
+      // Fold the wrist forward over the brow. The upper arm stays beside
+      // the cheek through landing instead of following it into the hair.
+      pose.nearArm.shoulder = sum(pose.nearArm.shoulder, side ? -4 : 0, -6);
+      pose.nearArm.elbow = sum(pose.neck, side ? -18 : -26, -37);
+    }
+    if (p.anim === 'layup' || !a.shotForm || a.shotForm === 'standard') {
+      if (frame === 5 && side) pose.nearArm.elbow = sum(pose.neck, -16, -30);
+      if (frame === 6) pose.nearArm.elbow = sum(pose.neck, side ? -26 : -36, -5);
+      if (frame === 7) pose.nearArm.elbow = sum(pose.neck, side ? -6 : -29, 19);
+      if (frame === 7) pose.farArm.elbow = sum(pose.neck, side ? 19 : 31, 25);
+    }
+  }
   return p.anim === 'contest' && p.swat !== undefined ? swatPose(pose, p.swat) : pose;
 }

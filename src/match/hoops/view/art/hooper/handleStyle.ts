@@ -5,6 +5,20 @@ import type { Arm, Pose } from './poses';
 
 export type HandleStyle = 'standard' | 'low' | 'hang';
 
+/** Pass over the hips as the advancing shoulder changes. Keep the palm on
+ * the original bounce and let the free arm and gaze travel with the chest. */
+export function dribbleTurn(q: Pose): Pose {
+  const dx = q.hip[0] - 6 - q.neck[0];
+  q.neck = sum(q.neck, dx, 0);
+  for (const arm of [q.nearArm, q.farArm]) {
+    const pushing = arm.hand === 'palm';
+    arm.shoulder = sum(arm.shoulder, dx, 0);
+    arm.elbow = sum(arm.elbow, pushing ? dx / 2 : dx, 0);
+    if (!pushing) arm.wrist = sum(arm.wrist, dx, 0);
+  }
+  return q;
+}
+
 // Offsets from the existing bounce in drawing texels. Low punches early and
 // stays down. Hang shows the ball high before a late, steep push. Both meet
 // the original floor on six. The shoulder dips ahead of the ball.

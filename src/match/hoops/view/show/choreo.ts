@@ -173,8 +173,9 @@ export function afterwards(style: DunkStyle, oop: boolean, s: number, tick: numb
     out.frame = swing < 0.12 ? 0 : swing < 0.4 ? 1 : swing < 0.54 ? 2 : swing < 0.84 ? 3 : 4;
     out.slam = 1;
     out.yaw = yawAt(style, 1, oop) % 6;
-    // (A reverse comes round to the ring as he swings.)
-    if (spec.yaw === 3 && swing >= 0.4) out.yaw = 0;
+    // Take the ring in the reverse grip. Turn one drawing at a time as
+    // the legs swing round, finishing before the hands let go.
+    if (spec.yaw === 3) out.yaw = swing < 0.5 ? 3 : swing < 0.64 ? 2 : swing < 0.78 ? 1 : 0;
     return;
   }
   out.slam = 1 - clamp01((s - hang) / (land - hang)) ** 2;

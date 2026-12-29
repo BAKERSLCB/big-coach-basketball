@@ -80,6 +80,10 @@ export interface StageBody {
   hooper: Hooper;
   motion: Motion;
   facing: Facing;
+  /** A turn in progress affects the drawing only. Ball anchors keep using facing. */
+  turn?: { from: number; to: number; since: number } | undefined;
+  /** First tick on the other shoulder of a running front dribble. */
+  dribbleTurn?: number | undefined;
   picture: HooperPicture;
   /** Travel through a lead-and-follow cycle, independent of his running and dribbling reels. */
   shuffle: number;
@@ -102,6 +106,61 @@ export interface StageBody {
   fell: { x: number; ground: number; up: number; tick: number };
   /** The tick (with fraction) his gather began, or NaN. */
   gatherFrom: number;
+}
+
+/** A change of assignment can last a single tick. Give a free player that
+ * tick to plant, then turn by one view at a time. A real touch, screen,
+ * jump or seek always takes its own facing straight away. */
+function facePlayer(b: StageBody, pick: AnimPick, time: number, reset: boolean): void {
+  const f = b.picture;
+  const was = f.view, left = f.left;
+  f.view = pick.view ?? b.facing.view;
+  f.left = b.facing.left;
+  f.pivot = undefined;
+  const running = pick.anim === 'run' || pick.anim === 'trudge';
+  // Someone coming late to a box-out may get only a step before the
+  // rebound. Let him plant into the brace. A set seal and its turn still lock.
+  const seal = pick.seal && (pick.seal !== 'brace' || f.seal === 'set');
+  if (reset || pick.view || pick.show || pick.ball || pick.weight || seal || pick.recovery !== undefined ||
+      !(running || pick.anim === 'idle' || pick.anim === 'spent' || pick.anim === 'lane' ||
+        pick.anim === 'defend' || (pick.anim === 'brace' && pick.moving) ||
+        (pick.anim === 'celebrate' && pick.response))) {
+    b.turn = undefined;
+    return;
+  }
+  plantTurn(b, was, left, time, running, !!pick.seal);
+}
+
+function plantTurn(b: StageBody, was: View, left: boolean, time: number, running: boolean, sealing = false): void {
+  const f = b.picture;
+  if (!b.turn && was === f.view && left === f.left) return;
+  const to = angle(f);
+  if (b.turn?.to !== to) {
+    const from = angle({ view: was, left });
+    b.turn = left !== f.left || Math.abs(from - to) > 1 ? { from, to, since: time } : undefined;
+  }
+  const turn = b.turn;
+  if (!turn) return;
+  const distance = (turn.to - turn.from + 6) % 6;
+  const steps = Math.min(distance, 6 - distance);
+  const elapsed = time - turn.since;
+  // After the first plant, fit a complete reversal into the next two
+  // ticks so the guard is square again before his next shuffle.
+  const age = steps === 3 && !sealing && elapsed >= 1 ? 1 + Math.floor((elapsed - 1) * 1.5) : Math.floor(elapsed);
+  if (age > steps || age < 0) {
+    b.turn = undefined;
+    return;
+  }
+  // For a half turn, go through profile first. From profile favour the front.
+  const forward = turn.from === 0 || turn.from === 3 || turn.from === 4;
+  const direction = (distance === 3 ? forward : distance < 3) ? 1 : -1;
+  const index = (turn.from + direction * age + 6) % 6;
+  [f.view, f.left] = ROUND[index]!;
+  if (running && f.view !== 'side') {
+    const arriving = age > 0 && ROUND[(index - direction + 6) % 6]![1] !== f.left;
+    const leaving = age < steps && ROUND[(index + direction + 6) % 6]![1] !== f.left;
+    if (arriving || leaving) f.pivot = true;
+  }
 }
 
 export interface StageBall {
@@ -292,7 +351,9 @@ export class Stage {
     const ball = (this.ctx.approach ?? this.ctx.snap).ball;
     if (m.strippedFrom >= 0 && m.stealPlayer >= 0 && this.ball.by === m.strippedFrom && tick + 1 === m.stealTick) {
       this.reach(this.bodies[m.stealPlayer]!, false);
-    } else if (ball.kind === 'pass' && ball.by !== null && this.ball.loose) {
+    } else if (ball.kind === 'pass' && ball.by !== null) {
+      // A very short pass can already be at the tip while the ball is
+      // still leaving the passer's hand. Aim at that hand from the start.
       const thief = this.bodies[ball.by]!;
       if (thief.picture.swipe === 'tip' && thief.picture.frame === 2) this.reach(thief, true);
     }
@@ -332,6 +393,7 @@ export class Stage {
     const spot = (s: HoopsSnapshot): HoopsSnapshot['players'][number] => (swapped && s.players.find((x) => x.man === man)) || s.players[i]!;
     const p = spot(cur);
     const q = spot(prev);
+    if (jumped || swapped || b.atTable || b.hooper !== this.men[man]) b.motion.chasing = undefined;
     // The new man is seen from the tick he takes the place, where the old one left it.
     if (b.hooper !== this.men[man]) {
       b.motion.lift = 0;
@@ -367,18 +429,27 @@ export class Stage {
     // Carry that distance into the first chase strides without advancing the ball.
     if (step && now.recovery?.defender === i) b.motion.cycle += TICK_S * now.recovery.speed / ANIM.strideM;
     pickAnim(i, b.motion, ctx, pick);
+    b.motion.chasing = pick.weight ? undefined : pick.chasing;
     if (pick.ball && pick.weight && alpha < 1) finishPickup(pick, cur, alpha);
     // A dribble starts in the hand (after a jump there is no telling when it started).
     if (pick.anim === 'dribble' && ((jumped && !step) || b.picture.anim !== 'dribble')) {
       b.motion.cycle = 0;
       pick.frame = 0;
     }
+    // The first bounce after an inbound can last just one tick before the
+    // offence sets. Stay open to the court while his feet finish the stride.
+    if (pick.anim === 'dribble' && b.motion.cycle < 1 / FRAMES.dribble &&
+        now.phase === 'half-court' && now.players[i]!.job === 'handle' && !now.caught) pick.faceHoop = true;
     b.motion.moving = pick.moving || pick.anim === 'run' || pick.anim === 'trudge';
     // Use the first actual bounce of each attempt. The dribble already
     // restarts in the hand on a seek and after the tap back from the lane.
     b.picture.atLine = !this.calm && now.phase === 'free-throw' && pick.anim === 'dribble'
       && pick.ball && !pick.moving && b.motion.cycle < 1 && pick.frame > 0;
-    b.motion.cycle += dt * cycleRate(pick.anim, b.motion.speed);
+    // Holding a defensive pose mustn't shift the stride he brings into
+    // the next play. Advance the clock at his actual pace.
+    const stride = pick.chasing === undefined || pick.anim === 'spent' ? pick.anim
+      : b.motion.speed > ANIM.slideTo ? 'run' : 'defend';
+    b.motion.cycle += dt * cycleRate(stride, b.motion.speed);
     // (Time stops at full time, so nobody is left on his way down.)
     // Blocks, misses and fouls have a timed descent. A second speed
     // limit can leave a lob receiver in mid-air at the landing pose.
@@ -401,7 +472,7 @@ export class Stage {
       headingToScreen(vec.x, vec.y, vec);
       const pickup = pick.anim === 'hold' && now.phase === 'loose' && p.side !== now.offence;
       const contest = pick.challenge || pick.landing || (takeoff && pick.faceHoop);
-      if (pick.weight || pick.swipe || pickup || contest || pick.recovery !== undefined || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
+      if (pick.weight || pick.swipe || pickup || contest || pick.recovery !== undefined || pick.anim === 'pass' || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
         // For a contest, catch or recovery resolve even near-vertical directions
         // from this play. A seek must not inherit an unrelated earlier turn.
         b.facing.view = 'front';
@@ -417,6 +488,9 @@ export class Stage {
           b.facing.left = behind ? line.x > 0 : line.x < 0;
         }
       }
+      // A near-vertical shot uses the actual side of the rim. Use the same
+      // shoulder while squaring up so a breath cannot undo the gather.
+      if (pick.anim === 'hold' && pick.faceHoop && now.phase === 'half-court') b.facing.left = vec.x < 0;
       faceToward(vec.x, vec.y, b.facing);
       // Near vertical his heading can cross the centre twice in a single
       // stride. Keep the same guard shoulder towards the attacking end.
@@ -427,19 +501,68 @@ export class Stage {
     // Follow the previous grip even if the new heading mirrors the player.
     // A seek, substitution or prior flight has no continuing grip.
     const lastX = this.ball.x - b.x;
-    if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
+    // A short pass can have only one picture before full extension.
+    // Gather through the middle when the last grip was on the other side.
+    const across = b.facing.left ? -lastX : lastX;
+    const carried = f.ball && pick.ball && !swapped && (!jumped || step);
+    const low = f.anim === 'dribble' && across >= 0 && this.ball.height - b.up < 9;
+    if (carried && pick.anim === 'jumpShot' && pick.frame === 0 && gathering && b.motion.gather < TICK_S) {
+      // A quick pull-up can start at the bottom of the bounce or across
+      // the body from a board. Carry that grip up over the first tick.
+      if (f.anim !== 'jumpShot') {
+        const middle = (f.anim === 'hold' || f.anim === 'rebound') && across < -2;
+        f.entry = low || (f.anim === 'rebound' && this.ball.height - b.up < 9) ? 1 : middle ? 0 : undefined;
+      } else if (f.grip?.from !== 'hold') f.entry = undefined;
+      if (f.entry !== undefined) {
+        pick.grip = { from: 'hold', frame: 0, step: Math.round(6 * b.motion.gather / TICK_S) };
+      }
+    } else if (carried && pick.anim === 'pass' && pick.frame === 1) {
+      if (f.anim !== 'pass') {
+        const middle = f.anim === 'dribble' ? Math.abs(across) < 3 : across < -2;
+        f.entry = low ? 1 : middle ? 0 : undefined;
+      } else if (f.entry === 1 && now.ball.kind === 'pass' && ctx.time - now.ball.t0 >= 0.5) f.entry = undefined;
+    } else if (carried && pick.anim === 'hold') {
+      // Give at the knees on a low bounce. Bring a catch through the
+      // middle before he squares up or turns under a secured board.
+      // Keep the first grip until the next breathing beat or next action.
+      if (f.anim === 'hold' && f.left !== b.facing.left) {
+        f.entry = 0;
+      } else if (f.anim !== 'hold' || f.frame !== pick.frame) {
+        const middle = f.anim === 'receive' || (f.anim === 'rebound' && across < -2);
+        f.entry = low ? 1 : middle ? 0 : undefined;
+      }
+    } else if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
     else if (f.anim !== 'dribble' && f.ball) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
     // A charge slides back on its own clock, including on a seek.
     const wasCharge = f.weight?.move === 'charge';
     const previousLeft = f.left;
+    const dribbling = f.anim === 'dribble' && f.view === 'front' && !f.flair;
+    const walk = this.offBall.table.walk(now, ctx.time, man);
+    const reset = jumped || this.lastTick < 0 || swapped || now.phase === 'over';
+    if (walk && !pick.ball && !pick.weight &&
+        (pick.anim === 'run' || pick.anim === 'trudge' || pick.anim === 'idle' || pick.anim === 'spent')) {
+      const was = f.view;
+      const player = now.men[man]!;
+      f.pivot = undefined;
+      walkPose(f, walk, player.legs < ANIM.tired || player.hurt, ctx.time);
+      // The man called off still has to turn around. His replacement
+      // takes a fresh heading, even when the swap happens in this step.
+      if (!reset && walk.kind === 'off' && walk.via.length) {
+        plantTurn(b, was, previousLeft, ctx.time, f.anim === 'run' || f.anim === 'trudge');
+      } else b.turn = undefined;
+    } else {
+      facePlayer(b, pick, ctx.time, reset || b.atTable || !!walk);
+      f.anim = pick.anim;
+      f.frame = pick.frame;
+    }
     f.signal = undefined;
-    f.anim = pick.anim;
     f.weight = pick.weight;
     f.recovery = pick.recovery;
     f.challenge = pick.challenge;
-    f.frame = pick.frame;
-    f.view = pick.view ?? b.facing.view;
-    f.left = b.facing.left;
+    if (dribbling && f.anim === 'dribble' && f.view === 'front' && !jumped && !swapped && move?.by !== i) {
+      if (previousLeft !== f.left) b.dribbleTurn = now.tick;
+      if (b.dribbleTurn === now.tick) f.pivot = true;
+    } else b.dribbleTurn = undefined;
     const turnToRim = pick.show ? this.rimTurn(b.facing, pick.show) : 0;
     const air = pick.show;
     f.tuck = undefined;
@@ -454,7 +577,19 @@ export class Stage {
       if (tuck > 0) f.tuck = tuck;
       spun(f, Math.round(turn));
     } else {
-      if (turnToRim && air && air.s < timing.up) spun(f, turnToRim);
+      if (air && air.s < timing.up) {
+        if (turnToRim) spun(f, turnToRim);
+      } else if (air?.part === 'after') {
+        // Plant on the release line and turn through profile to the passer
+        // or camera. The longer show has a second turn away from the crowd.
+        const leaving = !air.quick && air.s >= timing.strut;
+        const elapsed = air.s - (leaving ? timing.strut : timing.up);
+        if (elapsed < 0.1) {
+          const start = leaving ? angle({ view: 'front', left: attackDir(p.side) < 0 }) : angle(b.facing) + turnToRim;
+          const delta = (start - angle(f) + 9) % 6 - 3;
+          spun(f, Math.round(delta * (1 - elapsed / 0.1)));
+        }
+      }
       if (pick.yaw) spun(f, pick.yaw);
     }
     f.moving = pick.moving;
@@ -519,6 +654,9 @@ export class Stage {
       if (f.anim === 'dribble' && ctx.time - r.caught < 2) f.entry = r.dx < r.dy ? -0.5 : 0.5;
       if (f.anim === 'dunk') f.handle = (r.dx < r.dy) === f.left ? 'centre' : 'scoop';
       if ((f.anim === 'jumpShot' || f.anim === 'layup') && gathering && b.motion.gather < TICK_S) {
+        // A scoop records its own side. Start there on playback and on a
+        // seek, even if the last held frame suggested a cross-body grip.
+        if (f.grip?.from === 'hold') f.grip = undefined;
         const first = b.motion.gather < TICK_S / 2;
         f.entry = r.dx < r.dy ? (first ? -1 : -0.5) : (first ? 1 : 0.5);
       }
@@ -550,10 +688,14 @@ export class Stage {
         const elapsed = ctx.time - b.slideTime;
         if (!previous || swapped || elapsed < 0 || (jumped && elapsed > 1) || (!previous.dx && !previous.dy)) b.shuffle = 0;
         else {
-          // Reverse the reel on a cut back to keep the same foot in the air.
-          // Turning to follow the ball alone must not reverse the step.
-          const lastX = previousLeft === f.left ? previous.dx : -previous.dx;
-          if (lastX * f.slide.dx + previous.dy * f.slide.dy < 0) b.shuffle = 1 - b.shuffle;
+          // Reverse the reel on a cut back. The lead shoe can also
+          // change on a small turn through screen vertical. Offset
+          // half a step to keep the same shoe airborne in either case.
+          const mirror = previousLeft === f.left ? 1 : -1;
+          const reverse = mirror * previous.dx * f.slide.dx + previous.dy * f.slide.dy < 0;
+          const swapLead = mirror * (previous.dx || -previous.dy) * (f.slide.dx || -f.slide.dy) < 0;
+          if (reverse) b.shuffle = 1 - b.shuffle;
+          if (swapLead !== reverse) b.shuffle += 0.5;
           worldToCourt(b.x - wasX, b.ground - wasGround, vec);
           b.shuffle = (b.shuffle + Math.hypot(vec.x, vec.y) / ANIM.shuffleM) % 1;
         }
@@ -573,17 +715,12 @@ export class Stage {
     // The rim can pull him well below the scripted apex. Ease from the
     // height the last frame showed if a whistle cuts the flight short.
     b.motion.lift = b.up / LIFT_PX;
-    const walk = this.offBall.table.walk(now, ctx.time, man);
     if (pick.weight?.move === 'charge') {
       b.away = true;
       if (!walk) chargeSlide(now, ctx.time, b);
     }
     b.atTable = !!walk;
     if (walk) {
-      if (!pick.ball && !pick.weight && (f.anim === 'run' || f.anim === 'trudge' || f.anim === 'idle' || f.anim === 'spent')) {
-        const m = now.men[man]!;
-        walkPose(f, walk, m.legs < ANIM.tired || m.hurt, ctx.time);
-      }
       courtToWorld(walk.at.x, walk.at.y, 0, this.pt);
       b.away ||= b.x !== this.pt.x || b.ground !== this.pt.y;
       b.x = this.pt.x;
@@ -778,6 +915,15 @@ export class Stage {
     return faceToward(this.vec.x, this.vec.y, f);
   }
 
+  /** Keep both grips on the pass line even before the receiver reaches
+   * or after the passer turns to run. Matches the live pass and catch. */
+  private passFacing(dx: number, dy: number): Facing {
+    const d = headingToScreen(dx, dy, this.vec);
+    this.turned.view = 'front';
+    this.turned.left = d.x < 0;
+    return faceToward(d.x, d.y, this.turned);
+  }
+
   /** Ease high arcs under the top of the window. The camera already gives a
    * swat room, so its deflection can start at the fingers without flattening. */
   ballHeight(room: number): number {
@@ -826,11 +972,17 @@ export class Stage {
     const arm = hooperPose(b.hooper.look, p.frame === 3 ? p : { ...p, frame: 3 }).farArm;
     const x = CENTRE + (at.x - b.x) * (p.left ? -1 : 1) / scale;
     const y = FLOOR + (at.ground - at.height - b.ground + b.up) / scale;
-    const target = swatTarget(arm, x, y, WIDTH);
+    // On a short front-on block the ball projects over his eyes. Put the
+    // palm outside the face and let the jump carry it to the same release.
+    const reachX = p.view === 'front' ? Math.max(x, arm.shoulder[0] + 26) : x;
+    const target = swatTarget(arm, reachX, y, WIDTH);
     const up = b.ground + (target.y - FLOOR) * scale - (at.ground - at.height);
     b.up += weight * Math.max(-b.up, Math.min(BLOCK_REACH, up - b.up));
     // Carry the jump across the remaining gap without lengthening the arm.
-    const across = (x - target.x) * scale;
+    // Brushing the side of the ball saves up to two world pixels of
+    // sideways travel on that short reach (the ball radius is 3.5).
+    const brush = Math.min(8, reachX - x);
+    const across = (x + brush - target.x) * scale;
     if (Math.abs(across) > 1) {
       b.x += weight * Math.max(-BLOCK_REACH, Math.min(BLOCK_REACH, across)) * (p.left ? -1 : 1);
       b.away = true;
@@ -1014,9 +1166,11 @@ export class Stage {
     if (flight.kind === 'pass') {
       const u = passShown(flight, time);
       this.fly(now, u);
-      this.pull(now, 0, this.inHands(flight.passer, 'pass', RELEASED.pass! - 1, 0), (1 - u) ** 2);
+      const dx = flight.to.x - flight.from.x, dy = flight.to.y - flight.from.y;
+      const from = this.passFacing(dx, dy);
+      this.pull(now, 0, this.inHands(flight.passer, 'pass', RELEASED.pass! - 1, 0, from), (1 - u) ** 2);
       const to = flight.fate === 'complete' ? flight.receiver : flight.by;
-      ends = turn(this.bodies[flight.passer]!.facing);
+      ends = turn(from);
       if (to !== null) {
         const near = flight.lob ? u * u : smooth((u - 0.55) / 0.45);
         if (flight.lob && flight.fate === 'complete') {
@@ -1026,9 +1180,9 @@ export class Stage {
           this.pull(now, 1, this.inHands(to, 'lob', 1, SHOW.lob * LIFT_PX, f), near);
           this.ball.height += 4 * SHOW.lobArc * LIFT_PX * u * (1 - u);
         } else if (flight.fate === 'complete' && flight.setup) {
-          // Meet the two reaching hands before the receiver squares to the rim.
-          ends = ends * 6 + turn(this.bodies[to]!.facing);
-          this.pull(now, 1, this.inHands(to, 'receive', GATHERED.receive!, 0), near);
+          const f = this.passFacing(-dx, -dy);
+          ends = ends * 6 + turn(f);
+          this.pull(now, 1, this.inHands(to, 'receive', GATHERED.receive!, 0, f), near);
         } else if (flight.fate === 'complete') {
           const f = this.onceHeld(to, now);
           ends = ends * 6 + turn(f);

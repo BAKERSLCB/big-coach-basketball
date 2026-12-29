@@ -4,6 +4,16 @@ import type { Arm, Pose } from './poses';
 
 export type StrideStyle = 'standard' | 'glide' | 'drive';
 
+/** When a runner changes shoulders, pass his weight over his standing foot.
+ * Translate the arm as a unit so the pump carries on through the turn. */
+export function uprightStride(base: Pose): Pose {
+  const dx = base.hip[0] - base.neck[0];
+  const centre = (a: Arm): Arm => ({
+    ...a, shoulder: sum(a.shoulder, dx, 0), elbow: sum(a.elbow, dx, 0), wrist: sum(a.wrist, dx, 0),
+  });
+  return { ...base, neck: sum(base.neck, dx, 0), nearArm: centre(base.nearArm), farArm: centre(base.farArm) };
+}
+
 // Offsets from the shared stride in labs/art/chibi/stride.ts. Glide levels
 // out the hips. Drive loads on contact, then springs up off the toe.
 const glideDip = [0, -3, -2, 0, 2, 2];

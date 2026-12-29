@@ -33,6 +33,9 @@ export const ANIM = {
   /** A defender facing the ball slides up to this fast, a slide every `slideM`; above it he turns and runs. */
   slideFrom: 0.4,
   slideTo: 2.4,
+  /** Keep the current stride near slideTo, unless he has already burst away or braked hard. */
+  slideMargin: 0.3,
+  travelMargin: 0.8,
   slideM: 1.5,
   /** Close to the on-ball defender he shortens his stride. Stay low for the first steps off the pick. */
   braceM: 2.5,
@@ -278,6 +281,8 @@ export interface AnimPick {
   faceHoop: boolean | null;
   /** His feet are moving under a dribble or a stance. */
   moving: boolean;
+  /** Only during ordinary defence: running in pursuit (true) or shuffling (false). */
+  chasing?: boolean | undefined;
   /** The ball is his: drawn in his hands in the frames that hold it (`holding`). */
   ball: boolean;
   /** How far he has gone from where he stands to where his hands meet the ring, 0..1: a dunk. */
@@ -330,6 +335,8 @@ export interface Motion {
   lift: number;
   /** His feet were moving in the last picture: he keeps going until he is well under the pace that started him. */
   moving: boolean;
+  /** His previous defensive stride. A cut or a special action breaks the sequence. */
+  chasing?: boolean | undefined;
   /** The tick a dunk came down on top of him, or NaN. */
   floored?: number;
 }
@@ -496,6 +503,7 @@ export function pickAnim(i: number, motion: Motion, ctx: AnimContext, out: AnimP
   out.recovery = undefined;
   out.challenge = undefined;
   out.moving = false;
+  out.chasing = undefined;
   out.swipe = undefined;
   out.landing = undefined;
   out.nodTo = undefined;
@@ -833,11 +841,6 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     if (e < 0.6) return set(out, 'jumpShot', e < 0.14 ? 5 : e < 0.38 ? 6 : 7, ANIM.jumpShot * Math.cos((Math.PI / 2) * clamp01(e / 0.4)), true);
   }
 
-  // Along the key: waiting, down as the shooter gathers, up on his toes once it is on its way.
-  if (freeThrow(s) && !out.ball && motion.speed < ANIM.runSpeed && onLane(s, i)) {
-    return set(out, 'lane', b.kind === 'shot' ? 3 : s.phase === 'shot' ? 2 : Math.floor(t * TICK_S * 1.6 + i * 0.7) % 2, 0, null);
-  }
-
   const pressure = s.challenge;
   if (pressure?.defender === i && !pressure.blocked && s.phase === 'shot' &&
       since(t, pressure.release) < (spent ? 0.6 : 0.55)) {
@@ -943,16 +946,29 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       const reach = Math.min(ANIM.reach / TICK_S, b.ticks - passWind(b));
       const left = b.t0 + b.ticks - t;
       if (left <= reach) return set(out, 'receive', play(1 - left / reach, 0, GATHERED.receive! - 1), 0, false);
-    } else if ((t - b.t0) / b.ticks > 0.65) return set(out, 'hold', beat('hold', ANIM.breathe), 0, false);
+    } else if ((t - b.t0) / b.ticks > 0.65) {
+      // An inbound goes straight to the up-court grip (onceHeld). The
+      // receiver can run past the ball just before it arrives.
+      return set(out, 'hold', beat('hold', ANIM.breathe), 0, s.phase === 'inbound');
+    }
   }
   if (b.kind === 'held' && b.by === i && !b.dribbling && s.caught) {
     const age = since(t, s.caught.at);
     if (age >= 0 && age < ANIM.cushion) {
-      // Even a one-tick catch can turn straight into a pass, shot or bounce.
-      // Bring the grip in before the facing changes.
+      // Stay on the incoming line while the hands give. The next action
+      // owns the turn, which may be a return pass away from the rim.
       const frame = age < TICK_S / 4 ? GATHERED.receive! : age < TICK_S / 2 ? 4 : age < 2 * TICK_S ? 5 : 6;
-      return set(out, 'receive', frame, 0, frame === FRAMES.receive - 1);
+      return set(out, 'receive', frame, 0, false);
     }
+  }
+
+  // At the line, finish the return pass and settle out of the stride before
+  // putting the hands on the hips. A short step can still be part of the run.
+  if (freeThrow(s) && !out.ball && onLane(s, i)) {
+    if (motion.speed > (motion.moving ? ANIM.slideFrom : ANIM.runSpeed)) {
+      return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, null);
+    }
+    return set(out, 'lane', b.kind === 'shot' ? 3 : s.phase === 'shot' ? 2 : Math.floor(t * TICK_S * 1.6 + i * 0.7) % 2, 0, null);
   }
 
   if (s.screen) {
@@ -964,8 +980,13 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     }
   }
   if (b.kind === 'held' && b.by === i) {
-    if (!b.dribbling) return set(out, 'hold', beat('hold', ANIM.breathe), 0, true);
-    out.moving = faster(ANIM.runSpeed);
+    const setting = s.phase === 'half-court' && p.job === 'handle' && !s.caught;
+    if (!b.dribbling) {
+      // Keep the running shoulder through a quick gather on the break.
+      out.moving = setting && motion.moving && (motion.travelSpeed ?? motion.speed) > ANIM.slideTo;
+      return set(out, 'hold', beat('hold', ANIM.breathe), 0, out.moving ? null : true);
+    }
+    out.moving = s.phase !== 'free-throw' && faster(ANIM.runSpeed);
     return set(out, 'dribble', cycleFrame('dribble', motion.cycle), 0, out.moving ? null : true);
   }
 
@@ -992,18 +1013,31 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       // Follow his heading through the plant, even when shoulder to shoulder.
       return set(out, 'defend', step, 0, null);
     }
-    if (step >= 3 && step < 6 && r.speed > ANIM.runSpeed) {
+    // His existing stride can still be running while he brakes through
+    // the turn. Don't drop the shoulder recovery for that one stride.
+    if (step >= 3 && step < 6 && (r.speed > ANIM.runSpeed || motion.speed > ANIM.slideTo)) {
       out.recovery = step;
       return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle));
     }
   }
-  if (guarding ? motion.speed > ANIM.slideTo : faster(ANIM.runSpeed)) return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, null);
+  // Keep the turn on time but let the stride finish. A brief change
+  // of pace mid-shuffle shouldn't throw both arms down and back up.
+  const running = motion.speed > ANIM.slideTo;
+  const face = guarding && !running ? false : null;
+  const travel = motion.travelSpeed ?? motion.speed;
   if (guarding) {
-    const travel = motion.travelSpeed ?? motion.speed;
+    // A burst or a hard stop only confirms a change in the same direction.
+    // His smoothed speed can still be catching up after he cuts back.
+    const committed = running ? travel >= ANIM.slideTo + ANIM.travelMargin : travel <= ANIM.slideTo - ANIM.travelMargin;
+    const close = s.pressureMark !== i && !committed && Math.abs(motion.speed - ANIM.slideTo) < ANIM.slideMargin;
+    out.chasing = close ? motion.chasing ?? running : running;
+  }
+  if (guarding ? out.chasing : faster(ANIM.runSpeed)) return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle), 0, face);
+  if (guarding) {
     const tiredGuard = spent && p.job !== 'box-out';
     if (tiredGuard && !travel) return set(out, 'spent', beat('spent', ANIM.breathe), 0, false);
     out.moving = tiredGuard || faster(ANIM.slideFrom);
-    return set(out, 'defend', out.moving ? cycleFrame('defend', motion.cycle) : beat('defend', ANIM.stance), 0, false);
+    return set(out, 'defend', out.moving ? cycleFrame('defend', motion.cycle) : beat('defend', ANIM.stance), 0, face);
   }
   return set(out, spent ? 'spent' : 'idle', beat('idle', ANIM.breathe), 0, null);
 }
@@ -1080,7 +1114,26 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     out.y = s.challenge.dy;
     return Math.hypot(out.x, out.y) > 0.01;
   }
-  if (pick.faceHoop === true) {
+  // A single bounce can interrupt the cushion. Keep the receiving shoulder
+  // through it and the first settled grip, until a pass, shot or post takes over.
+  const settling = pick.ball && s.phase === 'half-court' && s.caught &&
+    ((pick.anim === 'dribble' && s.tick - s.caught.at < 2) ||
+     (pick.anim === 'hold' && since(s.tick, s.caught.at) < ANIM.cushion + TICK_S));
+  if (pick.anim === 'receive' || settling) {
+    // Meet the flight. A passer running through the lane can cross behind
+    // the receiver just as the ball arrives. His new position is irrelevant.
+    const b = s.ball;
+    out.x = b.kind === 'pass' ? b.from.x - b.to.x : s.caught!.dx;
+    out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
+    return true;
+  }
+  // Square to the hoop in the last step to the line. The guided return
+  // and the stationary bounce both use that same up-court grip.
+  const toLine = s.phase === 'free-throw' && s.ball.kind === 'loose' && s.ball.chaser === i &&
+    (pick.anim === 'run' || pick.anim === 'trudge' || pick.anim === 'idle') &&
+    Math.abs(depthFrom(s.ball.to, s.dir) - HOOPS.free.shooterDepth) < HOOPS.free.arrive &&
+    Math.hypot(p.at.x - s.ball.to.x, p.at.y - s.ball.to.y) < ANIM.strideM / 2;
+  if (pick.faceHoop === true || toLine) {
     const h = hoopOf(p.side);
     const from = pick.landing?.at ?? (s.takeoff?.id === i ? s.takeoff.at : p.at);
     out.x = h.x - from.x;
@@ -1120,16 +1173,8 @@ export function lookAt(s: HoopsSnapshot, i: number, pick: AnimPick, out: { x: nu
     }
     return true;
   }
-  if (pick.anim === 'receive') {
-    // Meet the flight. A passer running through the lane can cross behind
-    // the receiver just as the ball arrives. His new position is irrelevant.
-    const b = s.ball;
-    out.x = b.kind === 'pass' ? b.from.x - b.to.x : s.caught!.dx;
-    out.y = b.kind === 'pass' ? b.from.y - b.to.y : s.caught!.dy;
-    return true;
-  }
-  if (pick.anim === 'pass' && s.phase === 'free-throw' && s.ball.kind === 'pass') {
-    // Tap it back to the shooter even if the last step was away from him.
+  if (pick.anim === 'pass' && s.ball.kind === 'pass') {
+    // Throw along the flight even if the next cut takes him the other way.
     out.x = s.ball.to.x - s.ball.from.x;
     out.y = s.ball.to.y - s.ball.from.y;
     return true;

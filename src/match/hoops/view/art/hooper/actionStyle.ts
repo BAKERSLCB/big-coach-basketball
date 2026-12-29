@@ -28,7 +28,9 @@ function power(base: Pose, view: View, beat: number): Pose {
     const dx = a.wrist[0] - a.shoulder[0];
     const dy = a.wrist[1] - a.shoulder[1];
     const length = Math.max(1, Math.hypot(dx, dy));
-    const bend = side * (dy < 0 ? -1 : 1) * Math.sqrt(Math.max(0, 20.5 ** 2 - length ** 2 / 4)) / length;
+    // On the way down the near elbow already leads the wrist past the cheek.
+    const high = dy < 0 && !(beat === 5 && side < 0);
+    const bend = side * (high ? -1 : 1) * Math.sqrt(Math.max(0, 20.5 ** 2 - length ** 2 / 4)) / length;
     return { ...a, elbow: sum(a.shoulder, dx / 2 + bend * dy, dy / 2 - bend * dx) };
   };
   return { ...q, nearArm: brace(q.nearArm, -1), farArm: brace(q.farArm, 1), headAngle: -depth / 2 };

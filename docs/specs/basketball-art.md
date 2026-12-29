@@ -142,8 +142,27 @@ gone. `Stage` puts the bodies and the ball in the picture; it has no Phaser in i
 - **Facing.** By the heading as it points on screen (`headingToScreen`, then `faceToward`):
   front, side or back, and left or right, with the rugby match's bands and some hysteresis
   so it doesn't flicker. Home attacks toward the camera and right, away up the screen and
-  left. A body faces the hoop when shooting or holding the ball, the ball when defending,
-  and where it is going otherwise.
+  left. A shooter faces the hoop, a passer follows the flight and a receiver faces
+  the incoming pass as his hands give. The first bounce or grip can be part of that
+  catch. A defender faces the ball or his mark. A runner follows his heading.
+- **Through a turn ([#285](https://github.com/ch-leon/big-coach-basketball/issues/285)).**
+  A free player plants for a tick before changing shoulders. A full turn goes through
+  profile. The torso comes upright over the planted feet when the front or back changes
+  sides. The intermediate views belong to the picture alone. A touch, jump, seek or
+  change of player takes its own direction immediately. Keep a warning glance on
+  its target as the arm lowers and keep a substitute looking down the path to the table.
+- **Through a change of grip.** Carry the dribble hand through a protected bounce.
+  Bend the knees for a low pickup and let the elbows follow the ball down from a board.
+  Keep the shooting arm visible beside the head in profile. On defence, the high and
+  low hands keep their roles through the slide. When a player changes reach, swing
+  the elbow around the shoulder instead of folding the arm through itself. Watch
+  the low elbow as the defender comes around a screen to contest. On a reverse or
+  a windmill, keep the bend as the ball comes in against the chest. Include
+  the turn, grip and hand choice in the frame key when they change the drawing.
+- **Coming to rest.** Finish the pass back to the free thrower before resting
+  hands on hips. Let a guard keep his stance through a brief change of pace.
+  A substitute who checks his step behind a teammate holds that stride until
+  the gap opens. Give him his resting pose as soon as he reaches the table.
 - **Feet.** A stride covers the ground he covers (`ANIM.strideM`), so a planted foot stays
   put. He is always drawn on the sim's own spot, except during a dunk, a fall or a charge,
   as he runs on for another man, and at the scorer's table, where men the sim has waiting on one
