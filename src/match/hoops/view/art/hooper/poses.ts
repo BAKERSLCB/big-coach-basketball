@@ -7,7 +7,7 @@
 // Units are drawing texels, four to a match pixel; y down; he faces right. The body is
 // the rugby build: hips 50 up, collar 39 above them, a 60-texel head above that.
 import { bitePose, driveKey, driveReach, liftArc, runnerFinish, shotKey } from './offensiveStyle';
-import { weightPose } from './weightPose';
+import { cradleElbow, weightPose } from './weightPose';
 import type { Brows } from '../../../../../art/playerExpression';
 import { gestureFor } from '../../../../../art/playerResponse';
 import { actionPose } from './actionStyle';
@@ -569,7 +569,7 @@ function contestKey(challenge: Challenge, view: View, stature: number, frame: nu
     to: [x + (side ? 13 : 0), y], hand: 'open', aim, bend: [1, 0.4], layer: 'behind',
   });
   const off = (x: number, y: number, aim: number): Hand => ({
-    to: [x - (side ? 9 : 0), y], hand: 'open', aim, bend: [-1, 0.4], layer: 'over',
+    to: [x - (side ? 9 : 0), y], hand: 'open', aim, bend: [0, 1], layer: 'over',
   });
   if (challenge === 'chase') {
     // One-foot take-off. Drive the knee and throw the other arm back for balance.
@@ -656,8 +656,10 @@ function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, m
     far: [spread, lift * Math.max(0, -step), Math.max(0, -step) * 24],
   };
   const bob = moving ? 3 * Math.cos(2 * u) : 2 * swing;
+  // These hands always stay outside the shoulders. Bend below the
+  // reach throughout the swing, even as the hand dips past the elbow.
   const open = (x: number, y: number, near: boolean): Hand => ({
-    to: [x, y], hand: 'open', bend: [near ? -1 : 1, 0.5], ...(back && near && { layer: 'over' }),
+    to: [x, y], hand: 'open', bend: [0, 1], ...(back && near && { layer: 'over' }),
   });
   switch (anim) {
     case 'protect':
@@ -674,7 +676,7 @@ function screenPose(a: ChibiLook, view: View, anim: ScreenAnim, frame: number, m
     case 'trail':
       return solve(a, view, {
         ...feet, dip: 10 + bob, lean: 18, tilt: -6, head: 6,
-        nearArm: { to: [-14 - 5 * swing, 24], hand: 'fist' }, farArm: open(40, -8 + 6 * swing, false),
+        nearArm: { to: [-14 - 5 * swing, 24], bend: [-1, 0], hand: 'fist' }, farArm: open(40, -8 + 6 * swing, false),
       });
     case 'drop':
       return solve(a, view, {
@@ -710,13 +712,16 @@ function shuffle(a: ChibiLook, view: View, frame: number, slide: Slide): Pose {
     const swing = moving ? Math.max(0, wave * side * lead) : 0;
     return [side * 27 + dx * offset, lift * swing - dy * offset, swing * lift];
   };
-  // Glide spreads both hands across the passing lanes. Drive takes one
-  // hand high and keeps the trailing hand low, ready for the bounce.
+  // Ease the high hand down towards the middle on a slide into depth.
+  // Pulse with the load on both feet so reversing the step doesn't
+  // reverse the arms. Glide still spreads both hands across the lanes.
+  const lateral = moving ? dx / Math.hypot(dx, 2 * dy) : 0;
+  const pulse = moving ? 1 - 2 * wave * wave : wave;
   const hand = (side: number): Hand => {
-    const high = side === lead;
-    const reach = tired ? 21 : glide ? 36 : drive ? (high ? 23 : 28) : 31;
-    const height = tired ? 20 : glide ? 1 : drive ? (high ? -13 : 17) : (high ? -5 : 9);
-    const work = wave * side * (tired ? 2 : glide ? 4 : 7);
+    const high = side * lateral;
+    const reach = tired ? 21 : glide ? 36 : drive ? 25.5 - 2.5 * high : 31;
+    const height = tired ? 20 : glide ? 1 : 2 - (drive ? 8 : 6) * high;
+    const work = pulse * side * (tired ? 2 : 4);
     return {
       to: [side * reach, height - work], bend: [side * 0.4, 1], hand: 'open',
       ...(side < 0 && view === 'back' && { layer: 'over' as const }),
@@ -1003,6 +1008,18 @@ function recover(a: ChibiLook, view: View, step: number): Pose {
   });
 }
 
+// The trailing forearm points almost opposite the running one. Sweep
+// through the low point of the swing so the fist can't cross the elbow.
+function swingForearm(arm: Arm, from: Arm, to: Arm, t: number): void {
+  const angle = (a: Arm) => Math.atan2(a.wrist[0] - a.elbow[0], a.wrist[1] - a.elbow[1]);
+  const length = (a: Arm) => Math.hypot(a.wrist[0] - a.elbow[0], a.wrist[1] - a.elbow[1]);
+  const flex = (a: Arm) => a.aim - along(a.elbow, a.wrist);
+  const theta = mixNum(angle(from), angle(to), t);
+  const r = mixNum(length(from), length(to), t);
+  arm.wrist = sum(arm.elbow, r * Math.sin(theta), r * Math.cos(theta));
+  arm.aim = along(arm.elbow, arm.wrist) + mixNum(flex(from), flex(to), t);
+}
+
 /** Move a wrist with its elbow still folded towards the original bend. */
 function moveWrist(arm: Arm, dx: number, dy: number): void {
   const bend: P = [arm.elbow[0] - arm.shoulder[0], arm.elbow[1] - arm.shoulder[1]];
@@ -1199,7 +1216,11 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
   const stride = p.pivot && (p.anim === 'run' || p.anim === 'trudge') ? uprightStride(running) : running;
   if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
     // Keep the full running stride under the shoulder turn, including both foot plants.
-    const chase = blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.19);
+    const turn = recover(a, p.view, 2);
+    const t = (6 - p.recovery) * 0.19;
+    const chase = blend(stride, turn, t);
+    swingForearm(chase.nearArm, stride.nearArm, turn.nearArm, t);
+    swingForearm(chase.farArm, stride.farArm, turn.farArm, t);
     return { ...chase, hip: stride.hip, near: stride.near, far: stride.far };
   }
   if (p.exit) {
@@ -1299,6 +1320,11 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
     const { nearArm, farArm } = pose;
     nearArm.elbow = joint(nearArm.shoulder, nearArm.wrist, 20.5, [-1, 0]);
     farArm.elbow = joint(farArm.shoulder, farArm.wrist, 20.5, [1, 0]);
+  }
+  if (p.anim === 'steal' && (p.swipe === 'pick' || (p.swipe === 'strip' && f > 0))) {
+    // Once he has the ball, bring both elbows in with the grip.
+    cradleElbow(pose.nearArm, -1);
+    cradleElbow(pose.farArm, 1);
   }
   return p.anim === 'contest' && p.swat !== undefined ? swatPose(pose, p.swat) : pose;
 }

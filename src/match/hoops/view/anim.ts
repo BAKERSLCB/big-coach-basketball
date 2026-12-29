@@ -992,7 +992,9 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
       // Follow his heading through the plant, even when shoulder to shoulder.
       return set(out, 'defend', step, 0, null);
     }
-    if (step >= 3 && step < 6 && r.speed > ANIM.runSpeed) {
+    // His existing stride can still be running while he brakes through
+    // the turn. Don't drop the shoulder recovery for that one stride.
+    if (step >= 3 && step < 6 && (r.speed > ANIM.runSpeed || motion.speed > ANIM.slideTo)) {
       out.recovery = step;
       return set(out, spent ? 'trudge' : 'run', cycleFrame('run', motion.cycle));
     }

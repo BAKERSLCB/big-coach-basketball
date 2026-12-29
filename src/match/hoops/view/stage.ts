@@ -337,7 +337,9 @@ export class Stage {
     const ball = (this.ctx.approach ?? this.ctx.snap).ball;
     if (m.strippedFrom >= 0 && m.stealPlayer >= 0 && this.ball.by === m.strippedFrom && tick + 1 === m.stealTick) {
       this.reach(this.bodies[m.stealPlayer]!, false);
-    } else if (ball.kind === 'pass' && ball.by !== null && this.ball.loose) {
+    } else if (ball.kind === 'pass' && ball.by !== null) {
+      // A very short pass can already be at the tip while the ball is
+      // still leaving the passer's hand. Aim at that hand from the start.
       const thief = this.bodies[ball.by]!;
       if (thief.picture.swipe === 'tip' && thief.picture.frame === 2) this.reach(thief, true);
     }
@@ -606,10 +608,14 @@ export class Stage {
         const elapsed = ctx.time - b.slideTime;
         if (!previous || swapped || elapsed < 0 || (jumped && elapsed > 1) || (!previous.dx && !previous.dy)) b.shuffle = 0;
         else {
-          // Reverse the reel on a cut back to keep the same foot in the air.
-          // Turning to follow the ball alone must not reverse the step.
-          const lastX = previousLeft === f.left ? previous.dx : -previous.dx;
-          if (lastX * f.slide.dx + previous.dy * f.slide.dy < 0) b.shuffle = 1 - b.shuffle;
+          // Reverse the reel on a cut back. The lead shoe can also
+          // change on a small turn through screen vertical. Offset
+          // half a step to keep the same shoe airborne in either case.
+          const mirror = previousLeft === f.left ? 1 : -1;
+          const reverse = mirror * previous.dx * f.slide.dx + previous.dy * f.slide.dy < 0;
+          const swapLead = mirror * (previous.dx || -previous.dy) * (f.slide.dx || -f.slide.dy) < 0;
+          if (reverse) b.shuffle = 1 - b.shuffle;
+          if (swapLead !== reverse) b.shuffle += 0.5;
           worldToCourt(b.x - wasX, b.ground - wasGround, vec);
           b.shuffle = (b.shuffle + Math.hypot(vec.x, vec.y) / ANIM.shuffleM) % 1;
         }
@@ -884,11 +890,17 @@ export class Stage {
     const arm = hooperPose(b.hooper.look, p.frame === 3 ? p : { ...p, frame: 3 }).farArm;
     const x = CENTRE + (at.x - b.x) * (p.left ? -1 : 1) / scale;
     const y = FLOOR + (at.ground - at.height - b.ground + b.up) / scale;
-    const target = swatTarget(arm, x, y, WIDTH);
+    // On a short front-on block the ball projects over his eyes. Put the
+    // palm outside the face and let the jump carry it to the same release.
+    const reachX = p.view === 'front' ? Math.max(x, arm.shoulder[0] + 26) : x;
+    const target = swatTarget(arm, reachX, y, WIDTH);
     const up = b.ground + (target.y - FLOOR) * scale - (at.ground - at.height);
     b.up += weight * Math.max(-b.up, Math.min(BLOCK_REACH, up - b.up));
     // Carry the jump across the remaining gap without lengthening the arm.
-    const across = (x - target.x) * scale;
+    // Brushing the side of the ball saves up to two world pixels of
+    // sideways travel on that short reach (the ball radius is 3.5).
+    const brush = Math.min(8, reachX - x);
+    const across = (x + brush - target.x) * scale;
     if (Math.abs(across) > 1) {
       b.x += weight * Math.max(-BLOCK_REACH, Math.min(BLOCK_REACH, across)) * (p.left ? -1 : 1);
       b.away = true;
