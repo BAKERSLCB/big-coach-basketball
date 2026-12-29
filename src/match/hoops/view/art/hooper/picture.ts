@@ -127,6 +127,16 @@ export const FRAMES: Readonly<Record<HoopsAnim, number>> = {
 };
 export const LOOPS: ReadonlySet<HoopsAnim> = new Set([...SCREEN_ACTIONS, 'idle', 'defend', 'run', 'dribble', 'hold', 'celebrate', 'cower', 'spent', 'trudge']);
 
+/** When the near arm swings forward over the head. A reverse or a
+ * through-the-legs finish uses a different grip. */
+export function rimStroke(anim: HoopsAnim, frame: number): 'lift' | 'strike' | 'through' | undefined {
+  if ((anim === 'dunk' && frame === 6) || (anim === 'dunkHang' && frame === 0)) return 'through';
+  if (anim !== 'dunkOne' && anim !== 'dunkTwo' && anim !== 'dunkMill') return undefined;
+  const last = FRAMES[anim] - 1;
+  if (frame === last - 1) return 'lift';
+  return frame === last ? 'strike' : undefined;
+}
+
 /** The first frame with the ball gone from the hands (none: he keeps it, or never has it). */
 export const RELEASED: Readonly<Partial<Record<HoopsAnim, number>>> = { pass: 3, jumpShot: 5, layup: 5, dunk: 6 };
 /** First frame with the ball in hand at a catch or rebound. */

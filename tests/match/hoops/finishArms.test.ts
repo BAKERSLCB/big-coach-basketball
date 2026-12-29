@@ -5,6 +5,7 @@ import { labSides } from '../../../src/match/hoops/sheets';
 import { hoopsFactory } from '../../../src/match/hoops/sim';
 import type { HoopsSnapshot } from '../../../src/match/hoops/snapshot';
 import { readMoments } from '../../../src/match/hoops/view/anim';
+import { paintHooper } from '../../../src/match/hoops/view/art/hooper/body';
 import { hooperLook } from '../../../src/match/hoops/view/art/hooper/cast';
 import { FRAMES, holding, VIEWS, type HooperPicture } from '../../../src/match/hoops/view/art/hooper/picture';
 import { CENTRE, hooperPose, type Arm } from '../../../src/match/hoops/view/art/hooper/poses';
@@ -102,13 +103,16 @@ describe('elbows at the ring', () => {
     }
   });
 
-  it('brings the last forearm above the brow and shows both elbows on the hang', () => {
+  // Big Prawns v Blowflies, seed 5 at 7026. Lanwell's elbow used to stay
+  // by his ear while his forearm doubled in length across the whole head.
+  it('carries the elbow forward over the brow and shows both elbows on the hang', () => {
     for (const view of ['front', 'side'] as const) for (const left of [false, true]) {
       for (const anim of ['dunkOne', 'dunkTwo', 'dunkMill'] as const) {
         const frame = FRAMES[anim] - 1;
         const q = hooperPose(look, { ...still, left, view, anim, frame });
         expect(q.nearArm.elbow[1]).toBeLessThan(q.neck[1] - 39);
-        expect(q.nearArm.elbow[0]).toBeLessThan(q.neck[0] - 20);
+        const up = hooperPose(look, { ...still, left, view, anim, frame: frame - 1 });
+        expect(q.nearArm.elbow[0] - q.neck[0]).toBeGreaterThan(up.nearArm.elbow[0] - up.neck[0] + 10);
         expect(distance(q.nearArm.wrist, q.ball)).toBeLessThan(16);
         const grip = { from: anim, frame, step: 0 };
         const rim = hooperPose(look, { ...still, left, view, anim: 'dunkHang', frame: 0, ball: false, grip });
@@ -120,12 +124,71 @@ describe('elbows at the ring', () => {
     }
   });
 
+  it.each(['dunkOne', 'dunkTwo', 'dunkMill'] as const)('keeps both segments connected through %s and the first swing', anim => {
+    const frame = FRAMES[anim] - 1;
+    for (const view of ['front', 'side'] as const) for (const left of [false, true]) {
+      for (const build of ['lean', 'athletic', 'stocky'] as const) {
+        const pose = (p: Pick<HooperPicture, 'anim' | 'frame' | 'ball' | 'grip'>) =>
+          hooperPose({ ...look, build }, { ...still, view, left, ...p });
+        const stroke = Array.from({ length: 7 }, (_, step) =>
+          pose({ anim, frame, ball: true, grip: { from: anim, frame: frame - 1, step } }));
+        const swing = Array.from({ length: 7 }, (_, step) =>
+          pose({ anim: 'dunkHang', frame: step ? 1 : 0, ball: false, grip: { from: anim, frame, step } }));
+        const sequence = [...stroke, ...swing];
+        for (const [i, q] of sequence.entries()) {
+          const arm = q.nearArm;
+          const where = [view, build, i].join(' ');
+          expect(arm.layer, where).toBe('top');
+          expect(distance(arm.elbow, arm.shoulder), where).toBeLessThan(53);
+          expect(distance(arm.elbow, arm.wrist), where).toBeLessThan(53);
+          if (i) expect(distance(arm.elbow, sequence[i - 1]!.nearArm.elbow), where).toBeLessThan(16);
+        }
+        // The same contact points as the stage uses to place the player.
+        const last = stroke[6]!;
+        expect(last.ball).toEqual([last.neck[0] + (view === 'front' ? 50 : 54), last.neck[1] - 26]);
+        const [x, y] = last.ball;
+        const two = anim === 'dunkTwo';
+        expect(last.nearArm.wrist).toEqual([x - (two ? 13 : 11), y - (two ? 6 : 9)]);
+        expect(swing[0]!.nearArm.wrist).toEqual([x - (two ? 6.5 : 5.5), y + 20]);
+      }
+    }
+  });
+
+  it('paints the upper arm over the hair through contact and the first swing', () => {
+    const { home, away } = labSides('big-prawns', 'blowflies');
+    const h = new Stage(new Runner(hoopsFactory(home, away), 5).cur).men.find(m => m.number === 5)!;
+    for (const view of ['front', 'side'] as const) for (const left of [true, false]) {
+      const frames: HooperPicture[] = [
+        { ...still, left, view, anim: 'dunkTwo', frame: 4 },
+        { ...still, left, view, anim: 'dunkHang', frame: 1, ball: false, grip: { from: 'dunkTwo', frame: 4, step: 1 } },
+      ];
+      for (const p of frames) {
+        const pose = hooperPose(h.look, p);
+        const arm = pose.nearArm;
+        const shown = paintHooper(h, p, { pose });
+        const hidden = paintHooper(h, p, { pose: { ...pose, nearArm: { ...arm, layer: 'behind' } } });
+        const x = Math.floor((arm.shoulder[0] + arm.elbow[0]) / 4);
+        const y = Math.floor((arm.shoulder[1] + arm.elbow[1]) / 4);
+        let visible = 0;
+        for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) {
+          const offset = (j * shown.w + (left ? shown.w - 1 - i : i)) * 4;
+          if (shown.data[offset] !== hidden.data[offset]) visible++;
+        }
+        expect(visible, p.anim + ' ' + view).toBeGreaterThan(10);
+      }
+    }
+  });
+
   it('keeps the arm visible above the eyes on a show finish and brings it under the chin on a miss', () => {
     for (const view of ['front', 'side'] as const) for (const left of [false, true]) {
       const shot = (anim: 'dunk' | 'dunkHang', frame: number) => hooperPose(look, { ...still, anim, frame, view, left, ball: false });
       const hand = shot('dunkHang', 0);
       expect(hand.nearArm.layer).toBe('top');
       expect(hand.nearArm.elbow[1]).toBeLessThan(hand.neck[1] - 39);
+      for (const arm of [hand.nearArm, shot('dunk', 6).nearArm]) {
+        expect(distance(arm.shoulder, arm.elbow)).toBeLessThan(53);
+        expect(distance(arm.elbow, arm.wrist)).toBeLessThan(53);
+      }
       const missed = shot('dunk', 7);
       expect(missed.nearArm.layer).toBe('top');
       expect(missed.nearArm.elbow[1]).toBeGreaterThan(missed.neck[1] + 8);

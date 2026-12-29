@@ -20,7 +20,7 @@ import type { Leg } from '../../../../../labs/art/chibi/limbs';
 import { carryStride } from '../../../../../labs/art/chibi/stride';
 import { CENTRE as RUGBY_CENTRE, FOOT as RUGBY_FOOT } from '../../../../../art/prototype/player';
 import { swatPose } from './swat';
-import { dunking, FRAMES, holding, reel, screenAction, TIP_TOUCH, type ScreenAnim, type HooperPicture, type HoopsAnim, type Challenge, type Slide, type View } from './picture';
+import { dunking, FRAMES, holding, reel, rimStroke, screenAction, TIP_TOUCH, type ScreenAnim, type HooperPicture, type HoopsAnim, type Challenge, type Slide, type View } from './picture';
 
 /** The drawing: room to stretch both arms and the ball over the biggest man's head. */
 export const WIDTH = 224;
@@ -448,7 +448,7 @@ function keys(anim: HoopsAnim, view: View, stature: number, form: ChibiLook['sho
     // The ball gone and the ring in his hands: legs kicked out in front, then behind, then let go.
     case 'dunkHang': {
       // Both wrists stay planted. Spread the elbows outside his temples.
-      const near = { ...nearUp([v(16, 20, 16), -62], 'palm'), half: v(42, 47, 42), aim: -70, layer: behind };
+      const near = { ...nearUp([v(16, 20, 16), -62], 'palm'), half: v(42, 47, 42), aim: -70, ...(back && { layer: behind }) };
       const far = { ...farUp([v(4, 8, 4), -62], 'palm'), half: 39, aim: -100 };
       return [
         slam({ near: [4, 26, 30], far: [-10, 22, 52], nearArm: { to: [v(58, 62, 58), -44], bend: [-0.3, -1], flex: 50 }, farArm: { to: [26, 4], hand: 'fist', ...(back && { layer: behind }) } }),
@@ -1150,11 +1150,15 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
       const dx = (from.ball[0] - arm.wrist[0]) / 2;
       const dy = from.ball[1] + 20 - arm.wrist[1];
       if (arm === from.nearArm && from.ball[0] > from.neck[0]) {
-        // Keep the high elbow through release. As his head rises past
-        // the forearm, let it cover the grip until he swings underneath.
+        // The rim takes his weight. Continue the stroke forward as
+        // the fingers roll over it, keeping the elbow above the brow.
         arm.wrist = sum(arm.wrist, dx, dy);
-        arm.elbow = sum(arm.elbow, 0, dy / 2);
-        if (p.view !== 'back') arm.layer = 'over';
+        if (p.view === 'back') arm.elbow = sum(arm.elbow, 0, dy / 2);
+        else {
+          arm.elbow = sum(arm.elbow, 10, 2);
+          arm.shoulder = sum(arm.shoulder, 0, -2);
+          from.headLift += 2;
+        }
       } else moveWrist(arm, dx, dy);
       arm.hand = 'palm';
       arm.aim = 75;
@@ -1164,6 +1168,11 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
   if (from && g.step > 0 && g.step < 6 && dunking(p.anim)) {
     gripElbow(from.nearArm, finish.nearArm, base.nearArm, g.step / 6, -1);
     gripElbow(from.farArm, finish.farArm, base.farArm, g.step / 6, 1);
+    if (p.view !== 'back' && p.anim === 'dunkHang' && rimStroke(g.from, g.frame) === 'strike') {
+      // Swing underneath the hand before spreading the elbows.
+      const t = g.step / 6;
+      base.nearArm.elbow = sum(base.nearArm.elbow, 0, -20 * t * (1 - t));
+    }
   }
   if (p.tuck) {
     const dx = (CENTRE - base.ball[0]) * p.tuck / 6;
@@ -1412,16 +1421,17 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   }
   const from = solve(a, p.view, k[i]!);
   const pose = t === i ? from : blend(from, solve(a, p.view, k[i + 1]!), t - i);
-  if (p.view !== 'back' && dunking(p.anim)) {
-    // On the downward stroke, show the elbow outside the temple and
-    // swing the forearm over the brow, all the way to the ring.
-    const strike = p.anim === 'dunkOne' || p.anim === 'dunkTwo' || p.anim === 'dunkMill';
-    const through = (p.anim === 'dunk' && frame === 6) || (p.anim === 'dunkHang' && frame === 0);
-    if (through || (strike && frame >= FRAMES[p.anim] - 2)) {
-      const rising = strike && frame === FRAMES[p.anim] - 2;
-      pose.nearArm.elbow = sum(pose.neck, -25, rising ? -39 : -46);
-      if (through) pose.nearArm.aim = along(pose.nearArm.elbow, pose.nearArm.wrist) + 50;
-    }
+  const stroke = rimStroke(p.anim, frame);
+  if (p.view !== 'back' && stroke) {
+    // Bring the shoulder up and tuck the chin. An elbow pinned beside
+    // the ear doubles the forearm as the wrist crosses to the ring.
+    const lift = stroke === 'lift', through = stroke === 'through', side = p.view === 'side';
+    const arm = pose.nearArm;
+    arm.shoulder = sum(arm.shoulder, side ? -4 : -1, lift ? -5 : -7);
+    const advance = (side ? 6 : 0) + (through ? 6 : 0);
+    arm.elbow = lift ? sum(pose.neck, side ? -15 : -20, -37) : sum(pose.neck, advance, through ? -41 : -43);
+    pose.headLift += lift ? 3 : 6;
+    if (through) arm.aim = along(arm.elbow, arm.wrist) + 50;
   }
   if (p.anim === 'rebound' && frame === 1) {
     // A straight blend from crouch to reach folds both elbows into the shoulders.
