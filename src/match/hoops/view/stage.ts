@@ -132,7 +132,10 @@ function facePlayer(b: StageBody, pick: AnimPick, time: number, reset: boolean):
   if (!turn) return;
   const distance = (turn.to - turn.from + 6) % 6;
   const steps = Math.min(distance, 6 - distance);
-  const age = Math.floor(time - turn.since);
+  const elapsed = time - turn.since;
+  // After the first plant, fit a complete reversal into the next two
+  // ticks so the guard is square again before his next shuffle.
+  const age = steps === 3 && elapsed >= 1 ? 1 + Math.floor((elapsed - 1) * 1.5) : Math.floor(elapsed);
   if (age > steps || age < 0) {
     b.turn = undefined;
     return;
