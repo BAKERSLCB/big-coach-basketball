@@ -356,8 +356,8 @@ function ensureStyles(): void {
 .nrl-btn.nrl-mp-watch { flex: 1 1 0; padding: 2px; font-size: 0.8125rem; letter-spacing: 0; text-transform: none; white-space: normal; }
 .nrl-btn.nrl-mp-exit { margin-top: auto; }
 @media (prefers-reduced-motion: no-preference) {
-  .nrl-mp-sheet { animation: nrl-mp-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  @keyframes nrl-mp-in { from { transform: translateX(24px); opacity: 0; } }
+  .nrl-mp-sheet { animation: nrl-mp-in var(--nrl-dur-sheet) var(--nrl-ease-out); }
+  @keyframes nrl-mp-in { from { transform: translateX(calc(var(--nrl-rise) * 2)); opacity: 0; } }
 }
 `;
   document.head.appendChild(style);
