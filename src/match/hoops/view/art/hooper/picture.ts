@@ -77,7 +77,7 @@ export interface HooperPicture {
   frame: number;
   /** As the shoulders turn through front or back, bring the grip in through the middle. */
   tuck?: number | undefined;
-  /** Discrete step from a gather or previous grip into the next dunk pose. */
+  /** Discrete step from a gather or previous grip into a shot or dunk. */
   grip?: { from: HoopsAnim; frame: number; step: number } | undefined;
   view: View;
   /** Drawn facing left: mirrored, with the number lettered to read forwards. */

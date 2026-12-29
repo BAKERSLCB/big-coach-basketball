@@ -971,12 +971,10 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     const setting = s.phase === 'half-court' && p.job === 'handle' && !s.caught;
     if (!b.dribbling) {
       // Keep the running shoulder through a quick gather on the break.
-      out.moving = setting && motion.moving && motion.speed > ANIM.slideTo;
+      out.moving = setting && motion.moving && (motion.travelSpeed ?? motion.speed) > ANIM.slideTo;
       return set(out, 'hold', beat('hold', ANIM.breathe), 0, out.moving ? null : true);
     }
-    // A stationary catch can be followed by one bounce before the offence
-    // sets. The velocity is still from his approach to the pass.
-    out.moving = s.phase !== 'free-throw' && (motion.moving || !setting) && faster(ANIM.runSpeed);
+    out.moving = s.phase !== 'free-throw' && faster(ANIM.runSpeed);
     return set(out, 'dribble', cycleFrame('dribble', motion.cycle), 0, out.moving ? null : true);
   }
 

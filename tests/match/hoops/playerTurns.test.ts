@@ -13,12 +13,12 @@ import { Stage } from '../../../src/match/hoops/view/stage';
 const { home, away } = labSides('red', 'blue');
 
 // Run the clock through the transition. A series of static seeks misses one-frame reversals.
-function watch(seed: number, first: number, last: number, slot: number, bench = false, sides = { home, away }) {
+function watch(seed: number, first: number, last: number, slot: number, { bench = false, sides = { home, away }, lead = 12 } = {}) {
   const r = new Runner(hoopsFactory(sides.home, sides.away), seed);
   const stage = new Stage(r.cur);
   r.onStep = () => stage.offBall.read(r.prev, r.cur, r.history);
   const seen = [];
-  r.seek(first - 12);
+  r.seek(first - lead);
   while (r.tick <= last) {
     r.step();
     readMoments(r.history, r.tick, stage.moments, r.cur.men, stage.dunks);
@@ -33,7 +33,8 @@ function watch(seed: number, first: number, last: number, slot: number, bench = 
       const facing = p.view + (p.left ? '<' : '>');
       const x = (pose.neck[0] - CENTRE) * (p.left ? -1 : 1);
       const grip = stage.ball.x - stage.bodies[slot]!.x;
-      seen.push({ p, x, facing, number: actor.number, pose, grip });
+      const height = stage.ball.height - stage.bodies[slot]!.up;
+      seen.push({ p, x, facing, number: actor.number, pose, grip, height });
     }
   }
   return seen;
@@ -132,6 +133,60 @@ describe('upper body through a turn', () => {
     }
   });
 
+  it.each([
+    [4, 5265, 8, false], [17, 5371, 8, false], [20, 7645, 8, false],
+    [11, 529, 5, true], [22, 7881, 5, false],
+  ] as const)(
+    'keeps the ball with the shooter through the last breath and the gather at %i/%i', (seed, tick, slot, club) => {
+      const sides = club ? labSides('big-prawns', 'blowflies') : { home, away };
+      const shot = watch(seed, tick - 1, tick + 1, slot, { sides });
+      expect(shot[0]!.p.anim).toBe('hold');
+      expect(shot[3]!.p.anim).toBe('jumpShot');
+      for (let i = 1; i < shot.length; i++) {
+        expect(Math.abs(shot[i]!.grip - shot[i - 1]!.grip)).toBeLessThan(11);
+      }
+    });
+
+  it.each([[17, 11586, 9], [6, 5358, 8]])('gathers a board into the next shot at %i/%i', (seed, tick, slot) => {
+    const shot = watch(seed, tick - 1, tick + 1, slot);
+    expect(shot[0]!.p.anim).toBe('rebound');
+    expect(shot[3]!.p.anim).toBe('jumpShot');
+    for (let i = 1; i < shot.length; i++) {
+      expect(Math.abs(shot[i]!.grip - shot[i - 1]!.grip)).toBeLessThan(11);
+    }
+  });
+
+  it('brings a protected bounce up from the floor before a front-on pull-up', () => {
+    const shot = watch(8, 576, 578, 4, { lead: 60 });
+    expect(shot[2]!.p.anim).toBe('dribble');
+    expect(shot[3]!.p.anim).toBe('jumpShot');
+    expect(shot[2]!.height).toBeLessThan(5);
+    for (let i = 3; i < shot.length; i++) {
+      expect(Math.abs(shot[i]!.height - shot[i - 1]!.height)).toBeLessThan(9);
+    }
+  });
+
+  it('keeps the outside elbow below the shoulder through the front-on dunk gather', () => {
+    const gather = watch(11, 5013, 5016, 8);
+    expect(gather[0]!.p.anim).toBe('hold');
+    expect(gather[3]!.p).toMatchObject({ anim: 'dunk', frame: 0, view: 'front' });
+    for (const { p, pose } of gather) {
+      const drop = pose.farArm.elbow[1] - pose.farArm.shoulder[1];
+      if (p.anim === 'dunk' && p.frame === 1) expect(drop).toBeLessThan(10);
+      else expect(drop).toBeGreaterThan(10);
+    }
+  });
+
+  it('lifts a low post bounce into the pass instead of jumping straight to chest height', () => {
+    const pass = watch(1, 10869, 10871, 4, { lead: 60 });
+    expect(pass[2]!.p).toMatchObject({ anim: 'dribble', handle: 'shield' });
+    expect(pass[2]!.height).toBeLessThan(7);
+    expect(pass[3]!.p).toMatchObject({ anim: 'pass', left: true });
+    for (let i = 3; i < pass.length; i++) {
+      expect(Math.abs(pass[i]!.height - pass[i - 1]!.height)).toBeLessThan(9);
+    }
+  });
+
   it('keeps the receiving guard open to the court as an inbound crosses him', () => {
     const entry = watch(6, 7021, 7027, 5);
     expect(entry.some(s => s.p.anim === 'dribble')).toBe(true);
@@ -153,7 +208,7 @@ describe('upper body through a turn', () => {
   });
 
   it('squares to the rim on the last step so the return and the first bounce share a grip', () => {
-    const walk = watch(4, 5500, 5509, 4, false, labSides('big-prawns', 'blowflies'));
+    const walk = watch(4, 5500, 5509, 4, { sides: labSides('big-prawns', 'blowflies') });
     expect(walk[0]!.number).toBe(45);
     expect(walk[0]!.facing).toBe('back<');
     expect(walk.some(s => s.p.view === 'side' && !s.p.ball)).toBe(true);
@@ -179,16 +234,16 @@ describe('upper body through a turn', () => {
   });
 
   it('follows the path to the table through a sidestep and a pause', () => {
-    const walking = watch(4, 7689, 7694, 6, true);
+    const walking = watch(4, 7689, 7694, 6, { bench: true });
     expect(walking.every(s => s.number === 44)).toBe(true);
     expect(walking.every(s => s.p.left)).toBe(true);
-    const returning = watch(5, 5633, 5636, 4, true);
+    const returning = watch(5, 5633, 5636, 4, { bench: true });
     expect(returning.every(s => s.number === 19 && s.p.exit === 'breath')).toBe(true);
     expect(new Set(returning.map(s => s.facing))).toEqual(new Set(['front<']));
   });
 
   it('keeps a substitute facing down the lane through the last short steps', () => {
-    const waiting = watch(1, 4948, 4953, 1, true);
+    const waiting = watch(1, 4948, 4953, 1, { bench: true });
     expect(waiting.every(s => s.number === 45 && s.p.view === 'back')).toBe(true);
     const returning = watch(2, 3688, 3692, 0);
     expect(returning.every(s => s.number === 5 && s.p.anim === 'run')).toBe(true);
@@ -196,7 +251,7 @@ describe('upper body through a turn', () => {
   });
 
   it('raises and lowers both palms in stages when Wesden fouls out', () => {
-    const exit = watch(18, 11345, 11360, 9, true);
+    const exit = watch(18, 11345, 11360, 9, { bench: true });
     expect(exit.every(s => s.number === 24)).toBe(true);
     expect(new Set(exit.map(s => s.p.exit))).toEqual(new Set(['glance', 'appeal', 'drop']));
     for (let i = 1; i < exit.length; i++) {

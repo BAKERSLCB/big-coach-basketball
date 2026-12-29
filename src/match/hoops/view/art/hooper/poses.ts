@@ -1156,7 +1156,7 @@ export function hooperPose(a: ChibiLook, p: HooperPicture): Pose {
     }
     base.ball = sum(base.ball, dx, 0);
   }
-  if (p.entry && (p.anim === 'layup' || p.anim === 'jumpShot')) {
+  if (p.entry && g?.from !== 'hold' && (p.anim === 'layup' || p.anim === 'jumpShot')) {
     const from: P = [CENTRE + Math.sign(p.entry) * (p.left ? -9 : 9), FLOOR - 44];
     const ball = mid(base.ball, from, Math.abs(p.entry));
     for (const arm of [base.nearArm, base.farArm]) {
@@ -1337,7 +1337,7 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   const k = keys(p.anim, p.view, a.stature, a.shotForm, p.swipe, p.contact);
   const i = Math.min(k.length - 1, Math.floor(t));
   if (p.handle === 'scoop' || p.handle === 'centre') return pickup(a, p, k[0]!);
-  if (p.anim === 'hold' && p.entry === 1) {
+  if ((p.anim === 'hold' || (p.anim === 'pass' && frame === 1)) && p.entry === 1) {
     // Let the shoulders sink with the knees while the fingers stay on the low ball.
     return solve(a, p.view, {
       ...k[0]!, dip: 16, lean: 8, ball: [p.view === 'front' ? 17 : 28, 39],
@@ -1376,7 +1376,8 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
     cradleElbow(pose.nearArm, -1);
     cradleElbow(pose.farArm, 1);
   }
-  if (p.anim === 'receive' || p.anim === 'hold' || (p.anim === 'pass' && frame < 3)) return chestGrip(pose);
+  if (p.anim === 'receive' || p.anim === 'hold' || (p.anim === 'pass' && frame < 3) ||
+      (p.anim === 'dunk' && frame === 0 && p.view === 'front')) return chestGrip(pose);
   if (p.anim === 'jumpShot' || p.anim === 'layup') {
     if (frame < 3) return chestGrip(pose);
     if (frame === 3) return raiseShot(pose, p);

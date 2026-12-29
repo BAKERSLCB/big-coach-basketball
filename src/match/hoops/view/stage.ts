@@ -429,6 +429,10 @@ export class Stage {
       b.motion.cycle = 0;
       pick.frame = 0;
     }
+    // The first bounce after an inbound can last just one tick before the
+    // offence sets. Stay open to the court while his feet finish the stride.
+    if (pick.anim === 'dribble' && b.motion.cycle < 1 / FRAMES.dribble &&
+        now.phase === 'half-court' && now.players[i]!.job === 'handle' && !now.caught) pick.faceHoop = true;
     b.motion.moving = pick.moving || pick.anim === 'run' || pick.anim === 'trudge';
     // Use the first actual bounce of each attempt. The dribble already
     // restarts in the hand on a seek and after the tap back from the lane.
@@ -473,6 +477,9 @@ export class Stage {
           b.facing.left = behind ? line.x > 0 : line.x < 0;
         }
       }
+      // A near-vertical shot uses the actual side of the rim. Use the same
+      // shoulder while squaring up so a breath cannot undo the gather.
+      if (pick.anim === 'hold' && pick.faceHoop && now.phase === 'half-court') b.facing.left = vec.x < 0;
       faceToward(vec.x, vec.y, b.facing);
       // Near vertical his heading can cross the centre twice in a single
       // stride. Keep the same guard shoulder towards the attacking end.
@@ -487,11 +494,22 @@ export class Stage {
     // Gather through the middle when the last grip was on the other side.
     const across = b.facing.left ? -lastX : lastX;
     const carried = f.ball && pick.ball && !swapped && (!jumped || step);
-    if (carried && pick.anim === 'pass' && pick.frame === 1) {
+    const low = f.anim === 'dribble' && across >= 0 && this.ball.height - b.up < 9;
+    if (carried && pick.anim === 'jumpShot' && pick.frame === 0 && gathering && b.motion.gather < TICK_S) {
+      // A quick pull-up can start at the bottom of the bounce or across
+      // the body from a board. Carry that grip up over the first tick.
+      if (f.anim !== 'jumpShot') {
+        const middle = (f.anim === 'hold' || f.anim === 'rebound') && across < -2;
+        f.entry = low || (f.anim === 'rebound' && this.ball.height - b.up < 9) ? 1 : middle ? 0 : undefined;
+      } else if (f.grip?.from !== 'hold') f.entry = undefined;
+      if (f.entry !== undefined) {
+        pick.grip = { from: 'hold', frame: 0, step: Math.round(6 * b.motion.gather / TICK_S) };
+      }
+    } else if (carried && pick.anim === 'pass' && pick.frame === 1) {
       if (f.anim !== 'pass') {
         const middle = f.anim === 'dribble' ? Math.abs(across) < 3 : across < -2;
-        f.entry = middle ? 0 : undefined;
-      }
+        f.entry = low ? 1 : middle ? 0 : undefined;
+      } else if (f.entry === 1 && now.ball.kind === 'pass' && ctx.time - now.ball.t0 >= 0.5) f.entry = undefined;
     } else if (carried && pick.anim === 'hold') {
       // Give at the knees on a low bounce. Bring a catch through the
       // middle before he squares up or turns under a secured board.
@@ -499,7 +517,6 @@ export class Stage {
       if (f.anim === 'hold' && f.left !== b.facing.left) {
         f.entry = 0;
       } else if (f.anim !== 'hold' || f.frame !== pick.frame) {
-        const low = f.anim === 'dribble' && across >= 0 && this.ball.height - b.up < 9;
         const middle = f.anim === 'receive' || (f.anim === 'rebound' && across < -2);
         f.entry = low ? 1 : middle ? 0 : undefined;
       }
