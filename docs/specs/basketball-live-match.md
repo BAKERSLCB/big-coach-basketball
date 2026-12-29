@@ -653,6 +653,11 @@ coach fouls only in the last 20 seconds; from a minute out it stretched the scor
 
 - One button is always beside the court, and says how many calls are left, or which is on. It opens a card with
   the timeout and the eight calls, what each does and, when it cannot be made, why. The match waits while the card is open.
+- **The panel beside a club match** (`src/ui/matchPanel.ts`, [#291](https://github.com/ch-leon/big-coach-basketball/issues/291)) keeps six buttons and your five:
+  play, one speed button that steps ×1, ×2, ×4, ×8 and round again, Match options, the offence and the defence in use, and this one.
+  Each man shows his number, his fouls once he has one, and his legs. Offence and Defence open a page with every choice and what it does;
+  Match options holds how to watch, sound, slow motion, and Save and exit. The match waits while a page is open and goes on
+  as it was when it closes: paused, or waiting at a break, it stays so. In Highlights a word by the five says which clip is on, or why it has stopped.
 - *Double him* and *Clear out* then ask which man. *Timeout* shows the plan and a list for each position, with every man's legs and fouls.
 - At the timeout whistle [your five gather round the board](basketball-art.md#timeout-huddle).
   They show the changes the match accepted. Backing out of the card costs nothing.

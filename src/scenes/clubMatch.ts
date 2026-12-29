@@ -159,6 +159,11 @@ export class ClubMatchScene extends HoopsScene {
       },
       speed: (s) => { this.runner.setSpeed(s); this.saveProgress(); },
       plan: (t) => this.changePlan(t),
+      hold: () => {
+        const was = this.runner.playing;
+        this.runner.pause();
+        return () => { if (was && !this.runner.finished) this.watching.playOn(); };
+      },
       saveAndExit: () => this.saveAndExit(),
       mute: () => this.mute(),
     }, {

@@ -67,6 +67,7 @@ const ON_SCREEN = [
   ['accept the invitation up', '[data-nrl-league-invitation] .nrl-btn-primary'],
   ['take the league', '[data-nrl-league-confirm]:not([aria-disabled="true"])'],
   ['skip the match', '[data-match-panel] [data-watch="result"]'],
+  ['open the match options', '[data-match-panel] [data-match-options]'],
   ['back to the club', '[data-back-to-club]'],
   ['on from the shield', '[data-minor-premiership] > button'],
   ['leave awards night', '[data-awards-skip], [data-awards-next]'],
@@ -217,10 +218,12 @@ async function watchMatch() {
   await tap('[data-expansion-work]');
   await followTheRing('the first match', async () => (await page.locator('[data-match-panel]').count()) > 0);
   await page.locator('#game-root canvas').waitFor();
-  // It opens in Highlights (#100). The scouting card's own button starts it; the last speed is the fastest.
+  // It opens in Highlights (#100). The scouting card's own button starts it; three taps on the speed is the fastest.
+  await tap('[data-match-options]');
   if (await page.locator('[data-watch="highlights"]').getAttribute('aria-pressed') !== 'true') throw new Error('the match did not open in Highlights');
+  await page.keyboard.press('Escape');
   await tap('[data-tip-off]');
-  await tap('[data-match-panel] [aria-label^="Speed"] >> nth=-1');
+  for (let i = 0; i < 3; i++) await tap('[data-match-panel] [aria-label^="Speed"]');
   await page.screenshot({ path: join(OUT, 'match.png') });
   // A call in the middle of a clip: the reel is picked again and the match goes on.
   await tap('[data-calls]');
@@ -235,6 +238,7 @@ async function watchMatch() {
       // The first time he closes the game instead: the match comes back at the same stop.
       if (await page.locator('[data-match-hint]').count()) hints++;
       if (!stops) {
+        await tap('[data-match-options]');
         await tap('[data-match-exit]');
         await page.locator('[data-match-panel]').waitFor({ state: 'detached' });
         await page.goto(BASE, { waitUntil: 'load' });
