@@ -1200,6 +1200,13 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     const move = (q: P) => sum(q, shoulder[0] - hand.shoulder[0], shoulder[1] - hand.shoulder[1]);
     base.nearArm = { ...hand, shoulder, elbow: move(hand.elbow), wrist: move(hand.wrist) };
   }
+  if (p.anim === 'rebound' && f === FRAMES.rebound - 1 && p.ball) {
+    // Lead the ball down into the chest. Letting the elbow flare back
+    // up here would leave it to fall on its own as the grip settles.
+    const landed = actionPose(base, a.motion?.action, p.anim, p.view, f);
+    landed.farArm.elbow = sum(landed.farArm.shoulder, 16, 13);
+    return landed;
+  }
   if (p.anim === 'rebound' && f === FRAMES.rebound - 1 && !p.ball) {
     // Meet a floor pickup at the same low tuck as the first held
     // frame. Keep the fingers apart until the award.
@@ -1269,20 +1276,22 @@ function pickup(a: ChibiLook, p: HooperPicture, base: Key): Pose {
   if (p.view === 'back' && !dunking(p.anim)) {
     // Sit to the inside of the grip so it can peek past the hip without
     // painting either arm across the back number.
-    const grip = chestGrip(solve(a, p.view, {
+    const grip = solve(a, p.view, {
       ...base, lean: first ? 10 : -6, ball: [first ? -36 : 24, first ? 39 : 28],
       nearArm: first ? { to: 'ball', grip: [10, -12], aim: 125 } : { to: 'ball', grip: [-14, 1], aim: -12 },
       farArm: { to: 'ball', grip: [14, 0], aim: 175 },
-    }));
+    });
     if (first) grip.nearArm.elbow = sum(grip.neck, -34, 17);
-    return grip;
+    return first ? grip : chestGrip(grip);
   }
   const grip = solve(a, p.view, {
     ...base, ball: [(first ? -19 : 12) - (base.lean ?? 3) - (base.shift ?? 0), first ? 38 : 28],
-    nearArm: { to: 'ball', grip: [-14, 1], aim: -12, layer: 'top' },
+    nearArm: { to: 'ball', grip: [-14, 1], aim: -12, layer: 'top', ...(!dunking(p.anim) && { bend: [0, 1] as P }) },
     farArm: { to: 'ball', grip: [14, 0], aim: 175, layer: 'top' },
   });
-  return dunking(p.anim) ? grip : chestGrip(grip);
+  // Unfold the forearms down to the low bounce. Bend out only when
+  // the ball comes back to the chest.
+  return first || dunking(p.anim) ? grip : chestGrip(grip);
 }
 
 function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
@@ -1319,7 +1328,11 @@ function basePose(a: ChibiLook, p: HooperPicture, f: number): Pose {
   const i = Math.min(k.length - 1, Math.floor(t));
   if (p.handle === 'scoop' || p.handle === 'centre') return pickup(a, p, k[0]!);
   if (p.anim === 'hold' && p.entry === 1) {
-    return chestGrip(solve(a, p.view, { ...k[0]!, dip: 12, ball: [p.view === 'front' ? 20 : 31, 43] }));
+    // Let the shoulders sink with the knees while the fingers stay on the low ball.
+    return solve(a, p.view, {
+      ...k[0]!, dip: 16, lean: 8, ball: [p.view === 'front' ? 17 : 28, 39],
+      farArm: { ...k[0]!.farArm, bend: [0, 1] },
+    });
   }
   if ((p.anim === 'hold' || (p.anim === 'pass' && frame === 1)) && p.entry === 0) {
     const back = p.view === 'back';

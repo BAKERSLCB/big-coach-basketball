@@ -99,6 +99,34 @@ describe('offensive movement through the catch, release and landing', () => {
     }
   });
 
+  it('brings the elbow down with a secured rebound before settling into a hold', () => {
+    for (const h of hooperMen(new HoopsSim(home, away, 1).snapshot().men)) for (const view of VIEWS) {
+      const p = { view, left: true, moving: false, ball: true };
+      const landed = hooperPose(h.look, { ...p, anim: 'rebound', frame: 6 });
+      const hold = hooperPose(h.look, { ...p, anim: 'hold', frame: 2 });
+      expect(moved(landed.farArm, hold.farArm, 'elbow'), [h.number, view].join('/')).toBeLessThan(15);
+    }
+  });
+
+  it.each(['low', 'scoop'] as const)('reaches a %s pickup without stretching the upper arm down past the wrist', kind => {
+    for (const build of ['lean', 'athletic', 'stocky'] as const) for (const view of VIEWS) {
+      const start = { view, left: false, ball: true };
+      const before = hooperPose({ ...man.look, build }, { ...start, anim: 'dribble', frame: 7, moving: true,
+        handle: kind === 'scoop' ? 'off' : undefined });
+      const after = hooperPose({ ...man.look, build }, { ...start, anim: 'hold', frame: 2, moving: false,
+        ...(kind === 'scoop' ? { handle: 'scoop' } : { entry: 1 }) });
+      for (const arm of arms) {
+        const { shoulder, elbow, wrist } = after[arm];
+        const label = [build, view, arm].join('/');
+        expect(Math.hypot(elbow[0] - shoulder[0], elbow[1] - shoulder[1]), label).toBeLessThan(29);
+        expect(Math.hypot(elbow[0] - wrist[0], elbow[1] - wrist[1]), label).toBeGreaterThan(9);
+        if (view === 'front' && arm === (kind === 'scoop' ? 'nearArm' : 'farArm')) {
+          expect(moved(before[arm], after[arm], 'elbow'), label).toBeLessThan(15);
+        }
+      }
+    }
+  });
+
   it('brings the same grip into the screen, Red #42 in seed 1 at tick 4543', () => {
     const hold = hooperPose(man.look, { anim: 'hold', frame: 2, view: 'front', left: false, moving: false, ball: true });
     const protect = hooperPose(man.look, { anim: 'protect', frame: 6, view: 'front', left: false, moving: false, ball: true });
