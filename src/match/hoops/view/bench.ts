@@ -14,21 +14,21 @@ import { courtToWorld, headingToScreen, type Point } from './layout';
 
 export { BENCH, seatAt } from './tableWalk';
 
-/** Face the actual path, keeping the feet still if the player got there early. */
+/** Keep looking down the aisle through short stops and sidesteps around a teammate. */
 export function walkPose(f: HooperPicture, trip: Walk, tired: boolean, time: number): void {
   const moving = trip.heading.x || trip.heading.y;
-  if ((!trip.via.length && trip.kind !== 'on') || (!moving && trip.since < Math.floor(time))) {
+  const arrived = !trip.via.length && trip.kind !== 'on';
+  if (arrived || (!moving && trip.since < Math.floor(time))) {
     f.anim = tired ? 'spent' : 'idle';
     f.frame = Math.floor(time * TICK_S * ANIM.breathe) % FRAMES.idle;
     f.view = trip.kind === 'off' ? 'front' : 'back';
     f.left = false;
-    return;
+    if (arrived) return;
+  } else {
+    f.anim = tired ? 'trudge' : 'run';
+    f.frame = cycleFrame(f.anim, trip.gone / ANIM.strideM);
   }
-  f.anim = tired ? 'trudge' : 'run';
-  f.frame = cycleFrame(f.anim, trip.gone / ANIM.strideM);
-  const target = trip.via[0];
-  const dir = moving || !target ? trip.heading : { x: target.x - trip.at.x, y: target.y - trip.at.y };
-  const aim = headingToScreen(dir.x, dir.y);
+  const aim = headingToScreen(trip.aim.x, trip.aim.y);
   f.view = 'front';
   f.left = aim.x < 0;
   faceToward(aim.x, aim.y, f);
@@ -96,6 +96,7 @@ export class BenchView {
     const slow = (fps: number, n: number): number => Math.floor(time * TICK_S * fps + t.man * 2.7) % n;
     f.response = undefined;
     f.exit = undefined;
+    f.exitStep = undefined;
     f.view = 'back';
     f.left = false;
     if (!trip) {
@@ -132,6 +133,11 @@ export class BenchView {
     if (trip.disqualified) {
       // Let the replacement pass before the palms open.
       f.exit = age < 0.48 ? 'glance' : age < 0.95 ? 'appeal' : age < 1.25 ? 'drop' : undefined;
+      if (f.exit === 'appeal' || f.exit === 'drop') {
+        const elapsed = age - (f.exit === 'appeal' ? 0.48 : 0.95);
+        const step = 1 + Math.floor(elapsed / TICK_S);
+        if (step < 4) f.exitStep = step;
+      }
     } else if (age < 0.32) f.exit = 'breath';
   }
 }

@@ -13,7 +13,7 @@ import { gestureFor } from '../../../../../art/playerResponse';
 import { actionPose } from './actionStyle';
 import { handlePose } from './handleStyle';
 import { signalPose } from './signal';
-import { stridePose } from './strideStyle';
+import { stridePose, uprightStride } from './strideStyle';
 import { sum, type P } from '../../../../../labs/art/chibi/ink';
 import type { ChibiLook } from '../../../../../labs/art/chibi/identity';
 import type { Leg } from '../../../../../labs/art/chibi/limbs';
@@ -160,6 +160,23 @@ function blendArm(a: Arm, b: Arm, t: number): Arm {
   const turn = ((((b.aim - a.aim) % 360) + 540) % 360) - 180;
   return { ...nearer, shoulder: mid(a.shoulder, b.shoulder, t), elbow: mid(a.elbow, b.elbow, t), wrist: mid(a.wrist, b.wrist, t), aim: a.aim + turn * t };
 }
+
+/** Turn a limb through the shorter arc without shrinking it halfway. */
+function swingSegment(from: P, to: P, a: P, b: P, origin: P, t: number): P {
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const x = b[0] - a[0], y = b[1] - a[1];
+  const angle = Math.atan2(dy, dx) + t * Math.atan2(dx * y - dy * x, dx * x + dy * y);
+  const length = mixNum(Math.hypot(dx, dy), Math.hypot(x, y), t);
+  return sum(origin, Math.cos(angle) * length, Math.sin(angle) * length);
+}
+
+function swingArm(start: Arm, end: Arm, t: number): Arm {
+  const arm = blendArm(start, end, t);
+  arm.elbow = swingSegment(start.shoulder, start.elbow, end.shoulder, end.elbow, arm.shoulder, t);
+  arm.wrist = swingSegment(start.elbow, start.wrist, end.elbow, end.wrist, arm.elbow, t);
+  return arm;
+}
+
 /** Joints part of the way from one pose to the next. */
 function blend(a: Pose, b: Pose, t: number): Pose {
   if (t <= 0) return a;
@@ -1027,11 +1044,18 @@ function respond(a: ChibiLook, p: HooperPicture, base: Pose): Pose {
     // on the shirt and let the elbow come down before the wrist unfolds.
     if (trailing) y = Math.max(y, response.beat === 5 ? -20 : -30);
     const scale = Math.min(1, 41 / Math.hypot(reach, y));
-    const wrist = mid(start.wrist, sum(start.shoulder, shift + reach * scale, drop + y * scale), t);
+    const target = sum(start.shoulder, shift, drop);
+    const wrist = sum(target, reach * scale, y * scale);
     const bend = y > 26 ? 17.5 : 20.5;
-    const elbow = joint(shoulder, wrist, bend, [side, 1]);
+    // In profile the forward fist folds over the elbow. Flaring it out
+    // instead would reverse the arm at the back of the running swing.
+    const under = p.view === 'side' && reach > 0 && y > 0;
+    const elbow = joint(target, wrist, bend, [under ? 0 : side, 1]);
     const layer = p.view === 'back' && x * side < 0 ? 'behind' : 'over';
-    return { ...blendArm(start, { shoulder, wrist, elbow, hand, aim, layer }, t), shoulder, wrist, elbow };
+    // Solve the gesture once at full extension. Solving a fresh elbow at
+    // every intermediate wrist position can send it through the ribs.
+    const end: Arm = { shoulder: target, wrist, elbow, hand, aim, layer };
+    return t === 1 ? end : swingArm(start, end, t);
   };
   return {
     ...base, ...face, neck: body, tilt: base.tilt + g.tilt * t, headAngle: base.headAngle + g.chin * t,
@@ -1138,7 +1162,8 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
     base.nearArm.hand = base.farArm.hand = 'open';
     base.mouth = 'parted';
   }
-  const stride = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
+  const running = p.anim === 'run' && a.motion ? stridePose(base, a.motion.stride, p.view, f) : base;
+  const stride = p.pivot && (p.anim === 'run' || p.anim === 'trudge') ? uprightStride(running) : running;
   if (p.recovery !== undefined && (p.anim === 'run' || p.anim === 'trudge')) {
     // Keep the full running stride under the shoulder turn, including both foot plants.
     const chase = blend(stride, recover(a, p.view, 2), (6 - p.recovery) * 0.19);
@@ -1147,22 +1172,33 @@ function action(a: ChibiLook, p: HooperPicture): Pose {
   if (p.exit) {
     // Turn the head first. The palms open in disbelief, then the arms
     // fall with the shoulders. Retain the moving player's own footfalls.
-    const appeal = p.exit === 'appeal';
-    const drop = p.exit === 'drop';
-    const breath = p.exit === 'breath';
-    const upper = solve(a, p.view, {
-      lean: drop ? 10 : breath ? 6 : 1,
-      stretch: drop ? -9 : breath ? -3 : 2,
-      head: drop ? 17 : breath ? 5 : -12, nod: drop ? 5 : 0,
-      tilt: appeal ? -7 : drop ? 5 : 0,
-      mouth: drop ? 'closed' : 'parted',
-      nearArm: appeal ? { to: [-33, -4], bend: [-1, 1], hand: 'open', aim: -130 } : HANG_NEAR,
-      farArm: appeal ? { to: [33, 3], bend: [1, 1], hand: 'open', aim: -36 } : HANG_FAR,
-    });
+    const pose = (exit: HooperPicture['exit']) => {
+      const appeal = exit === 'appeal';
+      const drop = exit === 'drop';
+      const breath = exit === 'breath';
+      return solve(a, p.view, {
+        lean: drop ? 10 : breath ? 6 : 1,
+        stretch: drop ? -9 : breath ? -3 : 2,
+        head: drop ? 17 : breath ? 5 : -12, nod: drop ? 5 : 0,
+        tilt: appeal ? -7 : drop ? 5 : 0,
+        mouth: drop ? 'closed' : 'parted',
+        nearArm: appeal ? { to: [-33, -4], bend: [-1, 1], hand: 'open', aim: -130 } : HANG_NEAR,
+        farArm: appeal ? { to: [33, 3], bend: [1, 1], hand: 'open', aim: -36 } : HANG_FAR,
+      });
+    };
+    const end = pose(p.exit);
+    let upper = end;
+    if (p.exitStep) {
+      const start = pose(p.exit === 'appeal' ? 'glance' : 'appeal');
+      const t = p.exitStep / 4;
+      upper = blend(start, end, t);
+      upper.nearArm = swingArm(start.nearArm, end.nearArm, t);
+      upper.farArm = swingArm(start.farArm, end.farArm, t);
+    }
     return { ...upper, hip: stride.hip, near: stride.near, far: stride.far };
   }
   if (p.signal) return signalPose(stride, p.signal, p.view);
-  if (!a.motion || p.anim === 'run') return stride;
+  if (!a.motion || p.anim === 'run' || p.anim === 'trudge') return stride;
   // The initial push, protection and hand change have their own paths.
   if (p.anim === 'dribble' && !p.handle && p.entry === undefined) return handlePose(base, a.motion.handle, p.view, f);
   return actionPose(base, a.motion.action, p.anim, p.view, f);

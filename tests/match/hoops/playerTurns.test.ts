@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest';
+import { Runner, TICK_S } from '../../../src/match/core/engine';
+import { labSides } from '../../../src/match/hoops/sheets';
+import { hoopsFactory } from '../../../src/match/hoops/sim';
+import { readMoments } from '../../../src/match/hoops/view/anim';
+import { pictureKey } from '../../../src/match/hoops/view/art/hooper/frames';
+import { type HooperPicture, VIEWS } from '../../../src/match/hoops/view/art/hooper/picture';
+import { CENTRE, hooperPose } from '../../../src/match/hoops/view/art/hooper/poses';
+import { headView } from '../../../src/match/hoops/view/art/hooper/signal';
+import { Stage } from '../../../src/match/hoops/view/stage';
+
+const { home, away } = labSides('red', 'blue');
+
+// Run the clock through the transition. A series of static seeks misses one-frame reversals.
+function watch(seed: number, first: number, last: number, slot: number, bench = false) {
+  const r = new Runner(hoopsFactory(home, away), seed);
+  const stage = new Stage(r.cur);
+  r.onStep = () => stage.offBall.read(r.prev, r.cur, r.history);
+  const seen = [];
+  r.seek(first - 12);
+  while (r.tick <= last) {
+    r.step();
+    readMoments(r.history, r.tick, stage.moments, r.cur.men, stage.dunks);
+    for (let step = 0; step < 3; step++) {
+      stage.update(r.prev, r.cur, step / 3, TICK_S / 3, false, r.history);
+      if (r.prev.tick < first) continue;
+      const { picture, hooper } = stage.bodies[slot]!;
+      const seat = stage.bench.seats[slot]!;
+      const actor = bench ? stage.men[seat.man]! : hooper;
+      const p = { ...(bench ? seat.picture : picture) };
+      const pose = hooperPose(actor.look, p);
+      const facing = p.view + (p.left ? '<' : '>');
+      const x = (pose.neck[0] - CENTRE) * (p.left ? -1 : 1);
+      seen.push({ p, x, facing, number: actor.number, pose });
+    }
+  }
+  return seen;
+}
+
+describe('upper body through a turn', () => {
+  it('centres each stride without changing the planted shoes or the arm pump, even on tired legs', () => {
+    const players = new Stage(new Runner(hoopsFactory(home, away), 5).cur).men;
+    for (const { look } of players) for (const view of ['front', 'back'] as const) {
+      for (const anim of ['run', 'trudge'] as const) for (let frame = 0; frame < 12; frame++) {
+        const p = { anim, view, left: false, frame, ball: false, moving: true };
+        const turn = { ...p, pivot: true };
+        expect(pictureKey(turn)).not.toBe(pictureKey(p));
+        const a = hooperPose(look, p), b = hooperPose(look, turn);
+        expect(b.neck[0]).toBeCloseTo(b.hip[0]);
+        expect(b.near.ankle).toEqual(a.near.ankle);
+        expect(b.far.ankle).toEqual(a.far.ankle);
+        for (const side of ['nearArm', 'farArm'] as const) {
+          for (const joint of ['shoulder', 'elbow', 'wrist'] as const) {
+            expect(b[side][joint][0] - a[side][joint][0]).toBeCloseTo(b.neck[0] - a.neck[0]);
+            expect(b[side][joint][1]).toBe(a[side][joint][1]);
+          }
+        }
+      }
+    }
+  });
+
+  it('brings the driving runner upright before changing shoulders across the front', () => {
+    const steps = watch(5, 108, 115, 0);
+    expect(steps[0]!.number).toBe(42);
+    expect(steps.some(s => s.facing === 'front>')).toBe(true);
+    expect(steps[steps.length - 1]!.p.left).toBe(true);
+    for (let i = 1; i < steps.length; i++) {
+      const a = steps[i - 1]!, b = steps[i]!;
+      if (a.p.anim === 'run' && b.p.anim === 'run' && a.p.view === 'front' && b.p.view === 'front') {
+        // Under half a head width, even when the shirt number turns.
+        expect(Math.abs(b.x - a.x)).toBeLessThan(30);
+      }
+    }
+  });
+
+  it('holds the planted assister through the one-tick change of assignments', () => {
+    const steps = watch(2, 1238, 1241, 0);
+    expect(steps.some(s => s.p.response?.kind === 'support')).toBe(true);
+    expect(new Set(steps.map(s => s.facing))).toEqual(new Set(['back<']));
+  });
+
+  it('clears the intermediate turn on a seek, even to the same stride', () => {
+    const r = new Runner(hoopsFactory(home, away), 5);
+    const stage = new Stage(r.cur);
+    r.seek(100);
+    while (r.tick <= 110) {
+      r.step();
+      readMoments(r.history, r.tick, stage.moments, r.cur.men, stage.dunks);
+      stage.update(r.prev, r.cur, 0, TICK_S, false, r.history);
+    }
+    const b = stage.bodies[0]!;
+    expect(b.picture.pivot).toBe(true);
+    stage.update(r.prev, r.cur, 0, 0, true, r.history);
+    expect(b.picture.pivot).toBeUndefined();
+    expect(b.picture).toMatchObject(b.facing);
+  });
+
+  it('keeps the boxing-out player looking the same way through a brief change of speed', () => {
+    const steps = watch(1, 616, 619, 4);
+    expect(steps[0]!.p.seal).toBe('set');
+    expect(steps[steps.length - 1]!.p.seal).toBe('brace');
+    expect(new Set(steps.map(s => s.facing))).toEqual(new Set(['side<']));
+  });
+
+  it('keeps the glance on the roller as a warning arm lowers', () => {
+    const steps = watch(2, 4432, 4437, 7);
+    expect(steps.every(s => s.p.signal?.kind === 'warn')).toBe(true);
+    expect(new Set(steps.map(s => headView(s.p))).size).toBe(1);
+  });
+
+  it('follows the path to the table through a sidestep and a pause', () => {
+    const walking = watch(4, 7689, 7694, 6, true);
+    expect(walking.every(s => s.number === 44)).toBe(true);
+    expect(walking.every(s => s.p.left)).toBe(true);
+    const returning = watch(5, 5633, 5636, 4, true);
+    expect(returning.every(s => s.number === 19 && s.p.exit === 'breath')).toBe(true);
+    expect(new Set(returning.map(s => s.facing))).toEqual(new Set(['front<']));
+  });
+
+  it('keeps a substitute facing down the lane through the last short steps', () => {
+    const waiting = watch(1, 4948, 4953, 1, true);
+    expect(waiting.every(s => s.number === 45 && s.p.view === 'back')).toBe(true);
+    const returning = watch(2, 3688, 3692, 0);
+    expect(returning.every(s => s.number === 5 && s.p.anim === 'run')).toBe(true);
+    expect(new Set(returning.map(s => s.facing)).size).toBe(1);
+  });
+
+  it('raises and lowers both palms in stages when Wesden fouls out', () => {
+    const exit = watch(18, 11345, 11360, 9, true);
+    expect(exit.every(s => s.number === 24)).toBe(true);
+    expect(new Set(exit.map(s => s.p.exit))).toEqual(new Set(['glance', 'appeal', 'drop']));
+    for (let i = 1; i < exit.length; i++) {
+      const a = exit[i - 1]!.pose, b = exit[i]!.pose;
+      expect(Math.abs(b.headAngle - a.headAngle)).toBeLessThan(13);
+      for (const side of ['nearArm', 'farArm'] as const) {
+        const u = a[side].wrist, v = b[side].wrist;
+        expect(Math.hypot(u[0] - v[0], u[1] - v[1])).toBeLessThan(25);
+      }
+    }
+  });
+
+  it('returns a low fist to a running arm without flipping the elbow while the wrist barely moves', () => {
+    const look = new Stage(new Runner(hoopsFactory(home, away), 2).cur).men[11]!.look;
+    expect(look.motion?.reaction).toBe('steady');
+    for (const view of VIEWS) for (const left of [true, false]) for (let frame = 0; frame < 12; frame++) {
+      const pose = (beat: number) => {
+        const p: HooperPicture = { anim: 'run', frame, view, left, moving: true, ball: false,
+          response: { kind: 'score', tired: false, beat } };
+        return hooperPose(look, p);
+      };
+      for (const side of ['nearArm', 'farArm'] as const) {
+        const a = pose(5)[side], b = pose(6)[side];
+        const travel = (key: 'wrist' | 'elbow') => Math.hypot(
+          b[key][0] - b.shoulder[0] - (a[key][0] - a.shoulder[0]),
+          b[key][1] - b.shoulder[1] - (a[key][1] - a.shoulder[1]));
+        if (travel('wrist') < 11) expect(travel('elbow')).toBeLessThan(18);
+      }
+    }
+  });
+});

@@ -55,6 +55,8 @@ export interface Weight {
 }
 
 export interface HooperPicture {
+  /** Square the shoulders over the hips while turning through the camera axis. */
+  pivot?: boolean | undefined;
   /** A variation on a live drive, the guard's recovery or a shot. */
   flair?: Flair | undefined;
   /** Halfway to the next key as the shot rises past the face. */
@@ -90,6 +92,8 @@ export interface HooperPicture {
   swat?: Swat | undefined;
   /** A single brief reaction on the way back to the bench. */
   exit?: 'breath' | 'glance' | 'appeal' | 'drop' | undefined;
+  /** Quarters of the way into the appeal or the slump. */
+  exitStep?: number | undefined;
   /** Eyes shut for a moment. */
   blink?: boolean;
   /** Side of the previous grip on screen. A quick shot draws it halfway in before rising. */

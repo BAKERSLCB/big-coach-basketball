@@ -32,6 +32,8 @@ export interface Walk {
   gone: number;
   since: number;
   heading: Vec;
+  /** Where he is looking, independent of the avoidance step he just took. */
+  aim: Vec;
   disqualified?: boolean;
 }
 
@@ -74,7 +76,9 @@ function open(s: Snap, history: readonly HoopsEvent[]): Frame {
 }
 
 function trip(kind: Walk['kind'], at: Vec, via: Vec[], pace: number, since: number): Walk {
-  return { kind, at, via, pace, since, gone: 0, heading: { x: 0, y: 0 } };
+  const goal = via[0];
+  const aim = goal ? { x: goal.x - at.x, y: goal.y - at.y } : { x: 0, y: -1 };
+  return { kind, at, via, pace, since, gone: 0, heading: { x: 0, y: 0 }, aim };
 }
 
 /** Assign the waiting places in chair order once per whistle. Reserves file
@@ -186,9 +190,13 @@ function clearStep(w: Walk, to: Vec, walks: Map<number, Walk>, inbound?: Vec): V
 }
 
 function step(w: Walk, walks: Map<number, Walk>, goal: Vec, tick: number, inbound?: Vec): void {
+  // Track the mark or chair, not the sidestep around a teammate. Inside
+  // the final gap he may shuffle past it several times while waiting.
+  const gap = dist(w.at, goal);
+  if (gap >= BENCH.clearance) w.aim = { x: goal.x - w.at.x, y: goal.y - w.at.y };
   const seat = finalSeat(w);
   if (seat) goal = seatApproach(w.at, seat, walks);
-  const far = dist(w.at, goal);
+  const far = seat ? dist(w.at, goal) : gap;
   const to = clearStep(w, far <= w.pace * TICK_S ? goal : lerp(w.at, goal, w.pace * TICK_S / far), walks, inbound);
   // The lane is single file. When it jams, keep the chair and approach
   // it through the space in front of the bench, still one stride at a time.

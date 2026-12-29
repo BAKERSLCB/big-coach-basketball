@@ -80,6 +80,8 @@ export interface StageBody {
   hooper: Hooper;
   motion: Motion;
   facing: Facing;
+  /** A turn in progress affects the drawing only. Ball anchors keep using facing. */
+  turn?: { from: number; to: number; since: number } | undefined;
   picture: HooperPicture;
   /** Travel through a lead-and-follow cycle, independent of his running and dribbling reels. */
   shuffle: number;
@@ -102,6 +104,49 @@ export interface StageBody {
   fell: { x: number; ground: number; up: number; tick: number };
   /** The tick (with fraction) his gather began, or NaN. */
   gatherFrom: number;
+}
+
+/** A change of assignment can last a single tick. Give a free player that
+ * tick to plant, then turn by one view at a time. A real touch, screen,
+ * jump or seek always takes its own facing straight away. */
+function facePlayer(b: StageBody, pick: AnimPick, time: number, reset: boolean): void {
+  const f = b.picture;
+  const was = f.view, left = f.left;
+  f.view = pick.view ?? b.facing.view;
+  f.left = b.facing.left;
+  f.pivot = undefined;
+  const running = pick.anim === 'run' || pick.anim === 'trudge';
+  if (reset || pick.view || pick.show || pick.ball || pick.weight || pick.seal || pick.recovery !== undefined ||
+      !(running || pick.anim === 'idle' || pick.anim === 'spent' || pick.anim === 'lane' ||
+        pick.anim === 'defend' || (pick.anim === 'celebrate' && pick.response))) {
+    b.turn = undefined;
+    return;
+  }
+  if (!b.turn && was === f.view && left === f.left) return;
+  const to = angle(f);
+  if (b.turn?.to !== to) {
+    const from = angle({ view: was, left });
+    b.turn = left !== f.left || Math.abs(from - to) > 1 ? { from, to, since: time } : undefined;
+  }
+  const turn = b.turn;
+  if (!turn) return;
+  const distance = (turn.to - turn.from + 6) % 6;
+  const steps = Math.min(distance, 6 - distance);
+  const age = Math.floor(time - turn.since);
+  if (age > steps || age < 0) {
+    b.turn = undefined;
+    return;
+  }
+  // For a half turn, go through profile first. From profile favour the front.
+  const forward = turn.from === 0 || turn.from === 3 || turn.from === 4;
+  const direction = (distance === 3 ? forward : distance < 3) ? 1 : -1;
+  const index = (turn.from + direction * age + 6) % 6;
+  [f.view, f.left] = ROUND[index]!;
+  if (running && f.view !== 'side') {
+    const arriving = age > 0 && ROUND[(index - direction + 6) % 6]![1] !== f.left;
+    const leaving = age < steps && ROUND[(index + direction + 6) % 6]![1] !== f.left;
+    if (arriving || leaving) f.pivot = true;
+  }
 }
 
 export interface StageBall {
@@ -432,14 +477,13 @@ export class Stage {
     // A charge slides back on its own clock, including on a seek.
     const wasCharge = f.weight?.move === 'charge';
     const previousLeft = f.left;
+    facePlayer(b, pick, ctx.time, jumped || this.lastTick < 0 || swapped || b.atTable || now.phase === 'over');
     f.signal = undefined;
     f.anim = pick.anim;
     f.weight = pick.weight;
     f.recovery = pick.recovery;
     f.challenge = pick.challenge;
     f.frame = pick.frame;
-    f.view = pick.view ?? b.facing.view;
-    f.left = b.facing.left;
     const turnToRim = pick.show ? this.rimTurn(b.facing, pick.show) : 0;
     const air = pick.show;
     f.tuck = undefined;
@@ -580,6 +624,8 @@ export class Stage {
     }
     b.atTable = !!walk;
     if (walk) {
+      b.turn = undefined;
+      f.pivot = undefined;
       if (!pick.ball && !pick.weight && (f.anim === 'run' || f.anim === 'trudge' || f.anim === 'idle' || f.anim === 'spent')) {
         const m = now.men[man]!;
         walkPose(f, walk, m.legs < ANIM.tired || m.hurt, ctx.time);

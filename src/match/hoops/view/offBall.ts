@@ -288,10 +288,15 @@ export class OffBall {
       const age = time - cue.start;
       const raise = cue.kind === 'cut' ? age * 1.5 : age / 1.2;
       const beat = calm ? 3 : Math.min(3, Math.floor(Math.min(raise, (WINDOW_TICKS - age) / 1.2)));
+      // A pointing finger already has a stable direction. Using a separate
+      // threshold for the eyes can flash a different head on the same point.
+      const point = cue.kind === 'warn' || cue.kind === 'debut';
+      const pitch = point ? 15 * clamp(Math.round(Math.atan2(v.y, Math.abs(v.x)) * 12 / Math.PI), -4, 4) : 0;
+      const level = point ? Math.abs(pitch) <= 15 : Math.abs(v.y) < Math.abs(v.x) * 0.3;
       p.signal = {
         kind: cue.kind, beat, near: (v.x < 0) !== p.left,
-        ...((cue.kind === 'warn' || cue.kind === 'debut') && { pitch: 15 * clamp(Math.round(Math.atan2(v.y, Math.abs(v.x)) * 12 / Math.PI), -4, 4) }),
-        gaze: Math.abs(v.y) < Math.abs(v.x) * 0.3 ? 'side' : v.y < 0 ? 'back' : 'front',
+        ...(point && { pitch }),
+        gaze: level ? 'side' : v.y < 0 ? 'back' : 'front',
       };
     }
   }
