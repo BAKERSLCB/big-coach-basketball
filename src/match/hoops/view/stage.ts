@@ -18,7 +18,7 @@ import { attackDir, hoopAt, hoopOf } from '../court';
 import { HOOPS } from '../knobs';
 import { hooperMen, type LookFor } from './art/hooper/cast';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
-import { ANIM, beaten, blockContact, canPickOff, contester, cycleRate, dunkCarom, easeLift, isDunk, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, openingTap, passShown, pickAnim, reelDunk, rimCarom, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
+import { ANIM, beaten, blockContact, canPickOff, contester, cycleRate, dunkCarom, easeLift, isDunk, emptyMoments, faceToward, gathersAtRim, lookAt, newPick, openingCatch, openingTap, passShown, pickAnim, reelDunk, rimCarom, shotShown, type AnimContext, type AnimPick, type Facing, type Moments, type Motion } from './anim';
 import { BALL_TURNS, hooperAnchors, type Anchors, type Hooper } from './art/hooper/body';
 import { CENTRE, FLOOR, hooperPose, WIDTH } from './art/hooper/poses';
 import { swatTarget } from './art/hooper/swat';
@@ -462,6 +462,7 @@ export class Stage {
     const timing = pick.show?.quick ? FINISH : SHOW;
     const airborne = (!!pick.show && pick.show.s < timing.land) || beaten(now, ctx.moments, i, ctx.time);
     const aim = pick.swipe && !pick.faceHoop && ctx.approach ? ctx.approach : now;
+    const tipPush = pick.anim === 'dribble' && prev.ball.kind === 'held' && prev.ball.by === i && openingCatch(prev);
     if (!(airborne && b.airborne && !jumped) && lookAt(aim, i, pick, vec)) {
       // A seal or a nod can start in a facing dead band. Anchor it to the same
       // end on a seek as in play, independent of which way he arrived.
@@ -472,7 +473,8 @@ export class Stage {
       headingToScreen(vec.x, vec.y, vec);
       const pickup = pick.anim === 'hold' && now.phase === 'loose' && p.side !== now.offence;
       const contest = pick.challenge || pick.landing || (takeoff && pick.faceHoop);
-      if (pick.weight || pick.swipe || pickup || contest || pick.recovery !== undefined || pick.anim === 'pass' || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
+      const tip = pick.anim === 'jumpBall' || tipPush || (p.slot === 0 && p.side === now.offence && (openingTap(now) || openingCatch(now)));
+      if (pick.weight || pick.swipe || pickup || contest || tip || pick.recovery !== undefined || pick.anim === 'pass' || pick.anim === 'receive' || (pick.anim === 'rebound' && now.ball.kind !== 'toss')) {
         // For a contest, catch or recovery resolve even near-vertical directions
         // from this play. A seek must not inherit an unrelated earlier turn.
         b.facing.view = 'front';
@@ -499,8 +501,9 @@ export class Stage {
     b.airborne = airborne;
     const f = b.picture;
     // Follow the previous grip even if the new heading mirrors the player.
-    // A seek, substitution or prior flight has no continuing grip.
-    const lastX = this.ball.x - b.x;
+    // The tip has a fixed catch, so we can recover the grip even on a
+    // seek straight to the first bounce.
+    const lastX = (tipPush ? this.inHands(i, 'hold', 0, 0).x : this.ball.x) - b.x;
     // A short pass can have only one picture before full extension.
     // Gather through the middle when the last grip was on the other side.
     const across = b.facing.left ? -lastX : lastX;
@@ -531,8 +534,8 @@ export class Stage {
         const middle = f.anim === 'receive' || (f.anim === 'rebound' && across < -2);
         f.entry = low ? 1 : middle ? 0 : undefined;
       }
-    } else if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step) || swapped) f.entry = undefined;
-    else if (f.anim !== 'dribble' && f.ball) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
+    } else if (pick.anim !== 'dribble' || pick.frame >= 3 || (jumped && !step && !tipPush) || swapped) f.entry = undefined;
+    else if (tipPush || (f.anim !== 'dribble' && f.ball)) f.entry = lastX < -4 ? -1 : lastX > 4 ? 1 : 0;
     // A charge slides back on its own clock, including on a seek.
     const wasCharge = f.weight?.move === 'charge';
     const wasJumping = f.anim === 'jumpBall';

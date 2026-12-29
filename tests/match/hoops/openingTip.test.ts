@@ -16,11 +16,11 @@ const cases = [
   ['red', 'blue', 2, 9, 5],
 ] as const;
 
-function opening(home: string, away: string, seed: number, heights?: readonly [number, number]) {
+function opening(home: string, away: string, seed: number, heights?: readonly [number, number], until = 26) {
   const sides = labSides(home, away);
   const sim = new HoopsSim(sides.home, sides.away, seed);
   const snaps: HoopsSnapshot[] = [];
-  for (let i = 0; i <= 26; i++) {
+  for (let i = 0; i <= until; i++) {
     if (i) sim.step();
     const s = structuredClone(sim.snapshot());
     // Vary the drawings without changing the contest or its winner.
@@ -185,6 +185,38 @@ describe('the opening jump', () => {
       for (const k of [54, 64, 53, 55, 0, 40, 71, 54, 0]) {
         draw(seek, k / 3);
         expect(frame(seek)).toEqual(frames[k]);
+      }
+    }
+  });
+
+  it.each([
+    ...cases,
+    ['big-prawns', 'blowflies', 2, 9, 5],
+  ] as const)('replays the same tap, catch and first push after a seek in %s v %s seed %i', (home, away, seed, _winner, guard) => {
+    const { draw, snaps } = opening(home, away, seed, undefined, 70);
+    const stepped = new Stage(snaps[0]!);
+    const live = new Stage(snaps[0]!);
+    const seek = new Stage(snaps[0]!);
+    const frame = (s: Stage) => ({
+      ball: { ...s.ball },
+      faces: [guard, 4, 9].map(i => {
+        const { view, left } = s.bodies[i]!.picture;
+        return { view, left };
+      }),
+    });
+    draw(live, 16);
+    for (let tick = 17; tick <= 25; tick++) {
+      draw(stepped, tick);
+      const expected = frame(stepped);
+      for (let k = 1; k <= 3; k++) draw(live, tick - 1 + k / 3, 1 / 3);
+      expect(live.ball, 'live at ' + tick).toEqual(expected.ball);
+      expect(frame(live).faces[0], 'guard at ' + tick).toEqual(expected.faces[0]);
+      // A turn after the catch can leave the guard side-on. It must not
+      // change the shoulder he showed the passer, or the end of the flight.
+      for (const from of [27, 70]) {
+        draw(seek, from);
+        draw(seek, tick);
+        expect(frame(seek), from + ' to ' + tick).toEqual(expected);
       }
     }
   });

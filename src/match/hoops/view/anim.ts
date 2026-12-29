@@ -472,6 +472,12 @@ export function openingTap(s: HoopsSnapshot): boolean {
   return s.possession === 1 && s.phase === 'bring-up' && s.ball.kind === 'pass' && !s.ball.setup;
 }
 
+/** The guard has secured the tap and has yet to take his first bounce. */
+export function openingCatch(s: HoopsSnapshot): boolean {
+  const b = s.ball;
+  return b.kind === 'held' && !b.dribbling && s.possession === 1 && s.phase === 'bring-up' && s.players[b.by]!.job === 'receive';
+}
+
 /** How long a passer draws the ball in before it goes, ticks. */
 export const passWind = (b: Extract<HoopsBall, { kind: 'pass' }>): number => Math.min(ANIM.passWind / TICK_S, b.ticks * ANIM.passWindShare);
 
@@ -935,8 +941,7 @@ function act(i: number, motion: Motion, ctx: AnimContext, out: AnimPick): AnimPi
     const down = clamp01(tap / 0.9);
     return set(out, 'jumpBall', frame, ANIM.rebound * (1 - down * down * (3 - 2 * down)), true);
   }
-  const tipCatch = b.kind === 'held' && !b.dribbling && s.possession === 1 && s.phase === 'bring-up' && s.players[b.by]!.job === 'receive';
-  if (p.slot === 0 && (tap >= 0.5 || tipCatch)) {
+  if (p.slot === 0 && (tap >= 0.5 || openingCatch(s))) {
     // Keep the receiving guard turned up court through the catch. Looking
     // back at the pass would flip his shoulders twice in two ticks.
     if (p.side === s.offence) return set(out, 'hold', 0, 0, true);
