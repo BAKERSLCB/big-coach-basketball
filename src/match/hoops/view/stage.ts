@@ -128,6 +128,11 @@ function facePlayer(b: StageBody, pick: AnimPick, time: number, reset: boolean):
     b.turn = undefined;
     return;
   }
+  plantTurn(b, was, left, time, running, !!pick.seal);
+}
+
+function plantTurn(b: StageBody, was: View, left: boolean, time: number, running: boolean, sealing = false): void {
+  const f = b.picture;
   if (!b.turn && was === f.view && left === f.left) return;
   const to = angle(f);
   if (b.turn?.to !== to) {
@@ -141,7 +146,7 @@ function facePlayer(b: StageBody, pick: AnimPick, time: number, reset: boolean):
   const elapsed = time - turn.since;
   // After the first plant, fit a complete reversal into the next two
   // ticks so the guard is square again before his next shuffle.
-  const age = steps === 3 && !pick.seal && elapsed >= 1 ? 1 + Math.floor((elapsed - 1) * 1.5) : Math.floor(elapsed);
+  const age = steps === 3 && !sealing && elapsed >= 1 ? 1 + Math.floor((elapsed - 1) * 1.5) : Math.floor(elapsed);
   if (age > steps || age < 0) {
     b.turn = undefined;
     return;
@@ -532,13 +537,28 @@ export class Stage {
     const wasCharge = f.weight?.move === 'charge';
     const previousLeft = f.left;
     const dribbling = f.anim === 'dribble' && f.view === 'front' && !f.flair;
-    facePlayer(b, pick, ctx.time, jumped || this.lastTick < 0 || swapped || b.atTable || now.phase === 'over');
+    const walk = this.offBall.table.walk(now, ctx.time, man);
+    const reset = jumped || this.lastTick < 0 || swapped || now.phase === 'over';
+    if (walk && !pick.ball && !pick.weight &&
+        (pick.anim === 'run' || pick.anim === 'trudge' || pick.anim === 'idle' || pick.anim === 'spent')) {
+      const was = f.view;
+      const player = now.men[man]!;
+      f.pivot = undefined;
+      walkPose(f, walk, player.legs < ANIM.tired || player.hurt, ctx.time);
+      // The man called off still has to turn around. His replacement
+      // takes a fresh heading, even when the swap happens in this step.
+      if (!reset && walk.kind === 'off' && walk.via.length) {
+        plantTurn(b, was, previousLeft, ctx.time, f.anim === 'run' || f.anim === 'trudge');
+      } else b.turn = undefined;
+    } else {
+      facePlayer(b, pick, ctx.time, reset || b.atTable || !!walk);
+      f.anim = pick.anim;
+      f.frame = pick.frame;
+    }
     f.signal = undefined;
-    f.anim = pick.anim;
     f.weight = pick.weight;
     f.recovery = pick.recovery;
     f.challenge = pick.challenge;
-    f.frame = pick.frame;
     if (dribbling && f.anim === 'dribble' && f.view === 'front' && !jumped && !swapped && move?.by !== i) {
       if (previousLeft !== f.left) b.dribbleTurn = now.tick;
       if (b.dribbleTurn === now.tick) f.pivot = true;
@@ -695,19 +715,12 @@ export class Stage {
     // The rim can pull him well below the scripted apex. Ease from the
     // height the last frame showed if a whistle cuts the flight short.
     b.motion.lift = b.up / LIFT_PX;
-    const walk = this.offBall.table.walk(now, ctx.time, man);
     if (pick.weight?.move === 'charge') {
       b.away = true;
       if (!walk) chargeSlide(now, ctx.time, b);
     }
     b.atTable = !!walk;
     if (walk) {
-      b.turn = undefined;
-      f.pivot = undefined;
-      if (!pick.ball && !pick.weight && (f.anim === 'run' || f.anim === 'trudge' || f.anim === 'idle' || f.anim === 'spent')) {
-        const m = now.men[man]!;
-        walkPose(f, walk, m.legs < ANIM.tired || m.hurt, ctx.time);
-      }
       courtToWorld(walk.at.x, walk.at.y, 0, this.pt);
       b.away ||= b.x !== this.pt.x || b.ground !== this.pt.y;
       b.x = this.pt.x;

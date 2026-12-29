@@ -41,6 +41,14 @@ function watch(seed: number, first: number, last: number, slot: number, { bench 
 }
 
 describe('upper body through a turn', () => {
+  it.each([[2, 6828, 7, 16], [12, 5094, 3, 31]])('turns through the front when called off in seed %i', (seed, tick, slot, number) => {
+    const walk = watch(seed, tick - 1, tick + 4, slot);
+    expect(walk.every(s => s.number === number && (s.p.anim === 'run' || s.p.anim === 'trudge'))).toBe(true);
+    expect([...new Set(walk.map(s => s.facing))]).toEqual(['side>', 'front>', 'front<', 'side<']);
+    expect(walk.some(s => s.p.pivot)).toBe(true);
+    expect(walk[walk.length - 1]!.p.pivot).toBeUndefined();
+  });
+
   it('keeps a short check behind another substitute from dropping both hands to the knees', () => {
     const check = watch(7, 10367, 10371, 7, { lead: 55 });
     expect(check.every(s => s.number === 52 && s.p.anim === 'trudge' && s.p.view === 'front')).toBe(true);
