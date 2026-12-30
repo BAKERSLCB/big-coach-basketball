@@ -29,7 +29,7 @@ What comes next is on the [roadmap](roadmap.md).
   of 12 presses against the cap. Signing a free agent costs half a year's wage up front. A new career on
   Normal opens with $90,000.
 - **Coaching staff** with one job each: the Skills Coach doubles match XP, the Analyst says who should guard their
-  star, and the Welfare Manager halves the trouble. Each costs a fee and a wage out of every paid match, and a Local club has
+  star, the Welfare Manager halves the trouble, and the Practice Coach gets what they practise sharp a quarter faster. Each costs a fee and a wage out of every paid match, and a Local club has
   room for two. [Staff](../specs/basketball-staff.md).
 - **The Open Cup**, open to all 24 clubs. The club from the lower league hosts, so Arena sides have to visit the Tin
   Shed. Beat a club from a higher league and it is a giant-killing: 60 more supporters and the front page. Cups you
@@ -208,7 +208,7 @@ A career from the rugby league game does not open here.
   your five. Call a timeout and you can pick the one to run next. Every rival has plays of its own
   ([#123](https://github.com/ch-leon/big-coach-basketball/issues/123)).
 - **Weekly practice.** Pick one offence, defence or set play at Training ▸ Practice and the team gets sharper at it, while the rest
-  slowly fades. Leave it alone and they work through your game plan. Rivals practise too
+  slowly fades. Leave it alone and they work through your game plan. Rivals practise too, and a Practice Coach on the staff speeds yours up
   ([#290](https://github.com/ch-leon/big-coach-basketball/issues/290)).
 - **A stronger screen.** Watch the big shorten his steps and fold his arms in. A stocky player
   sinks lower and sets a wider base before the roll ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212)).

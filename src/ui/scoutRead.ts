@@ -57,7 +57,7 @@ export function stopperAdvice(state: GameState, club: RivalClub): StopperAdvice 
   const star = starOf(sides.them), swap = stopperFor(sides.us, sides.them);
   if (star === null) return { line: { label: 'Who guards whom', fact: 'They have no real star', so: 'Leave everyone on his own man' } };
   const label = 'Their star', name = who(sides.them, star);
-  if (!swap) return { line: { label, fact: name, so: 'Leave his own man on him. Moving anyone else costs more than it saves' } };
+  if (!swap) return { line: { label, fact: name, so: 'Leave his own man on him. Nobody else is worth moving on to him' } };
   return { line: { label, fact: name, so: `Put ${who(sides.us, swap.by)} on him` }, guards: swap.guards };
 }
 

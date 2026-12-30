@@ -7,6 +7,7 @@ import { getState } from '../../core/state';
 import { shownSharp, sharpWord } from '../../data/practice';
 import { DEFENCE_BLURB, DEFENCES, OFFENCE_BLURB, OFFENCES, PLAY_IDS, PLAYS, SHARPEST, type Practised } from '../../match/club/plans';
 import { afterPractice, clubPlan, nextPractice, practiceGain, practiceOf, practisedName, setPractice, type PracticePick } from '../../systems/practice';
+import { STAFF } from '../../systems/staff';
 import { button, el, openScreen, screenHead } from '../dom';
 import { trainingTabs } from '../dockTabs';
 
@@ -59,8 +60,9 @@ export function openPracticeScreen(): HTMLElement {
       t.b.classList.toggle('nrl-practice-next', id === next);
     }
     const had = shownSharp(sharp[next] ?? 0), to = shownSharp(afterPractice(sharp, next, practiceGain(s))[next] ?? 0);
+    const coach = s.staff.find((m) => m.role === 'practiceCoach');
     week.replaceChildren(el('b', { text: `Next up: ${practisedName(next)}, ` }),
-      `${had === to ? `kept at ${to}` : `${had} to ${to}`}. Everything else fades a little. ${picked === 'plan' ? 'They take whatever in the plan is least sharp.' : LINES[next]}`);
+      `${had === to ? `kept at ${to}` : `${had} to ${to}`}. Everything else fades a little. ${coach ? `${coach.name}, your ${STAFF.practiceCoach.title}, has them sharper a quarter faster. ` : ''}${picked === 'plan' ? 'They take whatever in the plan is least sharp.' : LINES[next]}`);
   };
   render();
   const off = bus.on('state:changed', () => { if (screen.isConnected) render(); });

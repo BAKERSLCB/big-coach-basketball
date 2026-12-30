@@ -1,0 +1,11 @@
+{
+  "name": "Hoops practice coach",
+  "description": "What the Practice Coach is worth in a match (docs/specs/basketball-staff.md): a side that works through its game plan settles at 58 on everything, 73 with a coach worth a quarter more a week and 82 with one worth half as much again. The last row is practice at its largest, to scale the small ones by. Compare home wins, shot luck out, with both at 58.",
+  "seeds": 10000,
+  "scenarios": [
+    {"name": "both at 58", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.sharp58", "away": "plays.sharp58"}},
+    {"name": "coach at a quarter more", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.sharp73", "away": "plays.sharp58"}},
+    {"name": "coach at half again", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.sharp82", "away": "plays.sharp58"}},
+    {"name": "all 100 v nothing", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.sharp100", "away": "plays"}}
+  ]
+}

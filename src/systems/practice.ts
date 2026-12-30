@@ -8,6 +8,7 @@ import { DEFENCE_NAMES, OFFENCE_NAMES, PLAYS, PRACTISED, SHARPEST, type Practise
 import type { TeamSheet } from '../sim/events';
 import { playBook, validTactics } from './lineup';
 import { parkedLeagueFixture } from './parkedLeagueFixture';
+import { hasStaff } from './staff';
 
 /** What the coach has them practise: one thing, or whatever in the game plan is least sharp. */
 export type PracticePick = Practised | 'plan';
@@ -38,8 +39,8 @@ export function practiceOf(state: { practice?: unknown }): Practice {
   };
 }
 
-/** What a week's practice adds for the club. The one place a practice coach (#116) would come in; rivals get the plain `PRACTICE.GAIN`. */
-export const practiceGain = (_state: GameState): number => PRACTICE.GAIN;
+/** What a week's practice adds for the club: more with a Practice Coach. Rivals get the plain `PRACTICE.GAIN`. */
+export const practiceGain = (state: Partial<Pick<GameState, 'staff'>>): number => PRACTICE.GAIN * (hasStaff(state, 'practiceCoach') ? PRACTICE.COACH : 1);
 
 /** Sharpness after a week on `on`. Kept to a tenth, so a long career adds up the same everywhere. */
 export function afterPractice(sharp: Sharpness, on: Practised, gain: number = PRACTICE.GAIN): Sharpness {

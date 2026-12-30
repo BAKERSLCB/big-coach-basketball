@@ -90,7 +90,7 @@ describe('the wages', () => {
     setState({ capAccount: freshCapAccount('premier'), money: 1_000_000 });
     for (const role of STAFF_ROLES) hireStaff(role);
     const wages = staffWages(getState());
-    expect(wages).toBe(500 + 300 + 400);
+    expect(wages).toBe(500 + 300 + 400 + 500);
     expect(weeklyOverhead(getState())).toBe(ECON.OVERHEAD_WEEKLY + wages);
     setState({ finance: [emptyFinance(1)] });
     const money = getState().money;

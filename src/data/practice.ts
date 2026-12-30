@@ -3,6 +3,8 @@
 export const PRACTICE = {
   /** What the thing practised gains in a week, out of 100. */
   GAIN: 25,
+  /** What a Practice Coach on the staff makes of that gain, times (docs/specs/basketball-staff.md). */
+  COACH: 1.25,
   /** The share of its sharpness everything else loses in a week. */
   FADE: 0.1,
   /** Faded under this, it is forgotten. */

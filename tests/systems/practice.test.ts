@@ -84,6 +84,35 @@ describe('the club', () => {
   });
 });
 
+describe('the Practice Coach', () => {
+  const coach = { role: 'practiceCoach' as const, name: 'Pat Doyle', wage: 500, hiredSeason: 1 };
+
+  it('makes a week worth a quarter more, stops at the same top, and leaves the fade alone', () => {
+    setPractice('press');
+    setState({ staff: [coach], practice: { ...practiceOf(getState()), sharp: { zone: 50 } } });
+    applyPractice(getState());
+    expect(practiceOf(getState()).sharp).toEqual({ press: 31.3, zone: 45 });
+    setState({ practice: { ...practiceOf(getState()), sharp: { press: 90 } } });
+    applyPractice(getState());
+    expect(practiceOf(getState()).sharp.press).toBe(SHARPEST);
+    setState({ staff: [], practice: { ...practiceOf(getState()), sharp: {} } });
+    applyPractice(getState());
+    expect(practiceOf(getState()).sharp).toEqual({ press: PRACTICE.GAIN });
+  });
+
+  it('is the club\'s alone: rivals go on at the plain gain', () => {
+    setState({ staff: [coach] });
+    applyPractice(getState());
+    const jobs = rivalJobs(getState(), makeRng(1), getState().clubId);
+    for (const j of jobs) for (const side of [j.home, j.away]) expect(total(side.sharp!)).toBe(PRACTICE.GAIN);
+  });
+
+  it('comes back with the career', () => {
+    const r = career({ staff: [coach] });
+    expect(r.ok && r.state.staff).toEqual([coach]);
+  });
+});
+
 describe('the rivals', () => {
   it('are level with a club that leaves it alone', () => {
     const s = getState();

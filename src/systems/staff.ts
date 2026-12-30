@@ -31,10 +31,14 @@ export const STAFF: Record<StaffRole, StaffDef> = {
     title: 'Welfare Manager', effect: 'Halves the trouble: grievances and big nights out.',
     blurb: 'Halves the trouble. A player’s grievance turns up half as often, and a risky night out or trip is half as likely to go wrong.',
   },
+  practiceCoach: {
+    title: 'Practice Coach', effect: 'What you practise sharpens a quarter faster.',
+    blurb: 'Whatever the team practises each week, an offence, a defence or a set play, gets sharp a quarter faster. The rest still fades.',
+  },
 };
 
 /** The roles in the order the panel lists them (and the soak's manager hires them). */
-export const STAFF_ROLES: readonly StaffRole[] = ['assistantCoach', 'analyst', 'welfare'];
+export const STAFF_ROLES: readonly StaffRole[] = ['assistantCoach', 'analyst', 'welfare', 'practiceCoach'];
 
 /** Grievance cards the Welfare Manager makes half as likely (WEEKLY_CARDS ids): the unhappy man, the star
  *  who wants his own way and the one worried about home. */

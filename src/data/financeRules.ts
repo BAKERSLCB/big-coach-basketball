@@ -155,6 +155,6 @@ export function matchCashQuote(input: MatchCashInput): MatchCashQuote {
 export const GRANDSTAND_PURCHASE_PRICES = [30_000, 60_000, 90_000] as const;
 /** Staff (docs/specs/basketball-staff.md): the fee to hire each, once; his wage for each paid game, before
  * difficulty; and how many a club has room for. All the wages together stay under the smallest match payment. */
-export const STAFF_APPOINTMENT_PRICES = { assistantCoach: 8_000, analyst: 6_000, welfare: 7_000 } as const;
-export const STAFF_WAGES = { assistantCoach: 500, analyst: 300, welfare: 400 } as const;
+export const STAFF_APPOINTMENT_PRICES = { assistantCoach: 8_000, analyst: 6_000, welfare: 7_000, practiceCoach: 8_000 } as const;
+export const STAFF_WAGES = { assistantCoach: 500, analyst: 300, welfare: 400, practiceCoach: 500 } as const;
 export const STAFF_ROOM: Readonly<Record<FinanceTier, number>> = { local: 2, championship: 3, premier: 4 };

@@ -373,7 +373,7 @@ export const MANAGED = {
  * Coach and the Analyst once their effects landed). Welfare stays last, and
  * his cut is unchanged.
  */
-export const MANAGED_STAFF: readonly StaffRole[] = ['assistantCoach', 'analyst', 'welfare'];
+export const MANAGED_STAFF: readonly StaffRole[] = ['assistantCoach', 'analyst', 'welfare', 'practiceCoach'];
 
 /** The club's next home fixture from this week, if any. */
 function nextHomeFixture(s: GameState): Fixture | undefined {

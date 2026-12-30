@@ -11,7 +11,7 @@ import { commitUndo, demolishWithUndo, offerBuild, undoNow } from '../../src/sys
 beforeEach(() => { bus.clear(); commitUndo(); createNewGame('Investments', 7); setState({ facilities: [] }); });
 
 describe('upfront staff appointments', () => {
-  for (const role of ['assistantCoach', 'analyst', 'welfare'] as const) {
+  for (const role of ['assistantCoach', 'analyst', 'welfare', 'practiceCoach'] as const) {
     it(`${role} charges once at the cash boundary, preserves cap and refuses repeats`, () => {
       const fee = STAFF_APPOINTMENT_PRICES[role];
       setState({ money: fee - 1 });

@@ -183,7 +183,7 @@ describe('soak', () => {
       const result = runSoak({ seed: 101, seasons: 1, weeks: 1, mode: 'managed', fromSave });
       expect(result.problems).toEqual([]);
       expect(getState().facilities.some((facility) => facility.defId === 'trainingPaddock')).toBe(affordable);
-      expect(getState().staff.map((member) => member.role)).toEqual(affordable ? ['assistantCoach', 'analyst', 'welfare'] : []);
+      expect(getState().staff.map((member) => member.role)).toEqual(affordable ? ['assistantCoach', 'analyst', 'welfare', 'practiceCoach'] : []);
     },
   );
 

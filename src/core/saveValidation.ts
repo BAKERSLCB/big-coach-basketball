@@ -538,7 +538,7 @@ export function validateInput(v: Record<string, unknown>, runningCamp?: RunningC
   if (v.lineup !== undefined && !record(v.lineup)) return fail('lineup');
   if ((!record(v.training) || !oneOf(v.training.focus, ['balanced', ...stats]))) return fail('training');
   if ((!record(v.boardLoan) || !range(v.boardLoan.owed, 0))) return fail('boardLoan');
-  if ((!Array.isArray(v.staff) || !v.staff.every(s => record(s) && oneOf(s.role, ['assistantCoach', 'analyst', 'welfare']) && text(s.name) && range(s.wage, 0) && integer(s.hiredSeason, 1)) || !unique(v.staff.map(s => s.role)))) return fail('staff');
+  if ((!Array.isArray(v.staff) || !v.staff.every(s => record(s) && oneOf(s.role, ['assistantCoach', 'analyst', 'welfare', 'practiceCoach']) && text(s.name) && range(s.wage, 0) && integer(s.hiredSeason, 1)) || !unique(v.staff.map(s => s.role)))) return fail('staff');
   if (!validMatchIncome(v.matchIncome, { season: v.season as number, week: v.week as number, league: v.league as unknown as GameState['league'], competitions: v.competitions as GameState['competitions'], clubId: v.clubId as string })) return fail('match income');
   const rewards = competitionRewardsProblem(v.competitionRewards, state);
   if (rewards) return fail(rewards);

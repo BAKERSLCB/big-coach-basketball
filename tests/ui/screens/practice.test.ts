@@ -56,6 +56,16 @@ describe('TRAINING ▸ Practice', () => {
     expect(saved.status === 'ok' && practiceOf(saved.state).pick).toBe('zone');
   });
 
+  it('says what a Practice Coach makes of the week, and who he is', () => {
+    setState({ practice: { pick: 'zone', sharp: { zone: 30 }, weeks: 4 } });
+    const screen = openPracticeScreen() as unknown as StubNode;
+    const week = (): string => screen.querySelector('[data-practice-week]')!.textContent;
+    expect(week()).not.toContain('Practice Coach');
+    setState({ staff: [{ role: 'practiceCoach', name: 'Pat Doyle', wage: 500, hiredSeason: 1 }] });
+    expect(week()).toContain('Zone, 30 to 61.');
+    expect(week()).toContain('Pat Doyle, your Practice Coach');
+  });
+
   it('puts the sharpness on the Game plan', () => {
     setState({ practice: { pick: 'plan', sharp: { zone: 30, feed: 72.4 }, weeks: 4 } });
     const plan = openPlanScreen() as unknown as StubNode;

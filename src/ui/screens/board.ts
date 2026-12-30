@@ -37,6 +37,7 @@ const STAFF_ICONS: Readonly<Record<StaffRole, string>> = {
   assistantCoach: 'M4 5h16v14H4zM12 5v14M4 12h16',
   analyst: 'M3 5h18v12H3zM8 21h8M12 17v4M7 13l3-3 3 2 4-4',
   welfare: 'M12 21S4 16 4 10a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
+  practiceCoach: 'M9 3h6v3H9zM6 5h12v16H6zM9 14l2 2 4-5',
 };
 /** What he is paid, in words: only a played, paid game costs a wage. */
 const wageText = (wage: number): string => `${fmtMoney(wage)} a game`;
