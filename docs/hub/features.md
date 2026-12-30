@@ -70,6 +70,11 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **After the buzzer.** When a late winner brings the bench onto court,
+  watch the reserves turn towards the scorer as they slow down. You can
+  follow them from the back through profile to the cheer
+  ([#289](https://github.com/ch-leon/big-coach-basketball/issues/289)).
+
 - **THREE!** The big plays now get big words: threes, dunks, blocks, and-ones, foul-outs
   and the shot clock, with the player's name underneath. Orange is good news for your side,
   blue isn't. Steals, twos and fouls get a small tag over the player, and the scoreboard,
