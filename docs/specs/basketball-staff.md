@@ -1,6 +1,6 @@
 # Coaching staff
 
-**29 December 2026 · Built, but for the Practice Coach, for [#116](https://github.com/ch-leon/big-coach-basketball/issues/116).**
+**30 December 2026 · Built, for [#116](https://github.com/ch-leon/big-coach-basketball/issues/116).**
 [Whole game plan](../plans/2026-12-basketball-whole-game.md) · [Grounds](basketball-grounds.md) ·
 [Money for 12](../status/2026-12-basketball-money.md)
 
@@ -24,7 +24,7 @@ Every card also showed a weekly wage that nobody was ever charged.
 | Skills Coach | $8,000 *(start)* | $500 *(start)* | Doubles the XP players earn for points, rebounds, assists and player of the match | Level-ups |
 | Analyst | $6,000 *(start)* | $300 *(start)* | Reads the matchup: height, speed and strength, and who should guard their star, with one tap to do it | The next-match card, the rival's page, Game plan ▸ Who guards whom |
 | Welfare Manager | $7,000 *(start)* | $400 *(start)* | Halves the trouble: grievance cards, and risky nights going wrong | The odds on the event card |
-| Practice Coach | $8,000 *(start)* | $500 *(start)* | What the side practises sharpens faster | The practice screen. **After weekly practice has merged**, because it changes match results |
+| Practice Coach | $8,000 *(start)* | $500 *(start)* | What the side practises sharpens a quarter faster | Training ▸ Practice, in what the week will add |
 
 Set plays bought from an attack coach stay with [#123](https://github.com/ch-leon/big-coach-basketball/issues/123).
 
@@ -33,7 +33,8 @@ show in the club as soon as it is built, with or without an Analyst. The Analyst
 
 **The Analyst does not make things up.** He names a stopper only when their best man is a real star against his own
 five, and a swap gains more than it gives away. It is the rule a rival's coach uses in a match. Otherwise he says to leave
-everyone on his own man. Played out over 5,000 matches between sides whose men differ widely, he named a stopper in 2,840:
+everyone on his own man. Between clubs as a career opens he names a stopper in about 20% of matchups, because in 71% nobody
+is a real star. Played out over 5,000 matches between sides whose men differ widely, he named a stopper in 2,840:
 the star scored 0.47 ± 0.09 fewer points, the margin moved +0.44 ± 0.23 and win share +2.3 ± 1.3 points. So it takes points off the star;
 what it does to the result is small and just short of certain.
 

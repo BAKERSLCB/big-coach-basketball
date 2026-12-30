@@ -73,13 +73,12 @@ A career saved before practice existed starts with everything at 0 on both sides
 
 - `src/data/practice.ts`: what a week adds, what a week takes, the words.
 - `src/systems/practice.ts`: the weekly rule, for both the club and its rivals. `practiceGain(state)` is what a week adds for the club;
-  a practice coach ([#116](https://github.com/ch-leon/big-coach-basketball/issues/116)) plugs in there and nowhere else.
+  a Practice Coach ([staff](basketball-staff.md)) makes it a quarter more, there and nowhere else.
 - `practice.*` knobs in `src/match/hoops/knobs.ts`: what sharpness is worth in a match. The match knows a sheet's sharpness and nothing about weeks.
 - The save keeps the pick, the sharpness of each thing and how many weeks have been practised. A save that cannot be read there starts
   practice again and never costs the career.
 
 ## 7. Not in this piece
 
-- A practice coach who sharpens faster: #116.
 - Rehearsing one play with the two men who will run it: [#208](https://github.com/ch-leon/big-coach-basketball/issues/208). That one is about seeing the pair, and gives no bonus of its own.
 - New signings who don't know the plays yet.
