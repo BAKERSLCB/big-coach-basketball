@@ -8,8 +8,8 @@ import { disqualified } from './tableWalk';
 import { PLAYS } from '../plays/book';
 import type { HoopsEvent, HoopsPlayerView, HoopsSnapshot } from '../snapshot';
 
-// The runner reports events up to a tick before their frame is drawn. Keep
-// the block through contact and give the rebound its label on the pickup.
+// The runner reports events up to a tick before their frame is drawn. A block
+// is called at the contact, and everything else on its own tick.
 export function popupTick(e: Pick<HoopsEvent, 'kind' | 'tick'>, blockHitTicks: number): number {
   if (e.kind !== 'block') return e.tick;
   // A last-tick swat has no spare frame after contact.
@@ -33,7 +33,7 @@ export interface Popup {
   player: number;
   /** For a substitution, follow the player by identity across the change. */
   anchor?: number;
-  /** Bigger and gold, for a make or a steal. */
+  /** On a yellow tag, for a make or a steal. */
   big: boolean;
 }
 
@@ -109,7 +109,7 @@ export function popupFor(e: HoopsEvent, players: readonly HoopsPlayerView[], dun
  * ordinary miss are visible, and a dunk gets its own call. */
 export function livePopup(e: HoopsEvent, players: readonly HoopsPlayerView[], dunk = false): Popup | null {
   if (e.call === undefined && !e.free) {
-    if (e.kind === 'shot' || e.kind === 'miss') return null;
+    if (e.kind === 'shot' || e.kind === 'miss' || e.kind === 'rebound') return null;
     if (e.kind === 'make' && !e.fouled && !dunk && e.player !== undefined) {
       const p = players[e.player];
       if (p) return { text: `#${p.num} ${p.name} +${e.points ?? 2}`, player: p.id, big: false };
@@ -140,7 +140,9 @@ function priority(kind: HoopsEvent['kind']): number {
 }
 
 /** One overhead at a time. A later event takes the space when it becomes
- * visible, even at 4×. On the same beat, keep the reason for a substitution. */
+ * visible, even at 4×. On the same beat, keep the reason for a substitution.
+ * Losing a man is not cut short to say how many free throws came of it. */
 export function takesCaption(old: TimedCall, next: TimedCall): boolean {
+  if (old.kind === 'foul-out' && next.kind === 'free-throws') return false;
   return next.showAt > old.showAt || (next.showAt === old.showAt && priority(next.kind) >= priority(old.kind));
 }

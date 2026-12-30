@@ -531,14 +531,51 @@ the hand on the ball. The call follows one tick later. If the horn would interru
 reach, the hand meets the ball on the last live tick and the call can share that tick.
 A deflected pass also gets time to reach the defender before commentary calls the tip.
 
-Ordinary attempts speak for themselves. A made two or three shows one small label
-with the scorer and points. The next call replaces it on screen when the next event
-is visible, even at ×4. A foul-out or injury takes priority over the replacement
-on the same tick. A dunk headline waits 90 ms after contact. Its tilted letters
-and the player underneath share one box clear of the ball and rim. If the viewer
-speeds up or disables slow motion before the word appears, show the compact
-score instead. Once the word appears, the compact score retires. A new period
+Ordinary attempts speak for themselves, and so does a rebound. What is called, and how
+big, is in [the words over the court](#the-words-over-the-court-calloutsts). The next
+call replaces the one on screen when the next event is visible, even at ×4. A foul-out
+or injury takes priority over the replacement on the same tick. A dunk's word waits for
+the hand to clear the ring, a tenth of a second after contact at ×1. A new period
 clears any remaining call. No caption stops the clock or advances a coaching decision.
+
+## The words over the court (`callouts.ts`)
+
+**30 December 2026 · Decided by the owner, for
+[#296](https://github.com/ch-leon/big-coach-basketball/issues/296).** The big plays are called in
+big words. Until then one large headline was kept for exceptional finishes
+([#214](https://github.com/ch-leon/big-coach-basketball/issues/214),
+[#232](https://github.com/ch-leon/big-coach-basketball/issues/232)): a three was a line of plain
+white text and most dunks said only `+2`. What those issues protected still holds: the ball and the
+ring stay clear, one call shows at a time, and nothing is said before the picture shows it.
+
+| | When | How it looks |
+| --- | --- | --- |
+| Big word | A three, a dunk or alley-oop (each kind has its own words), a block, an and-one, a foul-out, a shot-clock violation | Archivo Black on a slant with a thick dark edge, and the player's number and name on a dark strip under it, edged in his side's colour. A block is smaller, as play goes straight on |
+| Tag over the player | A two, a steal, a foul, a charge, free throws, a set play, a substitution, an injury, a lost ball, the tip | Oswald on a solid tag: yellow for points and steals, dark for the rest |
+| Nothing | A shot, a miss, a rebound | The commentary and the box score have them |
+
+- **Good news or bad.** The edge under a big word is orange when it helps the coach's side and
+  blue when it doesn't, and the letters are paler. In the lab, with nobody coaching, it is orange.
+  The player is always named, so colour is never the only sign.
+- **How often.** 18.5 big words a match over 30 lab matches (red v blue, seeds 1 to 30), about one
+  every 32 seconds. The test allows no more than one every 20 seconds.
+- **Where** (`wordSpot`). The top middle of the court window, over the stands. When the ring or the
+  ball is up there it goes beside them, down to three quarters of its size if it must, and only
+  then to the foot of the court, above the buttons. It holds still unless the ball comes to it.
+  It can still pass over a player.
+- **How wide.** No more than 54% of the window. A longer call goes on two lines (`twoLines`), and a
+  single long word is lettered smaller.
+- **At any speed.** A dunk is called whether or not its slow-motion show plays, in the same words
+  (`dunkCall`). With reduced motion the words come up without moving.
+- **When it goes.** After 1.4 seconds of real time (1.5 after a show), or when the next call comes. Free
+  throws don't cut a foul-out short. A seek, a restart or a cut in the highlights clears it, so at ×4
+  the last word of a clip is brief. In a timeout it makes way for the huddle after about 0.7 seconds.
+- **When the match stops.** The word's clock is real time, so a basket the match stops on is called
+  while it is stopped. At a quarter break the coach's sheet waits for the call, 1.5 seconds at most.
+
+The words are part of the page, not the canvas, so their edges are clean at any zoom. They sit under
+the scoreboard, the huddle, the panels and every card. The scoreboard, the commentary and the banners
+use the same fonts as the club, and a big commentary line fills yellow.
 
 ## Banners (`banners.ts`)
 
@@ -566,8 +603,8 @@ A strip in the bottom left corner of the court window, above the
 ## On a phone
 
 `layout.ts` keeps the scoreboard, the court window and the panel apart at 390 × 844 and
-844 × 390, with and without a notch's safe-area insets (tested). Pop-ups sit over the
-player's head, clear of the ring (`popupClearOf`), and stay inside the court window; the full-time card lies over the window.
+844 × 390, with and without a notch's safe-area insets (tested). Tags sit over the
+player's head, clear of the ring (`popupClearOf`), and stay inside the court window; a big word keeps off the ring, the ball and the buttons too (`wordSpot`); the full-time card lies over the window.
 Every button and field in the lab, on the scout and full-time cards and on the club's match panel is at least 44 px each way
 (`TOUCH_PX`), the lab's play, step, restart and speed buttons on one row at 390 px upright; text fields are 16 px so Safari doesn't zoom into them;
 the canvas takes no scroll or zoom gestures and the page doesn't rubber-band. At 844 × 390 the

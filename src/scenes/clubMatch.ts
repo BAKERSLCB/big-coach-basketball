@@ -59,6 +59,8 @@ const SAVE_EVERY_S = 2;
 const FULL_TIME_BEAT_MS = 1600;
 /** Up from black as the highlights jump, ms. */
 const CUT_MS = 180;
+/** The sheet at a break waits for the call of a basket on the horn, but never longer than this, ms. */
+const SHEET_WAIT_MS = 1500;
 
 /** For the next match too. */
 function keepWatch(watch: WatchMode): void {
@@ -74,6 +76,8 @@ export class ClubMatchScene extends HoopsScene {
   private calls: CallInput[] = [];
   private savedTick = 0;
   private finishedMs: number | null = null;
+  /** How long the match has waited for him, ms. */
+  private waitedMs = 0;
   private reported = false;
   private skipping = false;
   private watch!: Watch;
@@ -99,6 +103,7 @@ export class ClubMatchScene extends HoopsScene {
     this.plans = [...(live.plans ?? [])];
     this.calls = [...(live.calls ?? [])];
     this.finishedMs = null;
+    this.waitedMs = 0;
     this.reported = false;
     this.skipping = false;
     this.panel = this.scout = null;
@@ -107,7 +112,7 @@ export class ClubMatchScene extends HoopsScene {
     const factory = clubFactory(this.sides, this.plans, this.calls);
     const runner = (this.runner = new Runner<HoopsSnapshot>(factory, live.seed));
     this.watch = new Watch(() => {
-      this.cameras.main.fadeIn(CUT_MS);
+      this.cutAway(CUT_MS);
       // Skipped ticks bypass the normal checkpoint. A cut can land at
       // a break with no next tick to save before the tab disappears.
       this.saveProgress();
@@ -140,6 +145,7 @@ export class ClubMatchScene extends HoopsScene {
       // Draw from that day's sheet, even if a junior has grown since.
       lookFor: (man) => sheetFigure(this.sides.men[man.id]?.entry, man.rosterKey),
       full: true,
+      mine: live.planSide,
       onLayout: (l) => this.place(l),
     });
   }
@@ -245,13 +251,16 @@ export class ClubMatchScene extends HoopsScene {
     this.ticker.sync(this.words.calls, r.speed, through, snap.ball);
     this.scout?.label(this.watching.go === 'Result' ? 'See the result' : 'Tip off');
     this.scout?.sync(r);
+    const { waiting } = this.watching;
+    this.waitedMs = waiting ? this.waitedMs + delta : 0;
+    const calling = !!waiting && this.calling && this.waitedMs < SHEET_WAIT_MS;
     this.panel?.sync({
-      playing: r.playing, go: this.watching.go, speed: r.speed, muted: getState().settings.muted, tactics: this.tactics(), finished: r.finished, scouting: this.scout?.up ?? false,
+      playing: r.playing, calling, go: this.watching.go, speed: r.speed, muted: getState().settings.muted, tactics: this.tactics(), finished: r.finished, scouting: this.scout?.up ?? false,
       men: r.cur.men.filter((m) => m.side === this.match.live.planSide),
     }, through);
     this.watch.frame();
     // Kept with the match at once: the career is not saved until it ends.
-    if (this.hint.sync(this.reported ? null : this.watching.waiting)) this.saveProgress();
+    if (this.hint.sync(this.reported || calling ? null : this.watching.waiting)) this.saveProgress();
     if (!r.finished || this.reported) return;
     this.finishedMs = (this.finishedMs ?? 0) + delta;
     if (this.finishedMs >= FULL_TIME_BEAT_MS) this.report(false);

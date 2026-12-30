@@ -144,3 +144,10 @@ export function callFor(style: DunkStyle, oop: boolean, tick: number): string {
   const c = STYLES[style].calls;
   return c[tick % c.length]!;
 }
+
+/** The words for the dunk that went in as `make`: those its show would use (anim.ts reads the same shot). */
+export function dunkCall(make: HoopsEvent, history: readonly HoopsEvent[], men: Men, cast?: DunkCast): string {
+  let k = history.length - 1;
+  while (k > 0 && !(history[k]!.kind === 'shot' && history[k]!.player === make.player && history[k]!.tick <= make.tick)) k--;
+  return callFor(styleOf(history, k, men, cast), make.oop === true, make.tick);
+}

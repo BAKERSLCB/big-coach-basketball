@@ -200,7 +200,7 @@ function ensureStyles(): void {
 .hb-board {
   position: fixed; box-sizing: border-box; z-index: 31; padding: 4px ${EDGE}px; pointer-events: none;
   display: flex; align-items: stretch; justify-content: center; gap: ${GAP}px;
-  color: #fff; font-family: sans-serif; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  color: #fff; font-family: var(--nrl-f-label); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
 }
 .hb-board > * { display: flex; align-items: center; border-radius: 4px; }
 .hb-team { position: relative; flex: 1 1 0; max-width: ${WIDEST}px; min-width: 0; box-sizing: border-box; gap: 3px; padding: 0 ${SIZE.landscape.pad}px; border: ${BORDER}px solid transparent; }
@@ -215,7 +215,7 @@ function ensureStyles(): void {
 .hb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
 .hb-fouls { color: #fff; flex: 0 0 auto; margin-left: auto; padding: 2px 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); font-size: 0.75em; }
 .hb-fouls[data-penalty] { background: #ffe14d; color: #0d1222; }
-.hb-score { font-size: 1.2em; }
+.hb-score { font: 400 1.25em/1 var(--nrl-f-display); }
 .hb-legs { position: absolute; left: 6px; right: 6px; bottom: 0; display: flex; gap: 2px; }
 .hb-stops { position: absolute; left: 1px; top: 5px; display: flex; flex-direction: column; gap: 3px; }
 .hb-stops i { width: 3px; height: 8px; border-radius: 1px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
@@ -226,7 +226,7 @@ function ensureStyles(): void {
 .hb-bar[data-trouble] { border-top-color: #fff; }
 .hb-clock { flex: 0 0 ${SIZE.landscape.clock}px; box-sizing: border-box; justify-content: space-between; gap: 6px; padding: 0 6px; background: #0d1222; white-space: nowrap; }
 .hb-period { font-size: 0.75em; color: #c9d1ea; }
-.hb-time { min-width: 2.4em; text-align: right; }
+.hb-time { min-width: 2.4em; text-align: right; font-family: var(--nrl-f-num); }
 .hb-shot { flex: 0 0 ${SIZE.landscape.shot}px; justify-content: center; background: #0d1222; color: #ffb52e; }
 .hb-shot[data-off] { color: #5d6785; }
 .hb-shot[data-urgent] { background: #d32f2f; color: #fff; }

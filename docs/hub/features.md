@@ -70,6 +70,12 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **THREE!** The big plays now get big words: threes, dunks, blocks, and-ones, foul-outs
+  and the shot clock, with the player's name underneath. Orange is good news for your side,
+  blue isn't. Steals, twos and fouls get a small tag over the player, and the scoreboard,
+  commentary and banners use the club's own lettering
+  ([#296](https://github.com/ch-leon/big-coach-basketball/issues/296)).
+
 - **At the rim.** On a one-handed slam, two-handed finish or windmill,
   the dunker brings his elbow forward with the ball. Follow the bend in
   his arm as he takes the ring and swings underneath
@@ -101,8 +107,7 @@ A career from the rugby league game does not open here.
   Make a call or play on straight away ([#227](https://github.com/ch-leon/big-coach-basketball/issues/227)).
 
 - **See the play before the call.** The block, its sound and its caption follow the
-  reaching hand. Routine scores keep the name and points on one line. A rebound
-  takes over when it happens, even at high speed. Highlights stay for the payoff of
+  reaching hand. Routine scores keep the name and points on one line. Highlights stay for the payoff of
   the coach’s call and show the right score at the break. The clip counter and coaching
   question fit the same controls ([#214](https://github.com/ch-leon/big-coach-basketball/issues/214)).
 

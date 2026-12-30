@@ -375,30 +375,3 @@ export function popupClearOf(r: Rect, keep: Rect, x: number, y: number, w: numbe
   }
   return at;
 }
-
-/** One close-up caption, including the name. Reserve its full size through
- * the entrance so the hand, the ball and the rim don't have to move for it.
- * The extra tenth covers the tilt of the letters (five degrees). */
-export function headlineBox(window: Rect, rim: Point, ball: Point, title: { width: number; height: number }, name: { width: number; height: number }, fit: number) {
-  const width = title.width + 0.1 * title.height;
-  const height = title.height + 0.1 * title.width;
-  const size = Math.min(fit, window.w * 0.68 / width, window.h * 0.2 / height);
-  const small = Math.min(fit, 1.5 * size, window.w * 0.6 / name.width, window.h * 0.088 / name.height);
-  const keep = { x: rim.x - 13, y: rim.y - 14, w: 26, h: 26 };
-  const fitAt = (scale: number) => {
-    const w = Math.max(size * width, small * name.width) * scale + 4;
-    const h = (size * height + small * name.height) * scale + 4;
-    const centre = popupClearOf(window, keep, window.x + window.w / 2, window.y + h / 2 + 3, w, h, ball);
-    return {
-      ...centre, w, h, size: size * scale, small: small * scale,
-      top: centre.y - scale * small * name.height / 2,
-      bottom: centre.y + scale * size * (height / 2 - 10),
-    };
-  };
-  const box = fitAt(1);
-  if (box.y + box.h / 2 <= window.y + window.h) return box;
-  // The rim and the dropping ball can split the court into three gaps.
-  // Leave room for the full caption in the widest, including its outline.
-  const gap = (window.h - keep.h - 14) / 3;
-  return fitAt((gap - 4) / (box.h - 4));
-}
