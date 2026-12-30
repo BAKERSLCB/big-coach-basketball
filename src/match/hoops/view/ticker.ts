@@ -82,10 +82,10 @@ function ensureStyles(): void {
 .ht-strip {
   position: fixed; box-sizing: border-box; z-index: 31; pointer-events: none; padding: 5px 6px; height: ${TICKER_H}px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  background: rgba(13, 18, 34, 0.88); color: #fff; font: 600 13px/18px sans-serif; text-align: center; border-top: 2px solid #2c3a66;
+  background: rgba(13, 18, 34, 0.88); color: #fff; font: 600 13px/18px var(--nrl-f-body); text-align: center; border-top: 2px solid #2c3a66;
 }
 .ht-strip[hidden] { display: none; }
 .ht-strip[data-float] { height: 28px; padding: 4px 11px; border-top: 0; border-radius: 9px; background: rgba(13, 18, 34, 0.82); }
-.ht-strip[data-big] { color: #ffe14d; border-top-color: #ffe14d; }`;
+.ht-strip[data-big] { background: #ffd23d; color: #0b1220; border-top-color: #ffd23d; }`;
   document.head.appendChild(style);
 }

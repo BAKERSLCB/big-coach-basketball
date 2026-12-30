@@ -34,6 +34,8 @@ export interface MatchPanelHooks {
 
 export interface MatchPanelView {
   playing: boolean;
+  /** The last play is still being called over the court: the sheet at a break waits for it. */
+  calling?: boolean;
   /** What play does now. */
   go: 'Play' | 'Play on' | 'Result';
   speed: number;
@@ -258,22 +260,24 @@ export class MatchPanel {
     const { waiting } = this.watch;
     const floor = v.men.filter((m) => m.place !== null).sort((a, b) => a.place! - b.place!)
       .map((m) => ({ name: m.name, num: m.num, pos: m.pos, fouls: m.fouls, trouble: m.trouble, legs: Math.round(m.legs / 5) * 5 }));
-    const key = JSON.stringify([v.playing, v.go, v.speed, v.muted, v.tactics, v.finished, v.scouting, floor, waiting]);
+    const calling = waiting === 'break' && v.calling === true;
+    const key = JSON.stringify([v.playing, calling, v.go, v.speed, v.muted, v.tactics, v.finished, v.scouting, floor, waiting]);
     if (key === this.last) return;
     this.last = key;
     this.tactics = v.tactics;
     this.now = v.speed;
-    this.atBreak = waiting === 'break';
+    this.atBreak = waiting === 'break' && !calling;
     this.away = v.finished || v.scouting;
     this.show();
     // While a page holds the match it still says pause: that is what he comes back to.
-    const stop = v.playing || this.shut !== null;
+    // So it does while the last play is called, or a tap meant to pause would skip the break.
+    const stop = v.playing || calling || this.shut !== null;
     this.pause.toggleAttribute('data-stop', stop);
     this.other.hidden = stop;
     this.pause.textContent = stop ? '❚❚' : v.go === 'Play' ? '▶' : `▶ ${v.go}`;
     this.pause.setAttribute('aria-label', stop ? 'Pause' : v.go === 'Result' ? 'See the result' : v.go);
     this.pause.toggleAttribute('data-waiting', waiting === 'run');
-    this.on.toggleAttribute('data-waiting', waiting === 'break');
+    this.on.toggleAttribute('data-waiting', this.atBreak);
     this.speed.textContent = `${v.speed}×`;
     this.speed.setAttribute('aria-label', `Speed ${v.speed}. Tap for ${this.nextSpeed()}`);
     flip(this.sound, 'Sound', !v.muted);

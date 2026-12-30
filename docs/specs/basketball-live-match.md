@@ -726,8 +726,11 @@ would keep him resting, orange once it wants him off.
 - **The shot** draws its arc. At the ring a make goes through the net and a miss
   bounces clear. A shooting foul can accompany either. A bank would need its
   own backboard contact in the flight.
-- **Pop-ups** for the notable outcomes: THREE!, AND ONE!, BLOCK!, STEAL!, DUNK!, with
-  the trait's name under it when a trait fired.
+- **Pop-ups** for the notable outcomes. A three, a dunk, a block, an and-one, a foul-out and
+  a shot-clock violation get a big word with the player's name under it; a steal, a two and the
+  other calls get a tag over the player
+  ([the words over the court](basketball-art.md#the-words-over-the-court-calloutsts)). A trait's
+  name goes under it when a trait fired.
 - **Big moments** use the three impact tiers the match already has. Slow motion and
   the close-up: a shot at the buzzer, a go-ahead basket in the last minute. A short
   freeze and shake: a dunk, a block, a steal. The pop-up alone: everything else.
@@ -1379,11 +1382,11 @@ has limited the height of a high pass or shot.
 Review Red v Blue at 32/4890 for the glass, 11/10120 for the support and 11/5736
 for the overlap on a block. Follow the first rebound or pass after each shot.
 
-Player labels must clear both the live ball and the hoop. Set the text resolution when
-creating the label so the drawn size on a high-density canvas matches its measured bounds.
-This also applies to the dunk headline and player name. Wait for the displayed
-rebound tick, including when the next snapshot has arrived early. The pickup replaces the
-preceding call at that point. The player, points, sound, match lab feed and commentary
+Player labels must clear both the live ball and the hoop. They are part of the page, not the
+canvas ([the words over the court](basketball-art.md#the-words-over-the-court-calloutsts)), so
+their drawn size is their measured size at any density. A call waits for its own displayed
+tick, including when the next snapshot has arrived early, and the next call replaces it then.
+A rebound has no label, so a block's word stays through the pickup. The player, points, sound, match lab feed and commentary
 follow the [picture clock](basketball-art.md#the-picture-clock), including at a period end.
 Compare Red v Blue 9 at 157–169, 53 at 8849–8910 and 1972 at 11447–11508. The event
 record, score and game clock remain the simulation’s own.

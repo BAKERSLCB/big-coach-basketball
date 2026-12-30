@@ -48,6 +48,19 @@ it('one speed button goes up through the four and round again', () => {
   expect(hooks.speed.mock.calls.flat()).toEqual([2, 4, 8, 1]);
 });
 
+it('keeps the sheet back while a basket on the horn is called, and a tap then does not skip the break', () => {
+  const { p, hooks, view, sheet, all, at } = panel({ calling: true }, 'break');
+  expect(sheet.hidden).toBe(true);
+  expect(all('[data-waiting]')).toHaveLength(0);
+  at('.nrl-mp-play').click();
+  expect(hooks.toggle).not.toHaveBeenCalled();
+  expect(at('.nrl-mp-page').hidden).toBe(false);
+  at('[data-match-back]').click();
+  p.sync({ ...view, calling: false }, 0);
+  expect(sheet.hidden).toBe(false);
+  expect(all('[data-waiting]')).toHaveLength(1);
+});
+
 it('at a break shows his five and the plan, with Play on, until the match goes on', () => {
   const { p, hooks, watch, view, sheet, all, at } = panel({}, 'break');
   expect(sheet.hidden).toBe(false);

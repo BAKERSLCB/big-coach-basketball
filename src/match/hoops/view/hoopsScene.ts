@@ -15,18 +15,20 @@ import { PixelBuffer, toTexture } from '../../../art/pixel';
 import { buildCrowdAtlas, CROWD_VIEWS, crowdFrameName, fanSpot, type CrowdFrame, type CrowdView } from '../../../art/match/crowd';
 import { FAN_PX } from '../../../art/match/fans';
 import { fineBlitter } from '../../../scenes/fineBlitter';
-import { hoopAt, type Dir } from '../court';
+import { hoopAt, type Dir, type Side } from '../court';
 import { HOOPS } from '../knobs';
 import type { HoopsEvent, HoopsSnapshot } from '../snapshot';
 import { cameraTarget, clearHeight, clearTop, courtToWorld, FIGURE_ART_PX, guardBall, hoopsLayout, LIFT_PX, panCamera, popupClearOf, snapPx, type HoopsLayout, type Insets, type Rect } from './layout';
 import { dunkLine, exchangeLabel, livePopup, popupTick, takesCaption } from './popups';
+import { Callout, onPage, WORD, wordFor, wordSpot, type Spot } from './callouts';
+import { SIDE_CSS } from './scoreboard';
 import { PlayMarks } from './playMarks';
 import { blockContact, netFrame, readMoments, rimBend, rimShake } from './anim';
 import { HOOPER_SCALE, Stage, tipped } from './stage';
 import type { Show } from './show/choreo';
 import { calmDevice, directPlay, slowMotion, type Direction } from './moment';
 import { ShowFx, type ShowSight } from './show/fx';
-import { callFor, STYLES } from './show/styles';
+import { callFor, dunkCall, isDunkMake, STYLES } from './show/styles';
 import { KIT_BASE } from './art/look';
 import { arenaMap, paintArena } from './art/arena';
 import { HOUSE, type Venue } from './art/hall';
@@ -57,6 +59,8 @@ export interface HoopsSceneData {
   venue?: Venue;
   /** Paint the court over the whole screen, with the score and the controls floating on it. */
   full?: boolean;
+  /** The coach's side, when there is one: what is good news for him is said in orange. */
+  mine?: Side;
   /** Named lab clubs use the same badges in the flat-lit lab. */
   labIdentity?: Venue['identity'];
   /** Told the layout whenever it changes, so the DOM panel can take its rectangle. */
@@ -75,7 +79,11 @@ export const HOOPS_COLOURS = {
 
 /** How long a pop-up stays up, ms, and how far it rises, world px. */
 const POPUP_MS = 1400;
+/** … fading over the last of it, from this share on. */
+const FADE = 0.8;
 const POPUP_RISE = 9;
+/** A dunk is called this long after it goes in, ms at ×1: the hand clears the rim first. Real time, so one the match stops on is called too. */
+const CLEAR_RIM_MS = 100;
 /** The ring and the air a shot drops through, world px about the rim's centre: pop-ups keep off it. */
 const RING_CLEAR = { w: 20, up: 16, h: 28 } as const;
 /** More ticks than this between two frames is a seek, not play. */
@@ -84,8 +92,8 @@ const MOST_TICKS = 12;
 const LEAN = { most: 2, tall: 145, up: 3.7, stop: [70, 95, 125] } as const;
 /** The shot clock turns the ring red at this many seconds. */
 const URGENT_S = 3;
-/** Draw order: the arena, the far crowd, a set play's routes, shadows and rings, then bodies and hoops by where they stand (world y); the near side's people and the pop-ups on top. */
-const DEPTH = { arena: -10_000, farCrowd: -9_000, shadow: -5_000, play: -5_001, ring: -4_999, ballShadow: -4_998, courtside: 1e5, nearCrowd: 1e5 + 1, popup: 1e6 } as const;
+/** Draw order: the arena, the far crowd, a set play's routes, shadows and rings, then bodies and hoops by where they stand (world y); the near side's people on top. The calls are on the page, over all of it (callouts.ts). */
+const DEPTH = { arena: -10_000, farCrowd: -9_000, shadow: -5_000, play: -5_001, ring: -4_999, ballShadow: -4_998, courtside: 1e5, nearCrowd: 1e5 + 1 } as const;
 /** Shadows and rings lie on the floor: twice as wide as they are high. World px. */
 const SHADOW = { w: 18, h: 9 } as const;
 const RING = { w: 26, h: 13 } as const;
@@ -107,7 +115,14 @@ interface LivePopup {
   /** Match tick, including fractions. A pause cannot bring a block call forward. */
   showAt: number;
   replaceAt: number;
-  text: Phaser.GameObjects.Text;
+  /** Still to wait once `showAt` has come, ms. */
+  hold: number;
+  /** It has been through a frame, so a seek leaves it behind. */
+  drawn: boolean;
+  text: Callout;
+  /** A big word, and where it is held over the court. */
+  big: boolean;
+  spot: Spot | null;
   player: number;
   anchor: number | undefined;
   age: number;
@@ -216,8 +231,9 @@ export class HoopsScene extends Phaser.Scene {
   private calm = false;
   private playMarks!: PlayMarks;
   private full = false;
+  private mine: Side | null = null;
   private fx!: ShowFx;
-  private readonly sight: ShowSight = { show: null, focus: 0, ball: { x: 0, y: 0 }, man: { x: 0, ground: 0, up: 0 }, rim: { x: 0, y: 0 }, window: this.window, captions: this.captionWindow, sprite: null, colour: 0xffffff };
+  private readonly sight: ShowSight = { show: null, focus: 0, ball: { x: 0, y: 0 }, man: { x: 0, ground: 0, up: 0 }, rim: { x: 0, y: 0 }, window: this.window, captions: this.captionWindow, sprite: null, colour: 0xffffff, tone: 'hot', trim: '', page: { x: 0, y: 0, px: 1 }, foot: 0 };
   private lastShow: Show | null = null;
   /** The time on screen last frame, ticks. */
   private lastTime = NaN;
@@ -243,6 +259,7 @@ export class HoopsScene extends Phaser.Scene {
     // The lab's court is lit flat; a club's has its own lights.
     this.hallLights = data.venue ? new HallLights(this, data.venue.level) : null;
     this.full = data.full ?? false;
+    this.mine = data.mine ?? null;
     this.onLayout = data.onLayout;
     this.popups = [];
     this.bodies = [];
@@ -276,6 +293,7 @@ export class HoopsScene extends Phaser.Scene {
     const r = this.ctrl.runner;
     r.onEvents = (events) => this.onSimEvents(events);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.fx.dropWord();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.relayout, this);
       r.onEvents = null;
       for (const p of this.popups) p.text.destroy();
@@ -406,8 +424,10 @@ export class HoopsScene extends Phaser.Scene {
         this.fx.dropWord();
         continue;
       }
-      // A compact score is always available, including fast playback
-      // and reduced motion. Only a visible impact can replace it.
+      // Every basket is called here, at any speed and with reduced motion.
+      // Only a visible impact can replace it.
+      const dunk = isDunkMake(e, cur) && e.call === undefined;
+      const word = wordFor(e, cur.players, this.mine, dunk ? dunkCall(e, this.ctrl.runner.history, cur.men, this.stage.dunks) : undefined);
       const p = exchangeLabel(e, cur) ?? livePopup(e, cur.players);
       if (!p) continue;
       // Keep the old call through the catch, even if the runner already
@@ -418,14 +438,11 @@ export class HoopsScene extends Phaser.Scene {
       const next = { kind, showAt };
       if (this.popups.some(old => old.replaceAt > showAt && !takesCaption(old, next))) continue;
       for (const old of this.popups) old.replaceAt = Math.min(old.replaceAt, showAt);
-      // Phaser Canvas reads the texture resolution set at construction.
-      // Setting it afterwards makes the visible label larger than its bounds.
-      const text = this.add
-        .text(0, 0, p.text, { resolution: this.layout.density, fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: `${p.big ? Math.round(this.layout.popupPx * 1.25) : this.layout.popupPx}px`, color: p.big ? '#ffe14d' : '#ffffff', stroke: '#000000', strokeThickness: 4 })
-        .setOrigin(0.5, 1)
-        .setScale(1 / this.layout.artPx)
-        .setDepth(DEPTH.popup);
-      this.popups.push({ text, kind, player: p.player, anchor: p.anchor, age: 0, showAt, replaceAt: Infinity });
+      const text = word
+        ? new Callout('big', word.text, word.tone, { sub: word.sub, live: word.live, trim: SIDE_CSS[e.side!], room: this.layout.court.w })
+        : new Callout('tag', p.text, p.big || e.kind === 'make' ? 'gold' : 'plain', { px: this.layout.popupPx });
+      text.show(false);
+      this.popups.push({ text, big: !!word, spot: null, kind, player: p.player, anchor: p.anchor, age: 0, showAt, replaceAt: Infinity, hold: dunk ? CLEAR_RIM_MS : 0, drawn: false });
     }
   }
 
@@ -453,7 +470,7 @@ export class HoopsScene extends Phaser.Scene {
       this.cam.y = this.target.y;
     } else panCamera(this.cam, this.target, dt);
     // After a seek the old pop-ups are about another moment; one from this very frame is not.
-    if (cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS) for (const p of this.popups) if (p.age > 0 || !p.text.visible) p.age = POPUP_MS;
+    if (cur.tick < this.lastTick || cur.tick - this.lastTick > MOST_TICKS) for (const p of this.popups) if (p.drawn) p.age = POPUP_MS;
     this.lastTick = cur.tick;
     readMoments(r.history, cur.tick, this.stage.moments, cur.men, this.stage.dunks);
     this.stage.update(prev, cur, alpha, dt, jumped, r.history);
@@ -481,13 +498,28 @@ export class HoopsScene extends Phaser.Scene {
     this.playMarks.draw(cur, this.stage.bodies);
     this.drawBall();
     this.revealBall();
-    this.drawShow(cur, direct, r.playing || cur.finished ? Math.min(delta, 50) / 1000 : 0);
+    this.drawShow(cur, direct, r.playing || cur.finished ? Math.min(delta, 50) / 1000 : 0, delta / 1000);
     this.drawPopups(delta, prev, cur, alpha);
   }
 
   /** Leave the court free for the play or the one call already on it. */
   get captionBusy(): boolean {
     return this.fx.captioning || this.stage.ctx.snap.ball.kind === 'shot' || this.popups.some(p => p.text.visible);
+  }
+
+  /** A play that has just happened is still being called. */
+  get calling(): boolean {
+    return this.fx.captioning || this.popups.some((p) => p.showAt <= this.lastTime);
+  }
+
+  /** The highlights cut away: up from black over `ms`, with no call left over from the last clip. */
+  cutAway(ms: number): void {
+    this.cameras.main.fadeIn(ms);
+    this.fx.dropWord();
+    for (const p of this.popups) if (p.drawn) {
+      p.age = POPUP_MS;
+      p.text.show(false);
+    }
   }
 
   private placeCamera(dt: number): void {
@@ -530,7 +562,7 @@ export class HoopsScene extends Phaser.Scene {
   }
 
   /** What goes on round a dunk, and time stopping as it goes in. */
-  private drawShow(cur: HoopsSnapshot, direct: boolean, dt: number): void {
+  private drawShow(cur: HoopsSnapshot, direct: boolean, dt: number, real: number): void {
     const { stage, sight, fx } = this;
     let show = stage.show;
     // In at the buzzer: nobody hangs about on the ring, but it still counts.
@@ -538,11 +570,17 @@ export class HoopsScene extends Phaser.Scene {
     if (!show && cur.finished && last?.part === 'air' && stage.moments.makeTick === cur.tick) show = { ...last, part: 'after', a: 1, s: 0 };
     this.how = directPlay(stage, direct, show);
     const { cue } = this.how;
+    sight.foot = this.layout.full ? WORD.buttons : WORD.foot;
+    sight.page.x = this.layout.court.x;
+    sight.page.y = this.layout.court.y;
+    sight.page.px = this.layout.artPx * (this.cameras.main.zoom / this.layout.zoom);
     this.lastShow = direct ? show : null;
     // In a match the word and sparks belong to the verified basket.
     // The reel can keep its take-off, trails and landing effects.
     const effects = cue === 'show' || cue === 'finish';
-    if (sight.show && !effects && !cur.finished) fx.clear();
+    // The show is over, but its word is still being read.
+    if (sight.show && !effects && !cur.finished) fx.settle();
+    if (cur.phase === 'timeout') fx.hurryWord();
     sight.show = effects ? show : null;
     sight.focus = this.how.focus;
     const s = stage.ctx.snap;
@@ -572,13 +610,15 @@ export class HoopsScene extends Phaser.Scene {
       sight.man.ground = b.ground;
       sight.man.up = b.up;
       sight.colour = KIT_BASE[side].jersey;
+      sight.tone = this.mine === null || this.mine === side ? 'hot' : 'cold';
+      sight.trim = SIDE_CSS[side];
     }
-    const struck = fx.update(sight, last, dt, (s) => {
+    const struck = fx.update(sight, last, dt, real, (s) => {
       const { makeTick } = stage.moments;
       const { num, name } = cur.players[s.who]!;
       const fouled = stage.moments.makeFouled === true;
       return [callFor(s.style, s.oop, makeTick), dunkLine(num, name, fouled)];
-    }, this.layout);
+    });
     // Keep this basket's small label available until the word is
     // visible. Speeding up during the delay cancels the effect.
     if (struck) for (const p of this.popups) {
@@ -747,13 +787,17 @@ export class HoopsScene extends Phaser.Scene {
     for (let k = 0; k < this.popups.length; k++) {
       const p = this.popups[k]!;
       const behind = p.behindWord && this.fx.captioning;
+      // The huddle is a picture of its own. A basket at the horn still gets its word.
+      if (p.big && cur.phase === 'timeout' && p.age > POPUP_MS / 2) p.age = Math.max(p.age, POPUP_MS * FADE);
       if (p.replaceAt <= this.lastTime || (behind && !this.fx.awaitingCaption)) p.age = POPUP_MS;
-      if ((p.showAt > this.lastTime || behind) && p.age < POPUP_MS) {
-        p.text.setVisible(false);
+      p.drawn = true;
+      const due = p.showAt <= this.lastTime && !behind;
+      if (due) p.hold -= delta * Math.max(1, this.ctrl.runner.speed);
+      if ((!due || p.hold > 0) && p.age < POPUP_MS) {
+        p.text.show(false);
         this.popups[keep++] = p;
         continue;
       }
-      p.text.setVisible(true);
       p.age += delta;
       if (p.age >= POPUP_MS) {
         p.text.destroy();
@@ -774,9 +818,11 @@ export class HoopsScene extends Phaser.Scene {
         }
       }
       const rise = this.calm ? 0 : (Math.min(p.age, POPUP_MS) / POPUP_MS) * POPUP_RISE;
-      // The same size on the page however far the camera is leaning in, and never wider than the window.
-      p.text.setScale(Math.min(1 / (l.artPx * (this.cameras.main.zoom / l.zoom)), (this.window.w * 0.96) / p.text.width));
-      const h = p.text.displayHeight;
+      // The same size on the page however far the camera is leaning in: this many CSS px to a world px.
+      const px = l.artPx * (this.cameras.main.zoom / l.zoom);
+      const [w, h] = [p.text.w / px, p.text.h / px];
+      const fade = Math.max(0, 1 - Math.max(0, p.age - POPUP_MS * FADE) / (POPUP_MS * (1 - FADE)));
+      p.text.show(true);
       const x = s.x;
       // The tip stays above the jumpers and the guard throughout the tap.
       const above = p.kind === 'tip-off' ? HOOPS.tip.peak * LIFT_PX + 13 : FIGURE_ART_PX + 4;
@@ -787,8 +833,14 @@ export class HoopsScene extends Phaser.Scene {
       this.ringBox.x = rim.x - RING_CLEAR.w / 2;
       this.ringBox.y = rim.y - RING_CLEAR.up;
       const ball = this.ball.visible ? this.ball : this.gripCentre;
-      const pos = popupClearOf(this.captionWindow, this.ringBox, x, y, p.text.displayWidth, h, ball);
-      p.text.setPosition(snapPx(l, pos.x), snapPx(l, pos.y + h / 2)).setAlpha(Math.max(0, 1 - Math.max(0, p.age - POPUP_MS * 0.7) / (POPUP_MS * 0.3)));
+      if (p.big) {
+        const { page } = this.sight;
+        p.spot = wordSpot(onPage(page, this.window, this.captionWindow), onPage(page, this.window, this.ringBox), onPage(page, this.window, ball), p.text.w, p.text.h, this.sight.foot, p.spot);
+        p.text.place(p.spot.x, p.spot.y, fade, p.spot.scale);
+      } else {
+        const pos = popupClearOf(this.captionWindow, this.ringBox, x, y, w, h, ball);
+        p.text.place(l.court.x + (pos.x - this.window.x) * px, l.court.y + (pos.y - this.window.y) * px, fade);
+      }
       if (this.fx.captioning) this.fx.dropWord();
     }
     this.popups.length = keep;

@@ -217,11 +217,11 @@ function ensureStyles(): void {
   style.textContent = `
 .hn-banner {
   position: fixed; box-sizing: border-box; z-index: 30; pointer-events: none; padding: 5px 12px 6px 9px;
-  border-left: 7px solid #ffe14d; box-shadow: -1px 0 0 ${SIDE_EDGE}; border-radius: 4px; background: rgba(13, 18, 34, 0.94); color: #fff; font-family: sans-serif; line-height: 1.25;
+  border-left: 7px solid #ffe14d; box-shadow: -1px 0 0 ${SIDE_EDGE}; border-radius: 4px; background: rgba(13, 18, 34, 0.94); color: #fff; font-family: var(--nrl-f-body); line-height: 1.25;
   animation: hn-in 180ms ease-out;
 }
 .hn-banner[hidden] { display: none; }
-.hn-title { font-size: 1.15em; font-weight: 700; color: #ffe14d; overflow-wrap: anywhere; }
+.hn-title { font: 700 1.35em/1.2 var(--nrl-f-label); letter-spacing: 0.02em; text-transform: uppercase; color: #ffd23d; overflow-wrap: anywhere; }
 .hn-line { color: #c9d1ea; }
 @keyframes hn-in { from { opacity: 0; transform: translateX(-12px); } }
 @media (prefers-reduced-motion: reduce) { .hn-banner { animation: none; } }`;

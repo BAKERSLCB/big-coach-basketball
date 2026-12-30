@@ -76,7 +76,7 @@ export function bootHoopLab(): void {
 
   const scene = (): HoopsScene | null => (game?.scene.getScene(HOOPS_SCENE_KEY) as HoopsScene | null) ?? null;
   // Up from black at each cut, so a jump from one end to the other reads as one.
-  const watch = new Watch(() => scene()?.cameras?.main?.fadeIn(CUT_MS), () => card?.reopen());
+  const watch = new Watch(() => { if (scene()?.cameras?.main) scene()!.cutAway(CUT_MS); }, () => card?.reopen());
 
   const start = (asked: HoopLabParams): void => {
     const { knobs, ...rest } = asked;

@@ -5,7 +5,6 @@ import { HoopsSim } from '../../../src/match/hoops/sim';
 import { copyHoopsSnapshot, type HoopsEvent, type HoopsSnapshot } from '../../../src/match/hoops/snapshot';
 import { cuesBetween, type Heard } from '../../../src/match/hoops/sound/cues';
 import { bannerOnAir, type Banner } from '../../../src/match/hoops/view/banners';
-import { headlineBox } from '../../../src/match/hoops/view/layout';
 import { livePopup, publicThrough, popupTick } from '../../../src/match/hoops/view/popups';
 import { tickerModel } from '../../../src/match/hoops/view/ticker';
 import type { Call } from '../../../src/match/hoops/words/commentary';
@@ -84,9 +83,10 @@ describe('one short courtside call', () => {
     expect(popupTick(e('make'), 2.4)).toBe(100);
     expect(popupTick(e('steal'), 2.4)).toBe(100);
   });
-  it('keeps the special result, the whistle, a call and free throws', () => {
-    for (const kind of ['block', 'steal', 'injury', 'foul', 'foul-out', 'substitution', 'rebound'] as const)
+  it('keeps the special result, the whistle, a call and free throws, and leaves a rebound to the picture', () => {
+    for (const kind of ['block', 'steal', 'injury', 'foul', 'foul-out', 'substitution'] as const)
       expect(livePopup(e(kind), shot.players)?.text).toContain(p.name);
+    expect(livePopup(e('rebound'), shot.players)).toBeNull();
     expect(livePopup(e('make', { fouled: true }), shot.players)?.text).toContain('AND ONE');
     expect(livePopup(e('miss', { free: { n: 1, of: 2 } }), shot.players)?.text).toContain('1 OF 2');
     expect(livePopup(e('miss', { call: 'NO GOOD' }), shot.players)?.text).toBe('NO GOOD');
@@ -103,25 +103,5 @@ describe('the next touch comes first', () => {
     expect(bannerOnAir(run, { ...make, phase: 'interval' }, 9885, false)).toBeNull();
     expect(bannerOnAir(run, { ...make, finished: true }, 9885, false)).toBeNull();
     expect(bannerOnAir(null, make, 9886, false)).toBeNull();
-  });
-  it('keeps the player inside the moving WebKit view as the ball drops below the rim', () => {
-    // Red v Blue 53, 4×, tick 9291.33. The ball and rim leave no vertical slot on this side.
-    const w = { x: 12.5, y: 79, w: 295.5, h: 178 };
-    const ball = { x: 226, y: 209.5 };
-    const box = headlineBox(w, { x: 227.1, y: 144.35 }, ball, { width: 362, height: 76.53125 }, { width: 112, height: 27.5625 }, 0.5);
-    expect(box.y + box.h / 2).toBeLessThanOrEqual(w.y + w.h);
-    expect(Math.abs(box.x - ball.x) >= box.w / 2 + 6 || Math.abs(box.y - ball.y) >= box.h / 2 + 6).toBe(true);
-  });
-  it('keeps the entire tilted headline and its player clear of the ball in the real close view', () => {
-    const w = { x: 112, y: 58, w: 234, h: 171 };
-    const rim = { x: 226, y: 144 };
-    for (const ball of [{ x: 227, y: 148 }, { x: 227, y: 86 }, { x: 164, y: 94 }]) {
-      const box = headlineBox(w, rim, ball, { width: 432, height: 78 }, { width: 255, height: 36 }, 1);
-      expect(box.x - box.w / 2).toBeGreaterThanOrEqual(w.x);
-      expect(box.y - box.h / 2).toBeGreaterThanOrEqual(w.y);
-      expect(box.x + box.w / 2).toBeLessThanOrEqual(w.x + w.w);
-      expect(box.y + box.h / 2).toBeLessThanOrEqual(w.y + w.h);
-      expect(Math.abs(box.x - ball.x) >= box.w / 2 + 6 || Math.abs(box.y - ball.y) >= box.h / 2 + 6).toBe(true);
-    }
   });
 });

@@ -7,7 +7,7 @@
 // It is also the scene's camera director: `lean` (how far in) and `shake` (where it is
 // knocked to). Anything else that wants a zoom or a knock should ask here.
 import Phaser from 'phaser';
-import { headlineBox } from '../layout';
+import { Callout, onPage, wordSpot, type Page, type Spot } from '../callouts';
 import { calmDevice } from '../moment';
 import { SHOW, type Show } from './choreo';
 import { STYLES } from './styles';
@@ -41,6 +41,12 @@ export interface ShowSight {
   /** Leave the commentary strip free without cropping the court effects. */
   captions?: ShowSight['window'];
   colour: number;
+  /** Whether it is good news for the coach, and the colour under the name. */
+  tone: 'hot' | 'cold';
+  trim: string;
+  page: Page;
+  /** A word keeps this far off the foot of the court, CSS px. */
+  foot: number;
 }
 
 /** What it looks like. Seconds and world px. */
@@ -56,7 +62,9 @@ const FX = {
   /** Sparks at the ring. */
   sparks: [26, 38, 54],
   tail: 16,
-  word: 1.1,
+  word: 1.5,
+  /** … and fades over the last of it. */
+  wordOut: 0.2,
   /** Camera flashes a second in the stands while he hangs. */
   flashes: 45,
 } as const;
@@ -87,7 +95,7 @@ export class ShowFx {
   private flashes: { x: number; y: number; age: number }[] = [];
   private tail: { x: number; y: number; age: number }[] = [];
   private rings: { x: number; y: number; age: number; size: number; flat: boolean }[] = [];
-  private word: { text: Phaser.GameObjects.Text; back: Phaser.GameObjects.Text; who: Phaser.GameObjects.Text; age: number; fit: number } | null = null;
+  private word: { text: Callout; age: number; spot: Spot | null } | null = null;
   private knock = 0;
   private knockFor = 0;
   private knockAge = 1;
@@ -95,7 +103,7 @@ export class ShowFx {
   private owed = 0;
   private readonly calm: boolean;
 
-  constructor(private readonly scene: Phaser.Scene, private readonly seats: readonly { x: number; y: number }[]) {
+  constructor(scene: Phaser.Scene, private readonly seats: readonly { x: number; y: number }[]) {
     this.under = scene.add.graphics().setDepth(UNDER);
     this.floor = scene.add.graphics().setDepth(FLOOR);
     this.over = scene.add.graphics().setDepth(OVER);
@@ -111,7 +119,7 @@ export class ShowFx {
 
   /** The impact has started but the hand has yet to clear the rim. */
   get awaitingCaption(): boolean {
-    return this.word?.text.alpha === 0;
+    return this.word?.text.visible === false;
   }
 
   /** Knock the camera: `size` world px, dying away over `s` seconds. */
@@ -124,12 +132,22 @@ export class ShowFx {
 
   /** The seek or the restart was past all this. */
   clear(): void {
+    this.settle();
+    this.dropWord();
+  }
+
+  /** A timeout is a picture of its own: the word has had its time by half way, and goes. */
+  hurryWord(): void {
+    if (this.word && this.word.age > FX.word / 2) this.word.age = Math.max(this.word.age, FX.word - FX.wordOut);
+  }
+
+  /** The show is over. The word is left to be read. */
+  settle(): void {
     this.bits = [];
     this.flashes = [];
     this.tail = [];
     this.trail = [];
     this.rings = [];
-    this.dropWord();
     this.knockAge = this.knockFor;
     this.hit = 1;
     this.shake.x = this.shake.y = 0;
@@ -138,10 +156,10 @@ export class ShowFx {
   }
 
   /**
-   * One frame: `dt` real seconds (none while paused). True on the frame the ball goes
-   * through, for the scene to stop time on.
+   * One frame: `dt` real seconds (none while paused); the word is up for `real` ones, paused or
+   * not. True on the frame the ball goes through, for the scene to stop time on.
    */
-  update(sight: ShowSight, previous: Show | null, dt: number, call: (show: Show) => readonly [word: string, who: string], textPx: { density: number; artPx: number }): boolean {
+  update(sight: ShowSight, previous: Show | null, dt: number, real: number, call: (show: Show) => readonly [word: string, who: string]): boolean {
     const { show, rim, man } = sight;
     const big = show ? STYLES[show.style].big : 1;
     const want = this.calm ? 0 : sight.focus;
@@ -157,7 +175,7 @@ export class ShowFx {
       if (show.part === 'after' && previous?.part === 'air' && previous.who === show.who && s >= 0 && s < 0.2) {
         struck = true;
         this.strike(rim, big, sight.colour);
-        this.say(call(show), sight, textPx);
+        this.say(call(show), sight);
       }
       if (show.part === 'after' && !show.quick && previous?.part === 'after' && previous.s < SHOW.land && s >= SHOW.land && s < SHOW.land + 0.2) {
         this.puff(man.x, man.ground, 12);
@@ -170,7 +188,7 @@ export class ShowFx {
     this.step(dt);
     this.drawMan(sight, dt);
     this.draw(sight);
-    this.drawWord(sight, dt);
+    this.drawWord(sight, real);
     return struck;
   }
 
@@ -295,43 +313,26 @@ export class ShowFx {
     }
   }
 
-  private say([words, name]: readonly [string, string], sight: ShowSight, px: { density: number; artPx: number }): void {
+  private say([words, name]: readonly [string, string], sight: ShowSight): void {
     this.dropWord();
-    const make = (colour: string, stroke: string, thick: number): Phaser.GameObjects.Text =>
-      this.scene.add
-        .text(0, 0, words, { resolution: px.density, fontFamily: '"Arial Black", Impact, sans-serif', fontStyle: 'italic 900', fontSize: '44px', color: colour, stroke, strokeThickness: thick, padding: { x: 8, y: 6 } })
-        .setOrigin(0.5)
-        .setAngle(-5)
-        .setDepth(1e6 + 1);
-    const team = '#' + sight.colour.toString(16).padStart(6, '0');
-    const back = make(team, team, 16);
-    const text = make('#ffe14d', '#1a1020', 9);
-    const who = this.scene.add
-      .text(0, 0, name, { resolution: px.density, fontFamily: 'sans-serif', fontStyle: 'bold', fontSize: '20px', color: '#ffffff', stroke: '#1a1020', strokeThickness: 5 })
-      .setOrigin(0.5)
-      .setDepth(1e6 + 1);
-    this.word = { text, back, who, age: 0, fit: 1 / px.artPx };
+    this.word = { text: new Callout('big', words, sight.tone, { sub: name, trim: sight.trim, room: sight.window.w * sight.page.px }), age: 0, spot: null };
+    this.word.text.show(false);
   }
 
-  private drawWord({ window, captions, rim, ball }: ShowSight, dt: number): void {
+  private drawWord({ window, captions, rim, ball, page, foot }: ShowSight, dt: number): void {
     const o = this.word;
     if (!o) return;
     o.age += dt;
     if (o.age >= FX.word) return this.dropWord();
     // Let the hand clear the rim before printing anything over the court.
-    const t = o.age - 0.09;
-    const pop = this.calm ? 1 : 0.8 + 0.2 * clamp01(t / 0.09);
-    const alpha = t < 0 ? 0 : clamp01((FX.word - o.age) / 0.2);
-    const box = headlineBox(captions ?? window, rim, ball, o.back, o.who, o.fit);
-    o.text.setPosition(box.x, box.top).setScale(box.size * pop).setAlpha(alpha);
-    o.back.setPosition(box.x + 1, box.top + 1).setScale(box.size * pop).setAlpha(alpha);
-    o.who.setPosition(box.x, box.bottom).setScale(box.small).setAlpha(alpha);
+    if (o.age < 0.09) return;
+    o.spot = wordSpot(onPage(page, window, captions ?? window), onPage(page, window, { x: rim.x - 13, y: rim.y - 14, w: 26, h: 26 }), onPage(page, window, ball), o.text.w, o.text.h, foot, o.spot);
+    o.text.show(true);
+    o.text.place(o.spot.x, o.spot.y, clamp01((FX.word - o.age) / FX.wordOut), o.spot.scale);
   }
 
   dropWord(): void {
     this.word?.text.destroy();
-    this.word?.back.destroy();
-    this.word?.who.destroy();
     this.word = null;
   }
 }

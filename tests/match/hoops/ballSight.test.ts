@@ -59,20 +59,20 @@ describe('a call over the basket', () => {
   });
 });
 
-it('hands the caption over at the pickup even when two labels could fit', () => {
-  const board = { kind: 'rebound', showAt: 8861 } as const;
-  expect(takesCaption({ kind: 'block', showAt: 8852.4 }, board)).toBe(true);
-  expect(takesCaption({ kind: 'miss', showAt: 8853 }, board)).toBe(true);
-  expect(takesCaption({ kind: 'foul', showAt: 8861 }, board)).toBe(false);
-  expect(takesCaption(board, { kind: 'make', showAt: 8910 })).toBe(true);
+it('gives the caption to the later call, and on one beat to the more important', () => {
+  expect(takesCaption({ kind: 'block', showAt: 8852.4 }, { kind: 'make', showAt: 8910 })).toBe(true);
   expect(takesCaption({ kind: 'steal', showAt: 8798 }, { kind: 'block', showAt: 8852.4 })).toBe(true);
+  expect(takesCaption({ kind: 'make', showAt: 8861 }, { kind: 'foul', showAt: 8861 })).toBe(false);
   expect(takesCaption({ kind: 'injury', showAt: 8859 }, { kind: 'substitution', showAt: 8859 })).toBe(false);
   expect(takesCaption({ kind: 'substitution', showAt: 8859 }, { kind: 'foul-out', showAt: 8859 })).toBe(true);
   expect(takesCaption({ kind: 'turnover', showAt: 2107 }, { kind: 'steal', showAt: 2107 })).toBe(true);
+  // Red v Blue 18 at 11280: he fouls out on a shooting foul, and the free throws are given half a second later.
+  expect(takesCaption({ kind: 'foul-out', showAt: 11280 }, { kind: 'free-throws', showAt: 11291 })).toBe(false);
+  expect(takesCaption({ kind: 'foul', showAt: 11280 }, { kind: 'free-throws', showAt: 11291 })).toBe(true);
 });
 
-it('waits for visible contact and the actual pickup before replacing a block with a rebound', () => {
-  // A club lob at 4590. The runner already knows the board when drawing 4601.
+it('waits for visible contact before calling a block', () => {
+  // A club lob at 4590.
   expect(popupTick({ kind: 'block', tick: 4590 }, 2.4)).toBeCloseTo(4593.4);
-  expect(popupTick({ kind: 'rebound', tick: 4602 }, 2.4)).toBe(4602);
+  expect(popupTick({ kind: 'make', tick: 4602 }, 2.4)).toBe(4602);
 });
