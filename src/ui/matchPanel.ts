@@ -3,13 +3,14 @@
 // The rest is on a sheet from the right that is only there when the match is not playing:
 // at a quarter break his five and the plan, and when he pauses, how he watches it and the way out.
 // The plan is set at the tip, at the breaks and in a timeout. Thin: the scene owns the match.
-import { DEFENCES, DEFENCE_BLURB, DEFENCE_NAMES, OFFENCES, OFFENCE_BLURB, OFFENCE_NAMES, type TeamTactics } from '../match/club/plans';
+import { DEFENCES, DEFENCE_BLURB, DEFENCE_NAMES, OFFENCES, OFFENCE_BLURB, OFFENCE_NAMES, type Practised, type Sharpness, type TeamTactics } from '../match/club/plans';
 import { WatchBar } from '../match/hoops/highlights/bar';
 import type { ManView } from '../match/hoops/snapshot';
 import { CallSheet, type CallHost } from '../match/hoops/view/callSheet';
 import type { HoopsLayout } from '../match/hoops/view/layout';
 import { slowMotion } from '../match/hoops/view/moment';
 import { setBackLayer } from './back';
+import { shownSharp } from '../data/practice';
 import { button, el, mount } from './dom';
 
 export const CLUB_SPEEDS = [1, 2, 4, 8] as const;
@@ -79,7 +80,9 @@ export class MatchPanel {
   /** Puts the open page away. Null with none open. */
   private shut: (() => void) | null = null;
 
-  constructor(first: TeamTactics, private readonly hooks: MatchPanelHooks, coach: CallHost, private readonly watch: Watching) {
+  constructor(first: TeamTactics, private readonly hooks: MatchPanelHooks, coach: CallHost, private readonly watch: Watching,
+    /** How sharp practice has made his side at each plan (#290), so a change has a price he can see. */
+    private readonly sharp?: Sharpness) {
     ensureStyles();
     this.tactics = first;
     this.calls = new CallSheet(coach, 'nrl-mp-coach', false, (b, m) => {
@@ -166,14 +169,19 @@ export class MatchPanel {
     return el('div', { class: 'nrl-mp-tiles' }, offence, defence);
   }
 
+  /** ` · 60`, or nothing for a side that does not practise. */
+  private sharpAt(id: Practised): string {
+    return this.sharp ? ` · ${shownSharp(this.sharp[id] ?? 0)}` : '';
+  }
+
   private showPlans(): void {
-    const runs = (b: HTMLElement, end: string, name: string): void => {
-      b.replaceChildren(el('small', { text: end }), el('b', { text: name }));
-      b.setAttribute('aria-label', `${end}: ${name}. Change it`);
+    const runs = (b: HTMLElement, end: string, name: string, id: Practised): void => {
+      b.replaceChildren(el('small', { text: `${end}${this.sharpAt(id)}` }), el('b', { text: name }));
+      b.setAttribute('aria-label', `${end}: ${name}${this.sharpAt(id)}. Change it`);
     };
     for (const p of this.plans) {
-      runs(p.offence, 'Offence', OFFENCE_NAMES[this.tactics.offence]);
-      runs(p.defence, 'Defence', DEFENCE_NAMES[this.tactics.defence]);
+      runs(p.offence, 'Offence', OFFENCE_NAMES[this.tactics.offence], this.tactics.offence);
+      runs(p.defence, 'Defence', DEFENCE_NAMES[this.tactics.defence], this.tactics.defence);
     }
   }
 
@@ -222,13 +230,13 @@ export class MatchPanel {
   }
 
   /** The offences or the defences, each with what it does. A tap picks it and goes back. */
-  private pick<K extends string>(title: string, from: HTMLElement, ids: readonly K[], names: Readonly<Record<K, string>>, blurbs: Readonly<Record<K, string>>, on: K, plan: (id: K) => TeamTactics): void {
+  private pick<K extends Practised>(title: string, from: HTMLElement, ids: readonly K[], names: Readonly<Record<K, string>>, blurbs: Readonly<Record<K, string>>, on: K, plan: (id: K) => TeamTactics): void {
     this.open(title, ids.map((id) => {
       const b = button('', () => {
         this.hooks.plan(plan(id));
         this.shut?.();
       }, { class: 'nrl-mp-pick' });
-      b.append(el('b', { text: names[id] }), el('small', { text: blurbs[id] }));
+      b.append(el('b', { text: `${names[id]}${this.sharpAt(id)}` }), el('small', { text: blurbs[id] }));
       b.setAttribute('aria-pressed', String(id === on));
       b.setAttribute('data-pick', id);
       return b;

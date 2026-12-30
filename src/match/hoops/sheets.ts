@@ -8,6 +8,7 @@ import { makeRng, type Rng } from '../../utils/rng';
 import { COACH, LIVE_CALLS, type CallAllowance } from './calls';
 import { HOOPS } from './knobs';
 import { OWN_MEN, putOn, type MatchUps } from './matchups';
+import type { Practised, Sharpness } from './practice';
 
 export type Position = 'PG' | 'SG' | 'SF' | 'PF' | 'C';
 export const POSITIONS: readonly Position[] = ['PG', 'SG', 'SF', 'PF', 'C'];
@@ -76,6 +77,8 @@ export interface HoopsTeamSheet {
   behind?: PlanChange & { by: number };
   /** The set plays they take into the match (§7), up to `MOST_PLAYS`. Left out, they run none. */
   plays?: readonly PlayId[];
+  /** How sharp practice has made each thing it runs. Left out, nothing is. */
+  sharp?: Sharpness;
 }
 
 /** The match without overtime, s. */
@@ -161,6 +164,8 @@ export interface LabTeamId {
   defence?: Defence;
   /** Its set plays: `red.highscreen.feed`, or `red.plays` for three of them. */
   plays?: PlayId[];
+  /** `sharp80`: how sharp it is at all it runs, or at its offences (`offsharp80`), its defences (`defsharp80`) or its plays (`playsharp80`) alone. */
+  sharp?: Sharpness;
   /** `coach`: he uses his calls; or one of them, at every chance. */
   calls?: CallAllowance;
   /** `crowd80`: its home edge, % of a full top court. */
@@ -199,6 +204,7 @@ export const BUILT: Readonly<Record<Exclude<Offence, 'balanced'> | Exclude<Defen
  * `red.down8perimeter-press` turns to that plan at a break it reaches 8 or more points behind.
  * `red.sfonpg` has the small forward guard their point guard, and `red.twoonpg` keeps two men on him.
  * `red.crowd100` has a full top home court behind it.
+ * `red.sharp100` is as sharp as practice can make it at everything; `red.offsharp60`, `red.defsharp60` and `red.playsharp60` at one kind of thing.
  * One starter alone: `red.pg20` is 20 better at everything than the man he replaces, `red.c-20` worse, `red.sgshooting15` better at one stat. Default `stat.baseline`, Standard, fresh.
  */
 export function parseTeamId(text: string): LabTeamId {
@@ -244,6 +250,13 @@ export function parseTeamId(text: string): LabTeamId {
     }
     const crowd = /^crowd(\d{1,3})$/.exec(o);
     if (crowd) out.homeEdge = Math.min(100, Number(crowd[1])) / 100;
+    const sharp = /^(off|def|play|)sharp(\d{1,3})$/.exec(o);
+    if (sharp) {
+      const kind = sharp[1]!;
+      const what: readonly Practised[] = [...(kind === 'off' || !kind ? OFFENCES : []), ...(kind === 'def' || !kind ? DEFENCES : []), ...(kind === 'play' || !kind ? PLAY_IDS : [])];
+      const to = Math.min(100, Number(sharp[2]));
+      out.sharp = { ...out.sharp, ...Object.fromEntries(what.map((id) => [id, to])) };
+    }
     if (legs) out.legs = Math.min(100, Number(legs[1]));
   }
   return out;
@@ -277,7 +290,7 @@ export function sheetForId(id: string, avoid?: ReadonlySet<number>, second = fal
     if (m?.place !== place) return p;
     return { ...p, stats: { ...p.stats, ...Object.fromEntries(STATS.filter((k) => !m.stat || k === m.stat).map((k) => [k, clampStat(p.stats[k] + m.by)])) } };
   };
-  return { ...sheet, players: sheet.players.map(start).map(signed), bench: sheet.bench.map(start), rotation: t.rotation ?? sheet.rotation, offence: t.offence ?? sheet.offence, defence: t.defence ?? sheet.defence, ...(t.behind ? { behind: t.behind } : {}), ...(t.plays ? { plays: t.plays } : {}), ...(t.calls ? { calls: t.calls } : {}), ...(t.matchUps ? { matchUps: t.matchUps } : {}), ...(t.homeEdge ? { homeEdge: t.homeEdge } : {}) };
+  return { ...sheet, players: sheet.players.map(start).map(signed), bench: sheet.bench.map(start), rotation: t.rotation ?? sheet.rotation, offence: t.offence ?? sheet.offence, defence: t.defence ?? sheet.defence, ...(t.behind ? { behind: t.behind } : {}), ...(t.plays ? { plays: t.plays } : {}), ...(t.sharp ? { sharp: t.sharp } : {}), ...(t.calls ? { calls: t.calls } : {}), ...(t.matchUps ? { matchUps: t.matchUps } : {}), ...(t.homeEdge ? { homeEdge: t.homeEdge } : {}) };
 }
 
 /**

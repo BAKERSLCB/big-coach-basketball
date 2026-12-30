@@ -180,7 +180,7 @@ export class ClubMatchScene extends HoopsScene {
         this.saveProgress();
       },
       play: () => this.watching.playOn(),
-    }, this.watching);
+    }, this.watching, this.sides[live.planSide].sharp);
     this.hint = new CallHint();
     this.parts = [this.board, this.panel, this.ticker, this.hint];
     if (live.resumeAt) {

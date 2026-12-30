@@ -33,6 +33,7 @@ import { applyMatchStats, emptyTally, foldBox, recordMatchAward } from './stats'
 import { matchActors } from '../sim/matchActors';
 import { injureRivalPlayers } from './rivals';
 import { rivalSheet } from './rivalRound';
+import { practiceOf, withRivalPractice } from './practice';
 import { grantClubGear, grantMatchGear, readLeagueMatchGear, wornGear } from './gear';
 import { longInjuryIn } from './missionOffers';
 import { awayPlayerIds } from './playerAssignments';
@@ -372,7 +373,10 @@ export function registerPlayerMatchSystem(): void {
     const player = playerMatchSheet(matchState, picked, omitted, fixture);
     const rivalId = fixture.homeId === PLAYER_ID ? fixture.awayId : fixture.homeId;
     const rival = state.league.clubs.find(c => c.id === rivalId)!;
-    const opponent = rivalMatchSheet(rival);
+    // This week's practice is done: ours, and as many weeks of theirs.
+    const practice = practiceOf(state);
+    player.sharp = practice.sharp;
+    const opponent = withRivalPractice(rivalMatchSheet(rival), practice.weeks);
     const rivalSide = fixture.homeId === PLAYER_ID ? 'away' as const : 'home' as const;
     // Both coaches get what this club's Coach's Office allows. The rival's makes his own; yours are for you to make.
     player.calls = OFFICE_CALLS[coachsOfficeLevel(state)]!;

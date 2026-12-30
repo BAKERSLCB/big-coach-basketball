@@ -914,6 +914,45 @@ where and in what order) are data in `src/match/hoops/plays/book.ts`.
 Measured with `npm run balance -- --plan src/match/hoops/balance/plays.json`; the results are in
 [§7 of the match spec](basketball-live-match.md#7-set-plays).
 
+## Practice
+
+What being as sharp as practice gets it is worth to a side ([weekly practice](basketball-practice.md)). It counts in proportion: 50 is worth half.
+Only a side with `sharp` on its sheet uses these, and they add no dice.
+
+| Knob | Value | Moving it |
+|---|---|---|
+| `practice.shot` | 0.8 | An offence at 100: points of make % on every shot from the floor short of a heave. Up: practice wins more matches |
+| `practice.pass` | 0.2 | The same for passes: points of % on each one getting there |
+| `practice.guard` | 1.4 | A defence at 100 takes this many times as much off the other side's shots and passes as an offence at 100 adds. Up: a practised defence is worth more; with both sides sharp, fewer points |
+| `practice.play` | 8 | A set play at 100: points of make % on a shot the play made, wherever it is from. Up: a practised play is worth more; far up, alley-oops leave their band |
+
+What a week adds and takes is the club's, not the match's: `PRACTICE` in `src/data/practice.ts` (25 on what they practise, a tenth off the rest).
+
+Measured on 29 December 2026 with the scenarios in `src/match/hoops/balance/practice.json`, 4,000 matches a row, 60 v 60 with three set plays
+each, shot luck out. The rows come from three runs while the knobs were being set, each with the knobs its row uses at the values above. ± is one
+standard error, so a difference is clear of luck past two of them:
+
+| | Home wins | Against no practice |
+|---|---|---|
+| Neither side practises | 50.7% ± 0.6 | |
+| Offence at 100 | 53.5% ± 0.6 | +2.8 |
+| Defence at 100 | 53.4% ± 0.6 | +2.7 |
+| Three set plays at 100 | 52.1% ± 0.6 | +1.4, see below |
+| Two things at 95 v everything at 60 | 51.7% ± 0.6 | +1.0 |
+| Both sides at 60 at everything | 49.9% ± 0.6 | nothing |
+
+- A difference between two rows is good to ±0.8.
+- The set plays' row alone was not clear of luck, so it and its base were played 10,000 times each more, on new seeds (5,000 from 400001 and
+  5,000 from 500001): 49.9% with no practice, 51.6% with three set plays at 100, so +1.7 ± 0.5. That is the figure to use.
+- With both sides at 60 every band stands where it did without practice. Three were out before it and are out by the same: shots at the
+  rim 42%, points from fast breaks 9.6%, and 2.4 alley-oops a match when both sides run Special Delivery.
+- In the league ([rival clubs](basketball-clubs.md)), all practised to 60: the Blowflies win 52.9% ± 0.5 (6,000 matches), and 52.5% ± 0.5 over the
+  same fixtures with no practice, so they are still right at the 53% limit. Every pairing was run 240 times just before `practice.guard` went in: the
+  Bluebottles, second there, come out at 51.0% ± 0.6 over 5,600, nobody else was over 52.8% ± 1.0, and alley-oops were 1.85 a match (1.84 before practice).
+- With `practice.guard` at 1, taking back only what an offence adds, a defence at 100 was worth 1.7 wins, under the 2 it should be.
+- `practice.shot` at 2 and `practice.pass` at 0.5, the first guess, made an offence worth far too much (about 10 more wins, 200 matches).
+- A set play that suited the five better instead (more screens and drives coming off, up to 3 points of suit) was worth nothing, and gave more alley-oops.
+
 ## Playing the clock (§5.10)
 
 `src/match/hoops/endgame.ts`. "The match" is the last quarter or an overtime.

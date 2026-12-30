@@ -550,6 +550,8 @@ export interface GameState {
   lineup: Lineup;
   /** What the squad trains hardest (N11): one stat, or Balanced (every stat as it always trained). */
   training: { focus: TrainingFocus };
+  /** What the team practises and how sharp that has made it (#290). Read it through `practiceOf` (systems/practice.ts), which stands in for a missing or broken one. */
+  practice?: import('../systems/practice').Practice;
   /** What the club owes the board (N14.3). New careers do not borrow. */
   boardLoan: { owed: number };
   /** Annual salary cap. `money` is cash in the bank and is not this account. */

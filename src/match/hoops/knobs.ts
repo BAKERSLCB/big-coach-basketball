@@ -701,6 +701,11 @@ export const HOOPS = {
     /** Broken down, they look again after this, s. */
     reset: 0.3,
   },
+  /**
+   * Practice (docs/specs/basketball-practice.md): what being as sharp as it gets (100) is worth. An offence: `shot`, points of make % on every shot
+   * short of a heave, and `pass`, points of % on its passes. A defence takes `guard` times as much off the other side. A set play: `play`, points of make % on a shot it made.
+   */
+  practice: { shot: 0.8, pass: 0.2, guard: 1.4, play: 8 },
   /** The basket cut: off the ball, a man runs to the rim and is hit if he is open (§4). */
   cut: {
     /** At the start of a set and at each catch, one goes this often, %. */

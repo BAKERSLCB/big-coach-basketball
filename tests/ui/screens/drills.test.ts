@@ -76,7 +76,7 @@ describe('TRAINING opens Drills (#1377)', () => {
     const screen = openTrainingScreen() as unknown as StubNode;
     expect(screen.attrs['data-drills-screen']).toBe('');
     expect(screen.querySelector('[data-back]')).toBeNull();
-    expect(screen.querySelectorAll('[data-dock-seg]').map((b) => [b.attrs['data-dock-seg'], b.textContent])).toEqual([['training', 'Drills'], ['kitbag', 'Kit bag']]);
+    expect(screen.querySelectorAll('[data-dock-seg]').map((b) => [b.attrs['data-dock-seg'], b.textContent])).toEqual([['training', 'Drills'], ['practice', 'Practice'], ['kitbag', 'Kit bag']]);
     expect(screen.querySelector('[data-dock-seg="training"]')!.attrs['aria-pressed']).toBe('true');
     const bank = screen.querySelector('[data-loop-balance]')!;
     expect(amount(bank, 'electrolytes')).toBe('12');

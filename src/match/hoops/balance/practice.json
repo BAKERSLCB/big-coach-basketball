@@ -1,0 +1,13 @@
+{
+  "name": "Hoops practice",
+  "description": "What a week's practice is worth in a match (docs/specs/basketball-practice.md): the home side as sharp as it gets at its offence, its defence or its three set plays, the away side at nothing. Then both sides equally sharp, for the bands. Compare home wins, shot luck out, with the row for the same sides and no practice.",
+  "seeds": 6000,
+  "scenarios": [
+    {"name": "no practice", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays", "away": "plays"}},
+    {"name": "offence at 100", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.offsharp100", "away": "plays"}},
+    {"name": "defence at 100", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.defsharp100", "away": "plays"}},
+    {"name": "set plays at 100", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.playsharp100", "away": "plays"}},
+    {"name": "both at 60", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.sharp60", "away": "plays.sharp60"}},
+    {"name": "two things at 95 v everything at 60", "pairs": {"home": 60, "away": 60}, "with": {"home": "plays.offsharp95.defsharp95", "away": "plays.sharp60"}}
+  ]
+}

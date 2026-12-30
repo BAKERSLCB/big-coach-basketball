@@ -20,11 +20,13 @@ import { matchdayTabs } from '../dockTabs';
 import { getState, type Fixture, type GameState, type Player, type Position, type RivalClub } from '../../core/state';
 import { bus } from '../../core/events';
 import { overallRating, playerStars, positionLabel } from '../../data/player';
-import { BENCH, DEFENCES, DEFENCE_BLURB, DEFENCE_NAMES, MOST_PLAYS, OFFENCES, OFFENCE_BLURB, OFFENCE_NAMES, PLAY_IDS, PLAYS, guarding, OWN_MEN, putOn, type Defence, type MatchUps, type Offence, type PlayId } from '../../match/club/plans';
+import { BENCH, DEFENCES, DEFENCE_BLURB, DEFENCE_NAMES, MOST_PLAYS, OFFENCES, OFFENCE_BLURB, OFFENCE_NAMES, PLAY_IDS, PLAYS, guarding, OWN_MEN, putOn, type Defence, type MatchUps, type Offence, type PlayId, type Practised } from '../../match/club/plans';
 import { PLAN_SHEET_CSS } from '../planSheet';
 import { nextFixture } from '../../systems/league';
 import { PLAYER_ID } from '../../systems/fixtures';
 import { knownStyle, stopperAdvice, UNKNOWN_STYLE } from '../scoutRead';
+import { practiceOf } from '../../systems/practice';
+import { shownSharp } from '../../data/practice';
 import { hoopsSides, playFits, sideCaptain, type PlayFit } from '../../match/club/sheets';
 import { kickoffSheet, rivalSheet } from '../../systems/rivalRound';
 import {
@@ -260,6 +262,8 @@ const LINEUP_CSS = `
 .nrl-lineup-plan-sub { flex: 0 1 auto; min-width: 0; font-size: 0.8125rem; color: var(--nrl-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nrl-lineup-opp { margin-left: auto; flex: 0 1 auto; min-width: 0; font-size: 0.75rem; color: var(--nrl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nrl-lineup-opp[hidden] { display: none; }
+.nrl-lineup-plan .nrl-seg > .nrl-btn:has([data-sharp]) { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.nrl-lineup-plan-rows [data-sharp] { font-size: 0.75rem; opacity: 0.8; }
 .nrl-lineup-plan-rows { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 6px 12px; }
 .nrl-lineup-plan-label { font-family: var(--nrl-f-label); font-size: 0.875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nrl-muted); }
 .nrl-lineup-plan .nrl-seg { display: flex; padding: 3px; }
@@ -924,6 +928,12 @@ export function openPlanScreen(): HTMLElement {
   const oppLine = el('span', { class: 'nrl-lineup-opp', attrs: { 'data-plan-opponent': '' } });
   const label = (text: string): HTMLElement => el('span', { class: 'nrl-lineup-plan-label', text });
   const marks = matchUpPicker();
+  // How sharp practice has made each choice (#290), under its name.
+  const sharpAt = [...[...offence.buttons, ...defence.buttons] as [Practised, HTMLButtonElement][]].map(([id, b]) => {
+    const at = el('small', { class: 'nrl-num', attrs: { 'data-sharp': id } });
+    b.append(at);
+    return { id, at };
+  });
   const plan = el('div', { class: 'nrl-lineup nrl-lineup-plan nrl-matchday-body' },
     el('div', { class: 'nrl-lineup-plan-head' }, planSub, oppLine),
     el('div', { class: 'nrl-lineup-plan-rows' }, label('Offence'), offence.el, label('Defence'), defence.el, label('Set plays'), playRow),
@@ -937,6 +947,8 @@ export function openPlanScreen(): HTMLElement {
     const tactics = validTactics(s.lineup.tactics);
     offence.set(tactics.offence);
     defence.set(tactics.defence);
+    const { sharp } = practiceOf(s);
+    for (const { id, at } of sharpAt) at.textContent = String(shownSharp(sharp[id] ?? 0));
     hint.replaceChildren(
       el('b', { text: `${OFFENCE_NAMES[tactics.offence]}: ` }), OFFENCE_BLURB[tactics.offence], el('br'),
       el('b', { text: `${DEFENCE_NAMES[tactics.defence]}: ` }), DEFENCE_BLURB[tactics.defence],
@@ -946,11 +958,12 @@ export function openPlanScreen(): HTMLElement {
     const fits = ours ? playFits(ours) : null;
     for (const { id, b, fit } of plays) {
       b.setAttribute('aria-pressed', String(book.includes(id)));
-      fit.textContent = fits ? PLAY_FIT[fits[id]] : '';
+      fit.textContent = [...(fits ? [PLAY_FIT[fits[id]]] : []), shownSharp(sharp[id] ?? 0)].join(' · ');
     }
     const about = told ?? book[0];
     hint.append(el('br'), el('b', { text: about ? `${PLAYS[about].name}: ` : 'Set plays: ' }),
-      full ? `${MOST_PLAYS} is the most you can take. Drop one first.` : about ? PLAYS[about].line : 'None. They make it up as they go.');
+      full ? `${MOST_PLAYS} is the most you can take. Drop one first.` : about ? PLAYS[about].line : 'None. They make it up as they go.',
+      el('br'), el('b', { text: 'The numbers: ' }), 'how sharp they are at it, out of 100. Pick what they work on at Training ▸ Practice.');
     const league = leagueSeasonView(s);
     const next = league ? nextSeasonFixture(s) : nextFixture(s.league.fixtures, s.week, PLAYER_ID);
     const opp = next ? s.league.clubs.find((c) => c.id === (next.homeId === PLAYER_ID ? next.awayId : next.homeId)) : undefined;

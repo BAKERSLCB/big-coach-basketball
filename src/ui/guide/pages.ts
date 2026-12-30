@@ -8,7 +8,7 @@
 
 import { GEAR, gearDef } from '../../data/gear';
 import { gearSourceText } from '../gearCopy';
-import { DEFENCES, DEFENCE_BLURB, DEFENCE_NAMES, MOST_PLAYS, OFFENCES, OFFENCE_BLURB, OFFENCE_NAMES, PLAY_IDS, PLAYS, ROTATIONS, ROTATION_BLURB, ROTATION_NAMES } from '../../match/club/plans';
+import { DEFENCES, DEFENCE_BLURB, DEFENCE_NAMES, MOST_PLAYS, OFFENCES, OFFENCE_BLURB, OFFENCE_NAMES, PLAY_IDS, PLAYS, ROTATIONS, ROTATION_BLURB, ROTATION_NAMES, SHARPEST } from '../../match/club/plans';
 import { getState, type GameState } from '../../core/state';
 import { fmtMoney } from '../../utils/money';
 import { BOARD, DIFFICULTY, ECON, GROUNDS, LEAGUE, PRIZE, PROGRESSION, SQUAD_CAP } from '../../config';
@@ -24,6 +24,7 @@ import { CURRENCY_LABEL, CURRENCY_ROLE, FACILITY_CATALOG, type FacilityDefId } f
 import { IMPORT_SALARY, IMPORT_SPOTS } from '../../data/imports';
 import { GROWTH_ARRIVAL_MAX_AGE, GROWTH_DONE_AGE } from '../../systems/growth';
 import { drillsFor } from '../../data/drills';
+import { PRACTICE } from '../../data/practice';
 import { STADIUM_TIERS } from '../../data/grounds';
 import { clubLoopOn, SUPPORTERS_PER_SNAG } from '../../systems/clubLoop';
 import { OUTREACH_DAY_IDS, OUTREACH_DAYS, OUTREACH_GAP_SLOTS, OUTREACH_REST_SLOTS, SUPPORTERS_TOP } from '../../data/outreach';
@@ -267,6 +268,10 @@ export const CLUB_PAGES: readonly GuidePage[] = [
         heading: 'Set plays',
         text: `Your side runs one of its plays on some trips up the court, and it works or it breaks down. Take up to ${MOST_PLAYS}. Each button says how a play suits your five: a play that wants a shooter is no use to a side without one. The other side reads a play better each time it sees it. Call a timeout and you can pick the one to run next. Rivals have plays of their own.`,
         bullets: PLAY_IDS.map((id) => `${PLAYS[id].name}: ${PLAYS[id].line}`),
+      },
+      {
+        heading: 'Practice',
+        text: `Each week the team works on one offence, defence or set play, picked at Training ▸ Practice. It is free and it happens before the match. That one gains ${PRACTICE.GAIN} out of ${SHARPEST}, and everything else loses a tenth of what it has. A sharp offence gets better looks and loses fewer passes, a sharp defence does the opposite to the other side, and a sharp set play makes a better shot. Leave it on “Work through the game plan” and they take whatever in your plan is least sharp, which is what your rivals do. Your pick stays until you change it.`,
       },
       {
         heading: 'Minutes',

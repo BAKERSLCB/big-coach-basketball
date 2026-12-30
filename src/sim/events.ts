@@ -83,6 +83,8 @@ export interface TeamSheet {
   tactics?: import('../match/club/plans').TeamTactics;
   /** The set plays in its book, up to three; none when absent. */
   plays?: readonly import('../match/club/plans').PlayId[];
+  /** How sharp practice has made what it runs; nothing is when absent. */
+  sharp?: import('../match/club/plans').Sharpness;
   /** Up to five on the bench. */
   bench?: RosterEntry[];
   /** How much the bench plays; Standard when absent. */

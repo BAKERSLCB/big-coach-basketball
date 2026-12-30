@@ -1,5 +1,6 @@
 import { registerAllStarSystem } from './allStarCommit';
 import { registerTrainingSystem } from './training';
+import { registerPracticeSystem } from './practice';
 import { registerEconomySystem, registerFinanceSystem } from './economy';
 import { registerFixturesSystem } from './fixtures';
 import { registerPlayerMatchSystem } from './matchday';
@@ -20,6 +21,7 @@ import { registerUnlockSystem } from './unlocks';
 export function registerGameSystems(): () => void {
   registerAllStarSystem();
   registerTrainingSystem();
+  registerPracticeSystem();
   registerEconomySystem();
   const unregisterFinance = registerFinanceSystem();
   registerFixturesSystem();

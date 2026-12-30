@@ -1,6 +1,6 @@
 // src/ui/dockTabs.ts — the segments at the top of each dock tab's sheet (#1377,
 // docs/specs/club-dock.md). SQUAD's Players / Recruit is squadTabs (screens/squad.ts);
-// these are the other three: TRAINING (Drills · Kit bag), MATCHDAY (Lineup ·
+// these are the other three: TRAINING (Drills · Practice · Kit bag), MATCHDAY (Lineup ·
 // Minutes · Game plan) and SEASON (Events · Fixtures · Ladder · Leaders · History). Each segment is a screen key
 // the dock registers (main.ts), so a tap opens it through nav.open ('ui:openScreen') and
 // this module needs no screen modules. The look is Squad / Recruit's: the main switch.
@@ -10,7 +10,7 @@ import { getState } from '../core/state';
 import { clubLoopOn } from '../systems/clubLoop';
 import { segmented, type SegItem } from './dom';
 
-export type TrainingSeg = 'training' | 'kitbag';
+export type TrainingSeg = 'training' | 'practice' | 'kitbag';
 export type MatchdaySeg = 'lineup' | 'minutes' | 'plan';
 export type SeasonSeg = 'events' | 'fixtures' | 'ladder' | 'leaders' | 'history';
 
@@ -21,6 +21,7 @@ export type SeasonSeg = 'events' | 'fixtures' | 'ladder' | 'leaders' | 'history'
 export function trainingSegs(loop: boolean): readonly SegItem<TrainingSeg>[] {
   return [
     loop ? { id: 'training', label: 'Drills', title: 'The weekly focus and the drills' } : { id: 'training', label: 'Training', title: 'The weekly focus' },
+    { id: 'practice', label: 'Practice', title: 'What the team works on each week' },
     ...(loop ? [{ id: 'kitbag' as const, label: 'Kit bag', title: 'Gear your players can wear' }] : []),
   ];
 }
@@ -45,7 +46,7 @@ function dockSegs<T extends string>(items: readonly SegItem<T>[], selected: T, l
   return seg.el;
 }
 
-/** DRILLS / KIT BAG at the left of TRAINING's header. */
+/** DRILLS / PRACTICE / KIT BAG at the left of TRAINING's header. */
 export function trainingTabs(selected: TrainingSeg): HTMLElement {
   return dockSegs(trainingSegs(clubLoopOn(getState())), selected, 'Training', 'nrl-training-tabs');
 }

@@ -207,6 +207,9 @@ A career from the rugby league game does not open here.
 - **Set plays for every club.** Take up to three of the six into a match on Matchday ▸ Game plan, where each says whether it suits
   your five. Call a timeout and you can pick the one to run next. Every rival has plays of its own
   ([#123](https://github.com/ch-leon/big-coach-basketball/issues/123)).
+- **Weekly practice.** Pick one offence, defence or set play at Training ▸ Practice and the team gets sharper at it, while the rest
+  slowly fades. Leave it alone and they work through your game plan. Rivals practise too
+  ([#290](https://github.com/ch-leon/big-coach-basketball/issues/290)).
 - **A stronger screen.** Watch the big shorten his steps and fold his arms in. A stocky player
   sinks lower and sets a wider base before the roll ([#212](https://github.com/ch-leon/big-coach-basketball/issues/212)).
 - **Watch the pick and roll.** On a ball screen or Up High, the big man braces and opens a hand when he cuts.
