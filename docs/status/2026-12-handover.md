@@ -1,6 +1,7 @@
 # Handover: match words and the review of the live game (31 December 2026)
 
-For whoever picks this up next, person or agent. The live game is `main` at `9d535545`.
+For whoever picks this up next, person or agent. It was written when the live
+game was `main` at `9d535545`.
 
 ## Where things stand
 
@@ -31,9 +32,10 @@ If the order changes, update [#129](https://github.com/ch-leon/big-coach-basketb
 
 | Fix | Start here |
 | --- | --- |
-| Money pop-up over TIP OFF | `src/ui/weekStart.ts`: a tap while the money counts calls `showReceipt()`, and it closes only on a screen change, which a match is not |
+| Money pop-up over TIP OFF | `src/ui/weekStart.ts`: a tap while the money counts calls `showReceipt()`. The pop-up then stays for `receiptHold` (4 seconds) unless it is tapped away or the screen changes, and a match opening does not count as a screen change |
 | Late winner | `FULL_TIME_BEAT_MS` in `src/scenes/clubMatch.ts`; the bench's run is `benchRush` in `src/match/hoops/view/ending.ts` |
 | The whole finish | `REEL` in `src/match/hoops/highlights/moments.ts`: `closingShare` caps the late plays and a miss counts only inside `lastShots` |
+| Say it's the grand final | The tip-off card is `src/match/hoops/view/scoutCard.ts`, made in `src/scenes/clubMatch.ts`. The match lab uses the same card |
 | Your side on the scoreboard | `src/match/hoops/view/scoreboard.ts` |
 | Report label | `resultTag` in `src/ui/screens/matchReport.ts` |
 | Shared surnames | the surname list in `src/content/au.ts` |
@@ -47,8 +49,8 @@ If the order changes, update [#129](https://github.com/ch-leon/big-coach-basketb
 - **A long simulated career** comes from `scripts/soak.ts`. The [staff money report](2026-12-staff-money.md) has a command to copy. Its simulated
   coaches don't let anyone go to make room for a better player, so be careful what you conclude about signings.
 - **A whole season in a browser** is `npm run e2e:club`. Run it before merging anything that changes a week, a match or a season's end.
-- **A fast script sees things a person won't.** Several first findings in the review were wrong for that reason. Try the claim by hand,
-  or with a second seed, before writing it down.
+- **A scripted coach is not a person.** Several first findings in the review were wrong because of what the script never did, or because
+  too few careers were run. Try the claim by hand, or with more seeds, before writing it down.
 
 ## Not checked
 

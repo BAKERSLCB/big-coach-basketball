@@ -123,7 +123,7 @@ names are written and never shown. Start with eight cards, for looks only, so re
 ### 5. Give the club the match's voice (new)
 
 The big match words work because each is one crisp thing. On five of the 17 club screens measured, more than half the letters are
-under 12 pixels, and no club lettering is over 19. The match words are at least 39 on the same phone. Worst first:
+under 12 pixels, and no club lettering is over 19. The big match words start at 39 to 51 on the same phone. Worst first:
 
 - **Ladder.** The top three of eight clubs fit on a big phone and one on a small phone. Finish 4th, the last finals place, and
   you have to scroll to find yourself.
