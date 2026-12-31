@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-28
+Last updated: 2026-12-31
 
 The [whole game plan](../plans/2026-12-basketball-whole-game.md) holds the reasoning and the
 [build order](https://github.com/ch-leon/big-coach-basketball/issues/129) holds the order. This page is
@@ -29,6 +29,10 @@ the short version. The rugby league game's roadmap is in
 4. **Launch**: name, app ids, hosting, prices and store builds.
 
 ## Open
+
+[What to do next](../status/2026-12-whats-next.md), a review of the live game on 31 December 2026, proposes small
+fixes before the first full season on a phone, then the last shot and rivals who fight back. Its order waits on
+Leon (N1 to N6).
 
 Leon agreed W1 to W4 on 24 December 2026. W5 (the name, careers restarting) and W6 (when careers must
 be kept) wait on him: [working assumptions](../plans/2026-12-basketball-whole-game.md#working-assumptions).
