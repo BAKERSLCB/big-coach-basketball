@@ -123,6 +123,15 @@ A career saved before that takes the new names when it opens (`currentClubNamesP
   squad is not touched, and a club's trades together may move its best five, or its whole squad, by no
   more than that rating in all (its fixed regular is not counted). Later signings lean the same way (`SUIT_WEIGHT` in
   `systems/rivals.ts`), choosing between men of one position.
+- **Surnames · 31 December 2026 · [#301](https://github.com/ch-leon/big-coach-basketball/issues/301).** Most of the
+  opening catalogue shares 60 surnames, so a headline or a call could be about either side's man. When a career
+  opens (`nameClubs` in `openingAllocation.ts`), no club has two men of one surname, and no rival or free agent has
+  one from the coach's squad. A man who would takes another from the shared names for that career, about 55 of
+  the 292 dealt. His first name, looks, shirt and play are the catalogue's, and the captain, the rivals' fixed
+  regulars and anyone with a surname of his own keep theirs. Over 300 new careers, clubs sharing a surname with the coach's squad went
+  from 5,621 of 6,900 to none. Men who arrive later can still share one, so in a match two men with the
+  same surname get an initial, or the whole name when that is the same too (`tellApart` in `match/club/sheets.ts`).
+  A career already under way keeps its names.
 - **Scouting.** How a rival plays shows once the Film Room is level 2, or once you have met this season.
   Level 3 also shows the plan they turn to when well behind, and what sets it off. Before level 2 the next-match card, the Plan screen and its squad page say it is not known.
 - **The main rival** (`systems/rivalry.ts`). Lose a finals match and that club is your main rival. A loss by

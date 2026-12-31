@@ -159,8 +159,8 @@ export function hoopsLayout(vp: Viewport, safe: Insets = NO_INSETS, density = 1,
   return finish(vp, 'landscape', board, court, panel, d, zoomFor(court.w, court.h, d));
 }
 
-/** A club match: the score floats over the top left corner, and the panel is a sheet from the right that is only there when it is opened. */
-const FULL = { edge: 8, board: 380, sheet: 320 } as const;
+/** A club match: the score floats over the top left corner, wide enough for the star on the coach's side and the word FOULS, and the panel is a sheet from the right that is only there when it is opened. */
+const FULL = { edge: 8, board: 480, sheet: 320 } as const;
 function fullLayout(vp: Viewport, safe: Insets, d: number): HoopsLayout {
   const w = Math.max(0, vp.w - safe.left - safe.right);
   const board: Rect = { x: safe.left, y: safe.top + FULL.edge, w: Math.min(w, FULL.board), h: BOARD_LANDSCAPE };

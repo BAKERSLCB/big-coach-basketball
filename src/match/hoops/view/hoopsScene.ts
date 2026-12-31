@@ -502,6 +502,11 @@ export class HoopsScene extends Phaser.Scene {
     this.drawPopups(delta, prev, cur, alpha);
   }
 
+  /** The bench is running on to a late winner. With motion reduced they are there already. */
+  protected get rushing(): boolean {
+    return !!this.rush && !this.calm;
+  }
+
   /** Leave the court free for the play or the one call already on it. */
   get captionBusy(): boolean {
     return this.fx.captioning || this.stage.ctx.snap.ball.kind === 'shot' || this.popups.some(p => p.text.visible);

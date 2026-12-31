@@ -626,11 +626,17 @@ The scoreboard has room for 14 letters of a side's name (`nameRoom`): upright on
 own over the fouls and the score. A longer one is cut to its last word, or to its first when both
 sides end the same (`boardNames`), so Ceduna Oysters are Oysters.
 
+**In a club match · 31 December 2026 · [#301](https://github.com/ch-leon/big-coach-basketball/issues/301).** The board shows three letters
+a side, so a star on a dark chip marks the coach's club: the home side is always on the left and his changes
+sides. Team fouls are the word over three dots, one for each before free throws (`foulDots`), and the chip
+turns yellow in the penalty. There is no figure: beside the score `F0` and `0` read as one number.
+The count is in its label for a screen reader. The lab's board says `F` for the same dots and has no star.
+
 ## Highlights
 
 Built for [#35](https://github.com/ch-leon/big-coach-basketball/issues/35), under
 `src/match/hoops/highlights/`. The panel offers **Full match**, **Highlights** (about a
-minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.test.ts`.
+minute and a half, or two for a close one) and **Result only**. Tests: `tests/match/hoops/highlights.test.ts`.
 
 | File | What it does |
 | --- | --- |
@@ -647,6 +653,14 @@ minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.tes
   the rest until the reel is full (97 seconds). A basket is worth more for capping a run
   of eight or more, taking the lead, drawing level, coming off a steal, finishing
   a lob, a dunk, an and one, a three, a fast break or beating the buzzer, and a little more each quarter.
+- **A close finish is shown whole · 31 December 2026 · [#301](https://github.com/ch-leon/big-coach-basketball/issues/301).**
+  Once the sides are within three points (`REEL.tight`) with 30 seconds left or less (`REEL.decider`), nothing
+  more is cut: it plays from the possession before to the horn (`decider`). If they only come within three
+  later, it starts at that basket. It is added last and on top of the 97 seconds, so the rest of the
+  match loses nothing. It is the end of the last period: a fourth quarter that goes to overtime is picked
+  like any other.
+  Red against Blue, seeds 1 to 200: 82 matches ended close enough and run a median 28 seconds longer, 124
+  seconds in all and at most 146. The other 118 are unchanged, at a median of about 96.
 - **A normal scoring clip** starts at most 5.5 seconds before the basket, within the
   possession, and ends 1.6 seconds after. Two clips within two seconds play as one.
 - **Defensive plays · 28 December 2026 · [#259](https://github.com/ch-leon/big-coach-basketball/issues/259).**
@@ -704,7 +718,9 @@ minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.tes
   of those 15 seconds. An equaliser, a lead since lost and a score before overtime
   cannot trigger it. Use the actual occupants of the winning bench after substitutions,
   leave injured and fouled-out players in place and omit unregistered stand-ins.
-- The run fits the existing 1.6 seconds before the full-time card. The camera includes
+- The run itself takes up to about a second and a half. In a club match the full-time card then waits until 3.2
+  seconds after the horn, so the celebration is seen ([#301](https://github.com/ch-leon/big-coach-basketball/issues/301)).
+  Any other finish keeps its 1.6 seconds (`match/club/fullTime.ts`). The camera includes
   the ball, scorer and arriving reserves. Nobody is added to the simulation. An ordinary
   win keeps its usual finish. Result only can go straight to the card. A save made at
   the final horn opens there immediately.

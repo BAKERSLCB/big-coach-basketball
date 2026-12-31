@@ -1,5 +1,6 @@
 /* One scout card over the court. Keep the report and its controls within a thumb's reach. */
 .ht-card.ht-teams { padding: 5px 10px; overflow-wrap: anywhere; background: #0d1222; line-height: 1.18; }
+.ht-teams .ht-bill[data-occasion='final'] { margin: -5px -10px 5px; }
 .ht-teams .ht-title { font-size: 14px; text-align: left; margin-top: 6px; }
 .ht-teams .ht-line { display: block; margin-top: 3px; padding-top: 2px; }
 .ht-teams .ht-label { margin-right: 8px; }
@@ -8,7 +9,14 @@
 .ht-teams .ht-buttons button { flex: 1; }
 .ht-card.ht-teams .hl-btn { font: 700 14px/1.1 var(--nrl-f-label); }
 .hf-top { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.hf-heading { border-left: 5px solid var(--hf-kit); padding-left: 8px; }
+/* Upright it has a line of its own; on its side it is two short ones by the button. */
+.hf-top .ht-bill { flex: 1 0 100%; order: -1; margin: 0; }
+.hf-top:has(.ht-bill) { flex-wrap: wrap; }
+@media (min-width: 561px) {
+  .hf-top:has(.ht-bill) { flex-wrap: nowrap; }
+  .hf-top .ht-bill { flex: none; order: 0; flex-direction: column; align-items: flex-end; margin: 0 6px 0 auto; }
+}
+.hf-heading { min-width: 0; border-left: 5px solid var(--hf-kit); padding-left: 8px; }
 .hf-heading span { display: block; font: 700 12px/1.25 var(--nrl-f-label); text-transform: uppercase; letter-spacing: 0.1em; color: #ffa464; }
 .hf-heading bdi { font: 400 17px/1.25 var(--nrl-f-display); letter-spacing: -0.025em; }
 .hf-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--nrl-raised); }

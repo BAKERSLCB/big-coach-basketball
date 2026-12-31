@@ -2,7 +2,7 @@
 // watching. A pure function of its record: it scores baskets and defensive stops, and in a close last
 // minute every play, then fills about a minute and a half with the best of them. What it
 // must show goes in first, then the best of each quarter, so the story isn't all one
-// spell, then whatever is left by how good it was. Nothing here reaches the sim.
+// spell, then whatever is left by how good it was. A close finish plays whole, on top. Nothing here reaches the sim.
 import { TICK_S } from '../../core/engine';
 import { otherSide, type Side } from '../court';
 import type { HoopsEvent } from '../snapshot';
@@ -33,6 +33,9 @@ export const REEL = {
   closingShare: 48,
   /** With this long left, a miss that could have drawn level or gone ahead is a play too. */
   lastShots: 15,
+  /** Once the sides are within `tight` points with this long left or less, nothing more is cut: it plays through to the horn, on top of `target`. */
+  decider: 30,
+  tight: 3,
   /** Up to the horn and the crowd after it. */
   finish: 2.5,
   /** Points without reply that make a run. */
@@ -301,6 +304,20 @@ function takes(m: MatchRecord): { must: Take[]; closing: Take[]; rest: Take[] } 
   return { must, closing, rest };
 }
 
+/** The end of a match still in doubt, whole: from `decider` seconds left, or from the points that first bring the sides within `tight` after that. */
+export function decider(m: MatchRecord): Clip | null {
+  const last = (k: Mark): boolean => k.quarter === m.periods && k.game <= REEL.decider;
+  const near = (k: Mark): boolean => Math.abs(k.score.home - k.score.away) <= REEL.tight;
+  // The clock runs or stands between two events, never faster, so counting on from the one before is never late.
+  const before = m.marks[m.marks.findIndex(last) - 1];
+  const at = before?.quarter === m.periods && near(before) ? before.tick + ticks(before.game - REEL.decider)
+    : m.marks.find((k) => last(k) && near(k))?.tick;
+  if (at === undefined || at >= m.ticks) return null;
+  // Led into as a basket is: from the possession, or `lead` seconds before.
+  const trip = m.events.filter((e) => e.kind === 'possession' && e.tick < at).pop()?.tick ?? 0;
+  return { from: Math.max(trip, at - ticks(REEL.lead)), to: m.ticks, why: ['closing'] };
+}
+
 /** Where the highlights stop for the coach (spec §8): each quarter break, and once a half when the other side is on a run. */
 export interface Stop {
   tick: number;
@@ -359,7 +376,9 @@ export function pickMoments(m: MatchRecord, also: readonly Clip[] = []): Clip[] 
     if (t) add(t, REEL.target);
   }
   for (const t of best) add(t, REEL.target);
-  return reel;
+  // Last, so a close finish costs the rest of the match nothing.
+  const end = decider(m);
+  return end ? joinClips([...reel, end]) : reel;
 }
 
 /**

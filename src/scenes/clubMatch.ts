@@ -13,6 +13,8 @@ import { Runner, TICK_S } from '../match/core/engine';
 import { clubEvents, clubFactory, clubResult, matchClock, type ClubSim } from '../match/club/match';
 import { openingFives } from '../match/club/openingFive';
 import { firstBasketCandidates, isFirstBasket } from '../match/club/firstBasket';
+import { fullTimeBeat } from '../match/club/fullTime';
+import { matchOccasion } from '../match/club/occasion';
 import { OffBall } from '../match/hoops/view/offBall';
 import { matchKits } from '../match/club/kits';
 import type { CallInput, PlanInput, TeamTactics } from '../match/club/plans';
@@ -55,8 +57,6 @@ export interface ClubMatchData {
 
 /** The resume record is written this often, seconds of match time. */
 const SAVE_EVERY_S = 2;
-/** The winners celebrate this long before the full-time card, ms. */
-const FULL_TIME_BEAT_MS = 1600;
 /** Up from black as the highlights jump, ms. */
 const CUT_MS = 180;
 /** The sheet at a break waits for the call of a basket on the horn, but never longer than this, ms. */
@@ -154,7 +154,7 @@ export class ClubMatchScene extends HoopsScene {
     document.body.classList.add(MATCH_ACTIVE_CLASS);
     const { fixture, home, away, live } = this.match;
     const [homeTag, awayTag] = teamTags(home.name, away.name);
-    this.board = new Scoreboard(this.venue.identity, { home: homeTag, away: awayTag });
+    this.board = new Scoreboard(this.venue.identity, { home: homeTag, away: awayTag }, live.planSide);
     this.strip = new BannerStrip();
     this.ticker = new Ticker();
     this.booth = new SoundBooth(matchSound());
@@ -192,7 +192,8 @@ export class ClubMatchScene extends HoopsScene {
     if (live.resumeAt) {
       this.skipping = true;
       this.runner.seek(live.resumeAt);
-      if (this.runner.finished) this.finishedMs = FULL_TIME_BEAT_MS;
+      // He has seen the end of it: straight to the card.
+      if (this.runner.finished) this.finishedMs = Infinity;
       this.skipping = false;
       const { cur } = this.runner;
       bus.emit('match:resumed', { fixture, events: clubEvents(home, away, this.sides, this.runner.history), t: matchClock(cur), quarter: cur.clock.quarter });
@@ -200,6 +201,7 @@ export class ClubMatchScene extends HoopsScene {
       const mine = live.planSide, theirs = mine === 'home' ? 'away' : 'home';
       this.scout = new ScoutCard(this.sides[theirs].name, scoutReport(this.sides[mine], this.sides[theirs], facilityLevel(getState(), 'videoRoom')), () => this.watching.start());
       this.scout.plan(this.panel.tiles());
+      this.scout.occasion(matchOccasion(getState(), fixture));
       this.parts.push(this.scout);
     }
     this.savedTick = this.runner.tick;
@@ -263,7 +265,7 @@ export class ClubMatchScene extends HoopsScene {
     if (this.hint.sync(this.reported || calling ? null : this.watching.waiting)) this.saveProgress();
     if (!r.finished || this.reported) return;
     this.finishedMs = (this.finishedMs ?? 0) + delta;
-    if (this.finishedMs >= FULL_TIME_BEAT_MS) this.report(false);
+    if (this.finishedMs >= fullTimeBeat(this.rushing)) this.report(false);
   }
 
   /** The coach changes what his side runs; the match takes it on this tick, and a resumed or skipped one does too. */

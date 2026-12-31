@@ -70,6 +70,13 @@ A career from the rugby league game does not open here.
 
 ## Recently added
 
+- **Close games to the horn.** When it is within three points with 30 seconds left, Highlights
+  stops cutting and plays it out. If your bench runs on for a late winner, the full-time card waits
+  until they have had their moment. The card before the tip says which match it is, with a gold strip
+  for a grand final or a Cup final. A star marks your club on the scoreboard, home or away, and team
+  fouls are dots beside the word. In a new career nobody else has a surname from your squad
+  ([#301](https://github.com/ch-leon/big-coach-basketball/issues/301)).
+
 - **THREE!** The big plays now get big words: threes, dunks, blocks, and-ones, foul-outs
   and the shot clock, with the player's name underneath. Orange is good news for your side,
   blue isn't. Steals, twos and fouls get a small tag over the player, and the scoreboard,
@@ -281,7 +288,7 @@ A career from the rugby league game does not open here.
 - **The court fills the screen.** The score is top left, Coach is bottom left with your calls, and pause, speed and Skip are bottom right. You set
   offence and defence before the tip, between quarters and in a timeout, with your five's fouls and legs beside them and a line on what each choice does.
   Sound, slow motion and how to watch are in Settings, and behind pause with Save and exit ([#291](https://github.com/ch-leon/big-coach-basketball/issues/291)).
-- **Matches open in Highlights.** About a minute and a half, stopping for you at the breaks and once a half when they are
+- **Matches open in Highlights.** About a minute and a half, or two when it is close, stopping for you at the breaks and once a half when they are
   on a run. Full match and Result only are in Settings and behind pause, and your choice is kept. Play Week no longer stops for a decision that can
   wait or a mission offer running out; both are still marked on the dock ([#100](https://github.com/ch-leon/big-coach-basketball/issues/100)).
 - **Timeouts and coach's calls, in the match.** A timeout stops the clock, rests legs a little, ends a run and lets the

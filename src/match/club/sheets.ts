@@ -270,6 +270,17 @@ export const INJURY_CHANCE = 0.022;
 export const injuryChance = (entry: Pick<RosterEntry, 'injuryRisk' | 'traits'>, rate: number): number =>
   INJURY_CHANCE * ((entry.injuryRisk ?? 20) / 20) * rate * (entry.traits?.some((t) => t.id === 'injuryProne') ? 1.6 : 1);
 
+/** Two men on the floor with one surname go by an initial as well, or by the whole name when that is the same too. */
+function tellApart(men: readonly SideMan[]): void {
+  const known = men.filter((m) => m.entry);
+  const shared = (names: readonly string[]) => (name: string): boolean => names.indexOf(name) !== names.lastIndexOf(name);
+  const same = shared(known.map((m) => m.sheet.name));
+  const twice = known.filter((m) => same(m.sheet.name));
+  const initialled = twice.map((m) => `${m.entry!.name.trim()[0]}. ${m.sheet.name}`);
+  const still = shared(initialled);
+  twice.forEach((m, i) => { m.sheet.name = still(initialled[i]!) ? m.entry!.name : initialled[i]!; });
+}
+
 /** Both club sheets as the match plays them. Each club has its own set of shirts. `injuryRate` is × the injury chance (the difficulty's). */
 export function hoopsSides(home: TeamSheet, away: TeamSheet, edge?: DifficultyEdge, injuryRate = 1): HoopsSides {
   const legacy = new Set<number>();
@@ -292,5 +303,7 @@ export function hoopsSides(home: TeamSheet, away: TeamSheet, edge?: DifficultyEd
   };
   const [h, hm] = build(home, 'home');
   const [a, am] = build(away, 'away');
-  return { home: h, away: a, men: [...hm, ...am] };
+  const men = [...hm, ...am];
+  tellApart(men);
+  return { home: h, away: a, men };
 }

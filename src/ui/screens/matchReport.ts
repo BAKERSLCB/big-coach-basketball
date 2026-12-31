@@ -386,10 +386,14 @@ function whyLost(reasons: readonly LossReason[], onReason?: (screen: ReasonScree
     }));
 }
 
+/** "Week 12 · League · round 6", breaking only after a dot. */
+const tagParts = (also: string): (HTMLElement | string)[] => also.split(' · ').flatMap((part, i, all) =>
+  i < all.length - 1 ? [el('span', { class: 'nrl-rp-tag-part', text: `${part} ·` }), ' '] : [el('span', { class: 'nrl-rp-tag-part', text: part })]);
+
 /** The result pill (Win by 6 green; a loss neutral: losing is not an error). `also` follows it ("· Round 2"). */
 function resultTag(h: NonNullable<MatchReport['headline']>, also = ''): HTMLElement {
   return el('span', { class: 'nrl-rp-tag', attrs: { 'data-kind': h.kind } },
-    el('span', { class: 'nrl-rp-tag-word', text: h.text }), ...(also ? [el('span', { text: `\u00a0· ${also}` })] : []));
+    el('span', { class: 'nrl-rp-tag-word', text: h.text }), ...(also ? [el('span', {}, '\u00a0· ', ...tagParts(also))] : []));
 }
 
 /** A pill on the full-time card (43): no dot; its class kept for the checks that look for one. */
@@ -975,8 +979,9 @@ export const REPORT_CSS = `
   width: 100%; height: 100%; max-width: 1000px; max-height: 560px; padding: 14px 18px; border-radius: 16px; background: var(--nrl-navy); box-shadow: inset 0 0 0 1px var(--nrl-line);
 }
 .nrl-report { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr); gap: 20px; }
-.nrl-rp-head .nrl-rp-tag { min-width: 0; white-space: normal; }
-.nrl-rp-head .nrl-rp-tag-word { flex: none; }
+/* One run of text here, so a long round wraps in the pill rather than squeezing against the result. */
+.nrl-rp-tag-part { white-space: nowrap; }
+.nrl-rp-head .nrl-rp-tag { display: block; min-width: 0; padding-block: 5px; line-height: 1.35; white-space: normal; text-align: center; text-wrap: balance; }
 @media (min-width: 561px) and (max-width: 720px) {
   .nrl-rp-head { gap: 4px; }
   .nrl-rp-head .nrl-rp-title { flex-basis: min-content; }

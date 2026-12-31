@@ -742,7 +742,7 @@ would keep him resting, orange once it wants him off.
 - **Scoreboard:** score, quarter, game clock, shot clock, team fouls, timeouts left.
 - **Foul trouble and legs** show on the bench strip, where substitutions are made.
 
-- **How much of it.** Full match, Highlights (about 90 seconds of its best moments) or
+- **How much of it.** Full match, Highlights (about 90 seconds of its best moments, and a close finish whole) or
   Result only: the same match whichever is chosen. How the moments are picked is in
   [basketball-art.md](basketball-art.md#highlights).
 
@@ -764,6 +764,11 @@ appears under the five and in News so a toast cannot cover the players. Only a p
 matches that side's recorded captain gets **CAP**. The switch and reduced motion show the
 settled poses. Result only and returning to the fixture skip the introduction. At tick zero the
 scout report itself still comes back, even when the saved match has no calls or plan changes.
+
+**Which match it is · 31 December 2026 · [#301](https://github.com/ch-leon/big-coach-basketball/issues/301).**
+The card names the match (`match/club/occasion.ts`). A round, a semi final or a trial has two short lines beside
+the club's name: the week, and the competition with its round. A Grand Final, the Open Cup final and every
+Champions Series game have a gold strip across the top instead. The words are the fixture's own, as on the calendar.
 The return marker is part of the handoff to the scene, with no new field in a save.
 
 Before the tip the lab shows a card about the other side, from the two team sheets alone

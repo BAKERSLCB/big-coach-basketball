@@ -138,7 +138,7 @@ export const CLUB_PAGES: readonly GuidePage[] = [
       {
         heading: 'Advancing further',
         bullets: [
-          'Play Week starts the club fixture when one is scheduled. It opens in Highlights: about a minute and a half, stopping for you at the breaks. Full match and Result only are in Settings and behind pause, and the game remembers which you like. Set your offence and defence before the tip and between quarters.',
+          'Play Week starts the club fixture when one is scheduled. It opens in Highlights: about a minute and a half, or two when it is close, stopping for you at the breaks. Full match and Result only are in Settings and behind pause, and the game remembers which you like. Set your offence and defence before the tip and between quarters.',
           `A long advance stops early when something needs you: nobody fit to play (sign someone or the round is forfeited), an injury, a contract about to run out, a decision card in the inbox, or money: the week the balance goes into the red, and the week the balance passes the ${fmtMoney(ECON.FORCED_SALE_FLOOR)} floor (not every week in the red). A negative balance does not sell a player.`,
         ],
       },
