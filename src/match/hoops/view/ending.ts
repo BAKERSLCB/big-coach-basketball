@@ -75,17 +75,38 @@ export function benchRush(s: HoopsSnapshot, history: readonly HoopsEvent[], seat
   return null;
 }
 
+const RUN_SECONDS = 1.09;
+const BRAKE = .8;
+
+// Share the braking steps between profile, front and a change of shoulder.
+// Each view lasts just over 72 ms so it still reads at 15 Hz.
+function turnToCheer(p: HooperPicture, left: boolean, t: number): void {
+  if (t < BRAKE || (p.view !== 'back' && p.left === left)) return;
+  const turn = (t - BRAKE) / (1 - BRAKE);
+  if (turn < 1 / 3) {
+    if (p.view === 'back') p.view = 'side';
+    return;
+  }
+  p.view = 'front';
+  if (p.left !== left) {
+    // Keep the torso over the planted foot on both sides of the mirror.
+    p.pivot = true;
+    if (turn >= 2 / 3) p.left = left;
+  }
+}
+
 export function rushPose(r: Runner, seconds: number) {
-  const t = Math.max(0, Math.min(1, (seconds - r.delay) / 1.09));
+  const t = Math.max(0, Math.min(1, (seconds - r.delay) / RUN_SECONDS));
   // A short push-off and two short steps to brake. Count strides by distance.
-  const u = t < .2 ? t * t / .32 : t > .8 ? 1 - (1 - t) ** 2 / .32 : (t - .1) / .8;
-  const lift = seconds - r.delay - 1.09;
+  const u = t < .2 ? t * t / .32 : t > BRAKE ? 1 - (1 - t) ** 2 / .32 : (t - .1) / .8;
+  const lift = seconds - r.delay - RUN_SECONDS;
   const cheer = lift < .09 ? 0 : lift < .2 ? 2 : r.man % 2 ? 4 : 1;
   const picture: HooperPicture = { anim: 'celebrate', frame: cheer, view: 'front', left: r.left, ball: false, moving: false };
   if (t < 1) {
     picture.anim = t === 0 ? 'idle' : 'run';
     picture.frame = cycleFrame('run', u * r.distance / ANIM.strideM);
     faceToward(r.dx, r.dy, picture);
+    turnToCheer(picture, r.left, t);
   }
   return { x: r.x + r.dx * u, ground: r.ground + r.dy * u, picture };
 }

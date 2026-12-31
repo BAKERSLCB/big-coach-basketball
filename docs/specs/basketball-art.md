@@ -704,6 +704,11 @@ minute and a half) and **Result only**. Tests: `tests/match/hoops/highlights.tes
   of those 15 seconds. An equaliser, a lead since lost and a score before overtime
   cannot trigger it. Use the actual occupants of the winning bench after substitutions,
   leave injured and fouled-out players in place and omit unregistered stand-ins.
+- Keep each runner facing down his lane until the last two steps. As he slows, turn
+  from a back view through profile to the front. Let him plant before changing shoulders
+  to face the scorer. His head and arms turn with his shirt. Keep each intermediate
+  view long enough to read at 15 frames per second
+  ([#289](https://github.com/ch-leon/big-coach-basketball/issues/289)).
 - The run fits the existing 1.6 seconds before the full-time card. The camera includes
   the ball, scorer and arriving reserves. Nobody is added to the simulation. An ordinary
   win keeps its usual finish. Result only can go straight to the card. A save made at

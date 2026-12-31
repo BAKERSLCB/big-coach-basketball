@@ -124,6 +124,40 @@ describe('the last lead at the final horn (#235)', () => {
     expect(rush.aim.y).toBeCloseTo(scorer.ground);
   });
 
+  it.each([
+    { dx: -40, dy: -60, left: false, path: ['back<', 'side<', 'front<', 'front>'] },
+    { dx: 40, dy: -60, left: true, path: ['back>', 'side>', 'front>', 'front<'] },
+    { dx: -40, dy: -60, left: true, path: ['back<', 'side<', 'front<'] },
+    { dx: 80, dy: 5, left: true, path: ['side>', 'front>', 'front<'] },
+    { dx: 80, dy: 5, left: false, path: ['side>', 'front>'] },
+  ])('turns through the last strides from ($dx, $dy) towards left=$left, even at 15 Hz', ({ dx, dy, left, path }) => {
+    const r = { dx, dy, left, x: 20, ground: 200, man: 7, delay: .26, distance: 8 };
+    const at = (t: number) => rushPose(r, r.delay + t);
+    // Sample different phases of the display clock. A one-frame bridge
+    // can disappear altogether when a phone skips a couple of frames.
+    for (const hz of [15, 60]) for (const offset of [0, .33, .67]) {
+      const seen: string[] = [];
+      let previous;
+      for (let i = 0; i + offset < .45 * hz; i++) {
+        const p = at(.75 + (i + offset) / hz).picture;
+        const key = p.view + (p.left ? '<' : '>');
+        if (key !== seen[seen.length - 1]) seen.push(key);
+        if (previous && previous.left !== p.left) {
+          expect(previous.pivot).toBe(true);
+          expect(p.pivot).toBe(true);
+        }
+        previous = p;
+      }
+      expect(seen).toEqual(path);
+    }
+    expect(at(0)).toMatchObject({ x: r.x, ground: r.ground, picture: { anim: 'idle' } });
+    expect(at(1.08).picture.anim).toBe('run');
+    expect(at(1.1)).toMatchObject({ x: r.x + dx, ground: r.ground + dy,
+      picture: { anim: 'celebrate', frame: 0, view: 'front', left } });
+    expect(at(1.2).picture.frame).toBe(2);
+    expect(rushPose(r, 1.6)).toEqual(rushPose(r, 100));
+  });
+
   it('keeps an arriving away bench clear of a crowded sideline', () => {
     const { s, make, end, seats } = ending('away');
     const occupied = [[54, 111], [79, 190], [200, 140], [223, 192], [81, 113],
