@@ -38,7 +38,7 @@ If the order changes, update [#129](https://github.com/ch-leon/big-coach-basketb
 | Say it's the grand final | The tip-off card is `src/match/hoops/view/scoutCard.ts`, made in `src/scenes/clubMatch.ts`. The match lab uses the same card |
 | Your side on the scoreboard | `src/match/hoops/view/scoreboard.ts` |
 | Report label | `resultTag` in `src/ui/screens/matchReport.ts` |
-| Shared surnames | the surname list in `src/content/au.ts` |
+| Shared surnames | a new club's players are dealt by `src/content/career/openingAllocation.ts` from the fixed list in `players.v1.ts` beside it |
 | iPhone tip | `whenTutorialDone` in `src/ui/tutorial.ts` is asked before the guide has started, so it shows at once |
 | Icon | `scripts/gen-icons.mjs`; the unused drawing is in `docs/design/big-coach/assets/family/` |
 

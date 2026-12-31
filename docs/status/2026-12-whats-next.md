@@ -58,7 +58,7 @@ renews, signs, trains, builds, runs drills, picks his best five and sets a game 
 | **Say it's the grand final** | The tip-off card for a grand final or a Cup final looks the same as a trial's and never says what the match is. |
 | **Mark your side on the scoreboard** | The home club is always on the left, so yours swaps sides when you play away. Fouls sit against the score and read like "FO 0". |
 | **Stop the report's label printing over itself** | It happens when the result and the round make a long line, such as "Loss by 6, Week 12, round 6". |
-| **Fewer shared surnames** | There are 60 surnames, and 147 of 184 rival clubs had one in common with the coach's squad. Headlines read as if they are about the wrong man. |
+| **Fewer shared surnames** | Most players share the same 60 surnames, and 147 of 184 rival clubs had one in common with the coach's squad. Headlines read as if they are about the wrong man. |
 
 **Playing on an iPhone?** Add the game to the home screen before starting a club, and play only from there.
 [WebKit's published rules](https://webkit.org/tracking-prevention/) let Safari delete a site's saved data after seven days
