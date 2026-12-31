@@ -1,10 +1,10 @@
 // src/match/hoops/view/scoreboard.ts — the broadcast scoreboard (spec §10): both sides and
 // their scores with a mark on the side that has the ball, the quarter, the game clock and
-// the shot clock, each side's fouls this half (lit once its next one gives free throws), and
+// the shot clock, each side's fouls this half as dots (lit once its next one gives free throws), and
 // under each name a bar for each man on the floor: his legs, with a mark over it in foul trouble.
 // The words come from a pure model of the snapshot, so they are tested without a browser;
 // the DOM strip sits in the layout's board rectangle. A side that can call
-// timeouts has a mark by its name for each it has left this half.
+// timeouts has a mark by its name for each it has left this half. In a club match a star marks the coach's side.
 import { el, mount } from '../../../ui/dom';
 import { periodName } from '../clock';
 import type { Side } from '../court';
@@ -113,6 +113,9 @@ export function boardModel(s: HoopsSnapshot): BoardModel {
   return { home: side('home'), away: side('away'), period, time: clockText(c.game), shot: c.shot === null ? '' : String(Math.ceil(c.shot - 1e-9)), urgent: c.shot !== null && c.shot <= URGENT_S };
 }
 
+/** A dot for each foul a side can give before the next one is free throws. */
+export const foulDots = (): number => Math.max(1, Math.round(HOOPS.foul.bonusAt) - 1);
+
 const STYLE_ID = 'hoops-board-styles';
 
 export class Scoreboard {
@@ -123,20 +126,21 @@ export class Scoreboard {
   private readonly shot = el('span', { class: 'hb-shot' });
   private last = '';
 
-  /** `tags`: three letters a side, where the board floats over the court and has no room for names. */
-  constructor(identity?: CourtIdentity, private readonly tags?: Readonly<Record<Side, string>>) {
+  /** `tags`: three letters a side, where the board floats over the court and has no room for names. `mine`: the coach's side, if one is his. */
+  constructor(identity?: CourtIdentity, private readonly tags?: Readonly<Record<Side, string>>, mine?: Side) {
     ensureStyles();
     const part = (k: Side): { team: HTMLElement; name: HTMLElement; score: HTMLElement; fouls: HTMLElement; stops: HTMLElement; bars: HTMLElement[] } => {
       const crest = identity ? [crestEl(identity, k)] : [];
       const name = el('span', { class: 'hb-name' });
       const score = el('span', { class: 'hb-score' });
-      const fouls = el('span', { class: 'hb-fouls' });
-      fouls.title = 'Team fouls this half';
+      // Dots and no number: beside the score, `F0` and `0` read as one.
+      const fouls = el('span', { class: 'hb-fouls', attrs: { role: 'img' } }, tags ? 'Fouls' : 'F', el('span', {}, ...Array.from({ length: foulDots() }, () => el('i'))));
+      const star = k === mine ? [el('span', { class: 'hb-mine', text: '★', attrs: { role: 'img', 'aria-label': 'Your club' } })] : [];
       const stops = el('span', { class: 'hb-stops' });
       const bars = Array.from({ length: 5 }, () => el('span', { class: 'hb-bar' }, el('i')));
       const legs = el('span', { class: 'hb-legs' }, ...bars);
       legs.title = 'Legs of the five on the floor; a white line over one is foul trouble';
-      return { team: el('div', { class: `hb-team hb-${k}` }, ...crest, name, el('i', { class: 'hb-ball' }), el('i', { class: 'hb-break' }), fouls, score, legs, stops), name, score, fouls, stops, bars };
+      return { team: el('div', { class: `hb-team hb-${k}` }, ...crest, ...star, name, el('i', { class: 'hb-ball' }), el('i', { class: 'hb-break' }), fouls, score, legs, stops), name, score, fouls, stops, bars };
     };
     this.parts = { home: part('home'), away: part('away') };
     this.shot.title = 'Shot clock';
@@ -168,7 +172,9 @@ export class Scoreboard {
       p.name.setAttribute('aria-label', m[k].full);
       p.score.textContent = m[k].score;
       p.team.toggleAttribute('data-ball', m[k].ball);
-      p.fouls.textContent = `F${m[k].fouls}`;
+      p.fouls.title = `Team fouls this half: ${m[k].fouls}`;
+      p.fouls.setAttribute('aria-label', p.fouls.title);
+      [...p.fouls.children[0]!.children].forEach((dot, i) => dot.toggleAttribute('data-on', i < Number(m[k].fouls)));
       p.fouls.toggleAttribute('data-penalty', m[k].penalty);
       const left = m[k].timeouts;
       p.stops.replaceChildren(...Array.from({ length: left ?? 0 }, () => el('i')));
@@ -213,8 +219,13 @@ function ensureStyles(): void {
 .hb-ball { flex: 0 0 auto; width: 6px; height: 6px; margin-left: -1px; border-radius: 50%; }
 .hb-team[data-ball] .hb-ball { background: #ffe14d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
 .hb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; }
-.hb-fouls { color: #fff; flex: 0 0 auto; margin-left: auto; padding: 2px 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.6); font-size: 0.75em; }
+.hb-mine { flex: none; padding: 1px 2px; border-radius: 3px; background: #0d1222; color: #ffe14d; font-size: 0.75em; }
+.hb-fouls { color: #fff; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 3px 0 auto; padding: 2px 4px 3px; text-transform: uppercase; border-radius: 3px; background: rgba(0, 0, 0, 0.6); font-size: 0.75em; }
+.hb-fouls > span { display: flex; gap: 2px; }
+.hb-fouls i { width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
+.hb-fouls i[data-on] { background: #fff; }
 .hb-fouls[data-penalty] { background: #ffe14d; color: #0d1222; }
+.hb-fouls[data-penalty] i[data-on] { background: #0d1222; }
 .hb-score { font: 400 1.25em/1 var(--nrl-f-display); }
 .hb-legs { position: absolute; left: 6px; right: 6px; bottom: 0; display: flex; gap: 2px; }
 .hb-stops { position: absolute; left: 1px; top: 5px; display: flex; flex-direction: column; gap: 3px; }

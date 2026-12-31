@@ -10,15 +10,15 @@ game was `main` at `9d535545`.
 | Big crisp words for the big plays | **Merged and live**, 30 December | [#297](https://github.com/ch-leon/big-coach-basketball/pull/297), closing [#296](https://github.com/ch-leon/big-coach-basketball/issues/296). Undo with `git revert 9d535545` |
 | Leftovers from that work | **Not started.** Three small items, labelled `triage` | [#298](https://github.com/ch-leon/big-coach-basketball/issues/298) |
 | Review of the live game | **Finished.** No game code changed | [What to do next](2026-12-whats-next.md) |
-| What the review proposes | **Nothing built, no issues filed.** Waits on the owner's answers to N1 to N6 | [The questions](2026-12-whats-next.md#for-the-owner-to-decide) |
+| Seven small fixes before a first season | **Built**, 31 December, after the owner's yes to N2 | [#301](https://github.com/ch-leon/big-coach-basketball/issues/301) |
+| The rest of what the review proposes | **Nothing built, no issues filed.** Waits on the owner's answers to the other questions | [The questions](2026-12-whats-next.md#for-the-owner-to-decide) |
 | The winning bench's turn before the cheer | **Someone else's work**, checks green, a draft the owner asked not to merge yet | [#299](https://github.com/ch-leon/big-coach-basketball/pull/299) |
 
 ## What to do next
 
-1. Get the owner's answers to N1 to N6.
-2. If N2 is a yes, file the first list of small fixes as one issue with a "done when" line, then build them. None is meant to change a match
-   result. **Look at #299 first**: it draws the bench's run inside the same 1.6 seconds that the late-winner fix would lengthen.
-   Where to look is below.
+1. Get the owner's answers to the questions still open: N3 to N6.
+2. The first list of small fixes is built ([#301](https://github.com/ch-leon/big-coach-basketball/issues/301)). For a late winner the full-time card now
+   waits 3.2 seconds in a club match, so **#299 has more room for the bench's turn** than the 1.6 seconds it was drawn for.
 3. The owner plays a full season on a phone ([#104](https://github.com/ch-leon/big-coach-basketball/issues/104)). Write down
    what annoyed them and reorder the rest from that.
 4. Then [#114](https://github.com/ch-leon/big-coach-basketball/issues/114), with the match stopping for a last shot as its first
@@ -30,10 +30,12 @@ If the order changes, update [#129](https://github.com/ch-leon/big-coach-basketb
 
 ## Where the small fixes are
 
+The first seven are built ([#301](https://github.com/ch-leon/big-coach-basketball/issues/301)). The last two, for before anyone else gets the link, are not.
+
 | Fix | Start here |
 | --- | --- |
 | Money pop-up over TIP OFF | `src/ui/weekStart.ts`: a tap while the money counts calls `showReceipt()`. The pop-up then stays for `receiptHold` (4 seconds) unless it is tapped away or the screen changes, and a match opening does not count as a screen change |
-| Late winner | `FULL_TIME_BEAT_MS` in `src/scenes/clubMatch.ts`; the bench's run is `benchRush` in `src/match/hoops/view/ending.ts` |
+| Late winner | `fullTimeBeat` in `src/match/club/fullTime.ts`; the bench's run is `benchRush` in `src/match/hoops/view/ending.ts` |
 | The whole finish | `REEL` in `src/match/hoops/highlights/moments.ts`: `closingShare` caps the late plays and a miss counts only inside `lastShots` |
 | Say it's the grand final | The tip-off card is `src/match/hoops/view/scoutCard.ts`, made in `src/scenes/clubMatch.ts`. The match lab uses the same card |
 | Your side on the scoreboard | `src/match/hoops/view/scoreboard.ts` |

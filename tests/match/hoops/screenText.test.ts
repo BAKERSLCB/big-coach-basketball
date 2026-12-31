@@ -9,7 +9,7 @@ import { HoopLabPanel, sidePanelHeight } from '../../../src/match/hoops/lab/pane
 import type { HoopsEvent } from '../../../src/match/hoops/snapshot';
 import { hoopsLayout } from '../../../src/match/hoops/view/layout';
 import { dunkLine, popupFor } from '../../../src/match/hoops/view/popups';
-import { nameRoom } from '../../../src/match/hoops/view/scoreboard';
+import { nameRoom, Scoreboard } from '../../../src/match/hoops/view/scoreboard';
 import { boardNames } from '../../../src/match/hoops/words/teamNames';
 import { FullTimeCard } from '../../../src/match/hoops/view/summary';
 import { CLUBS } from '../../../src/match/hoops/words/clubs';
@@ -51,6 +51,39 @@ describe('the names on the scoreboard', () => {
     expect(boardNames({ home: 'Redcliffe Reapers', away: 'Bendigo Reapers' })).toEqual({ home: 'Redcliffe', away: 'Bendigo' });
     expect(boardNames({ home: 'Hoop Dreams', away: 'Woolloomooloo Echidnas FC' })).toEqual({ home: 'Hoop Dreams', away: 'Echidnas FC' });
     expect(boardNames({ home: 'The Mighty Echidnas', away: 'The Other Echidnas' })).toEqual({ home: 'The Mighty Echidnas', away: 'The Other Echidnas' });
+  });
+});
+
+describe('the scoreboard over a club match', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The stub page has no bars to fill, so nobody is on the floor.
+  const cur = { ...lab('seed=3').runner.cur, players: [] };
+
+  it('stars the coach\'s side and only his, home or away, and nobody\'s in the lab', () => {
+    for (const mine of ['home', 'away', undefined] as const) {
+      stubDocument();
+      const root = document.body as unknown as StubNode;
+      const board = new Scoreboard(undefined, { home: 'SOA', away: 'CPB' }, mine);
+      board.sync(cur);
+      for (const side of ['home', 'away'] as const) expect(root.querySelector(`.hb-${side}`)!.querySelectorAll('.hb-mine'), `${mine} ${side}`).toHaveLength(side === mine ? 1 : 0);
+      board.destroy();
+    }
+  });
+
+  it('counts fouls in dots, with no figure to read into the score', () => {
+    stubDocument();
+    const root = document.body as unknown as StubNode;
+    const board = new Scoreboard(undefined, { home: 'SOA', away: 'CPB' }, 'home');
+    for (const [fouls, on, penalty] of [[0, 0, false], [2, 2, false], [3, 3, true], [6, 3, true]] as const) {
+      board.sync({ ...cur, teamFouls: { home: fouls, away: 0 }, penalty: { home: penalty, away: false } });
+      const chip = root.querySelector('.hb-home')!.querySelector('.hb-fouls')!;
+      expect(chip.textContent).not.toMatch(/\d/);
+      expect(chip.querySelectorAll('[data-on]')).toHaveLength(on);
+      expect(chip.hasAttribute('data-penalty')).toBe(penalty);
+      expect(chip.getAttribute('aria-label')).toBe(`Team fouls this half: ${fouls}`);
+    }
+    board.destroy();
   });
 });
 

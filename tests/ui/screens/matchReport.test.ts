@@ -368,6 +368,8 @@ describe('full-time club names', () => {
 
   it('wraps a long name rather than ending it in an ellipsis', async () => {
     const { REPORT_CSS } = await import('../../../src/ui/screens/matchReport');
+    // The result and its round are one run of text: side by side as flex items, a two-digit round ran into the result.
+    expect(REPORT_CSS).toMatch(/\.nrl-rp-head \.nrl-rp-tag \{ display: block;[^}]*white-space: normal/);
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const ladder = readFileSync(join(__dirname, '../../../src/ui/screens/fullTimeLadder.css'), 'utf8');

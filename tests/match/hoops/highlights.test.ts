@@ -2,7 +2,7 @@
 // are picked, how long they take, and that cutting between them changes nothing about
 // the match, sounds nothing that was skipped and pops nothing up from it.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { clipAt, cutFrom, followCall, joinClips, pickMoments, REEL, reelSeconds, runsOf, stopsOf, type Clip } from '../../../src/match/hoops/highlights/moments';
+import { clipAt, cutFrom, decider, followCall, joinClips, pickMoments, REEL, reelSeconds, runsOf, stopsOf, type Clip } from '../../../src/match/hoops/highlights/moments';
 import { recordMatch, type MatchRecord } from '../../../src/match/hoops/highlights/record';
 import { Watch } from '../../../src/match/hoops/highlights/watch';
 import { COACH } from '../../../src/match/hoops/calls';
@@ -46,6 +46,11 @@ const ball = (tick: number, side: Side) => ({ tick, kind: 'possession' as const,
 const make = (tick: number, side: Side, more: Partial<HoopsEvent> = {}) => ({ tick, kind: 'make' as const, side, points: 2 as const, zone: 'mid' as const, man: 0, ...more });
 /** The clip that shows a tick. */
 const at = (clips: readonly Clip[], tick: number): Clip | undefined => clips.find((c) => c.from <= tick && tick <= c.to);
+/** How much of a reel comes out of its budget: all but a close finish, which is shown whole on top of it. */
+function budgeted(m: MatchRecord, reel: readonly Clip[]): number {
+  const from = decider(m)?.from ?? Infinity;
+  return reelSeconds(reel.filter((c) => c.from < from).map((c) => ({ ...c, to: Math.min(c.to, from) })));
+}
 
 describe('picking the moments', () => {
   it('names what made each basket worth it', () => {
@@ -93,6 +98,32 @@ describe('picking the moments', () => {
     for (const e of finish) expect(at(close, e.tick)?.why, String(e.tick)).toContain('closing');
     const settled = pickMoments(match(...[300, 500, 700, 900].map((t) => make(t, 'home')), ...finish));
     for (const e of finish) expect(at(settled, e.tick), String(e.tick)).toBeUndefined();
+  });
+
+  it('plays the last half-minute through when it is within a basket, and costs the rest of the reel nothing', () => {
+    const late = 4 * QUARTER;
+    // More good baskets than there is room for, then nothing much from 30 seconds out.
+    const busy = Array.from({ length: 28 }, (_, i) => make(300 + i * 300, i % 2 ? 'home' : 'away', { points: 3 }));
+    const end = [ball(late - 640, 'home'), { tick: late - 90, kind: 'turnover' as const, side: 'home' as const }];
+    const level = match(...busy, ...end);
+    const apart = match(...busy, make(late - 1300, 'home', { points: 1, free: { n: 1, of: 1 } }), make(late - 1290, 'home', { points: 3 }), ...end);
+    const reel = pickMoments(level);
+    expect(reel.slice(-1)[0]).toMatchObject({ from: late - 640, to: late });
+    expect(reel.slice(-1)[0]!.why).toContain('closing');
+    expect(decider(apart)).toBeNull();
+    expect(pickMoments(apart).slice(-1)[0]!.from).toBeGreaterThan(late - 600);
+    // What it shows of everything before is what it would have shown without it.
+    const without = pickMoments({ ...level, marks: level.marks.map((k) => (k.game <= REEL.decider || k.tick === late - 640 ? { ...k, score: { home: 50, away: 0 } } : k)) });
+    for (const c of without.slice(0, -1)) expect(at(reel, c.from), String(c.from)).toBeDefined();
+  });
+
+  it('starts from the basket that made it close when that comes later, led into like any other', () => {
+    const late = 4 * QUARTER;
+    const m = match(make(300, 'home', { points: 3 }), make(600, 'home', { points: 3 }), make(late - 300, 'away', { points: 3 }), { tick: late - 100, kind: 'miss', side: 'away', zone: 'three' });
+    expect(decider(m)).toEqual({ from: late - 300 - REEL.lead * 20, to: late, why: ['closing'] });
+    expect(at(pickMoments(m), late - 200)).toBeDefined();
+    // The last overtime's finish, not the fourth quarter's.
+    expect(decider(overtimes(1, make(300, 'home'), make(late - 400, 'away'), ball(late + 100, 'home')))!.from).toBeGreaterThan(late + 400);
   });
 
   it('puts a finished lob above any other dunk', () => {
@@ -208,7 +239,7 @@ describe('defence in the edit', () => {
     expect(play.from).toBeLessThanOrEqual(137);
     expect(play.why).toContain('block');
     expect(at(reel, 157)).toBe(play);
-    expect(reelSeconds(reel)).toBeLessThanOrEqual(REEL.target);
+    expect(budgeted(m, reel)).toBeLessThanOrEqual(REEL.target);
   });
 
   it('shows the attempt if a second-chance alley-oop would start right on the block', () => {
@@ -219,7 +250,7 @@ describe('defence in the edit', () => {
     expect(play.why).toContain('alley-oop');
     expect(at(reel, 257)).toBe(play);
     expect(play.from).toBeLessThanOrEqual(247);
-    expect(reelSeconds(reel)).toBeLessThanOrEqual(REEL.target);
+    expect(budgeted(m, reel)).toBeLessThanOrEqual(REEL.target);
   });
 
   it('leaves an unrelated later rebound and an intervening possession alone', () => {
@@ -250,7 +281,7 @@ describe('defence in the edit', () => {
     const call: Clip = { from: 1250, to: 1480, why: ['call'] };
     const reel = pickMoments(m, [call]);
     expect(reel.some(c => c.why.includes('block'))).toBe(true);
-    expect(reelSeconds(reel)).toBeLessThanOrEqual(REEL.target);
+    expect(budgeted(m, reel)).toBeLessThanOrEqual(REEL.target);
     expect(at(reel, 1250)?.why).toContain('call');
     expect(at(reel, 1250)).toBe(at(reel, 1480));
     expect(at(reel, 9100)?.why).toContain('last-basket');
@@ -274,7 +305,7 @@ describe('real matches', () => {
       shown += oops.filter((e) => at(reel, e.tick)).length;
       if (m.periods === m.quarters) continue;
       over++;
-      expect(reelSeconds(reel), `seed ${seed}`).toBeLessThan(120);
+      expect(budgeted(m, reel), `seed ${seed}`).toBeLessThan(120);
       expect(reel.some((c) => c.why.includes('overtime')), `seed ${seed}`).toBe(true);
       for (let q = 1; q <= m.periods; q++) expect(reel.some((c) => m.marks.some((k) => k.quarter === q && c.from <= k.tick && k.tick <= c.to)), `seed ${seed} period ${q}`).toBe(true);
     }

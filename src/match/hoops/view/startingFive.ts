@@ -114,6 +114,11 @@ export class StartingFive {
     this.show(mine, calmDevice());
   }
 
+  /** Which match it is, beside whose five it is. */
+  name(match: HTMLElement): void {
+    this.swap.parentNode!.insertBefore(match, this.swap);
+  }
+
   private show(side: Side, still: boolean): void {
     this.side = side;
     if (this.change) this.change.hidden = side !== this.mine;

@@ -11,6 +11,7 @@ import { withGrowth } from '../../systems/growth';
 import { makeRng, type Rng } from '../../utils/rng';
 import { AU_PACK } from '../au';
 import { AU_CAREER_PROFILE } from './au';
+import { intakeNamesV1 } from './intakeNames.v1';
 import { BIG_THREE_CAP, BIG_THREE_SQUAD_SIZE, bigThreeForProfile } from './bigThree';
 import { CAPTAIN_ID, OPENING_CATALOGUE, RIVAL_REGULARS, type CanonicalPlayer } from './playerCatalogue';
 
@@ -169,11 +170,46 @@ function tradeForStyle(slots: readonly Slot[], dealt: readonly RatedProfile[]): 
   return deals;
 }
 
-function makePerson(entry: CanonicalPlayer, seed: number, owner: string): OpeningPerson {
+const splitName = (name: string): [string, string] => [name.slice(0, name.indexOf(' ')), name.slice(name.indexOf(' ') + 1)];
+
+/** What a man can be called instead: the surnames several in the catalogue share, and those of the men who arrive later. One man's own is never lent. */
+const lentSurnames = ((): string[] => {
+  const count = new Map<string, number>();
+  for (const { name } of OPENING_CATALOGUE) count.set(splitName(name)[1], (count.get(splitName(name)[1]) ?? 0) + 1);
+  return [...new Set([...count.keys(), ...intakeNamesV1.last])].filter(surname => count.get(surname) !== 1);
+})();
+
+/**
+ * The names a career opens with. Most of the catalogue shares 60 surnames, so a headline or a call could be
+ * about either side's man. No club has two the same, and nobody else dealt here has one of the coach's: a man who would
+ * takes another surname for this career. The catalogue, his looks and his play are as they were. No dice.
+ */
+function nameClubs(seed: number): (owner: string, entries: readonly CanonicalPlayer[]) => string[] {
+  const coach = new Set<string>();
+  const taken = new Set(OPENING_CATALOGUE.map(entry => entry.name));
+  return (owner, entries) => {
+    const used = owner === 'player' ? coach : new Set<string>();
+    const natural = new Set(entries.map(entry => splitName(entry.name)[1]));
+    return entries.map(({ id, name }) => {
+      const [first, own] = splitName(name);
+      let surname = own;
+      if (used.has(own) || coach.has(own)) {
+        const start = hashString(`opening-surname:${seed}:${id}`) % lentSurnames.length;
+        surname = [...lentSurnames.slice(start), ...lentSurnames.slice(0, start)]
+          .find(s => !used.has(s) && !coach.has(s) && !natural.has(s) && !taken.has(`${first} ${s}`))!;
+        taken.add(`${first} ${surname}`);
+      }
+      used.add(surname);
+      return `${first} ${surname}`;
+    });
+  };
+}
+
+function makePerson(entry: CanonicalPlayer, seed: number, owner: string, name: string): OpeningPerson {
   const rng = makeRng((seed ^ hashString(`opening-contract:${entry.id}`)) >>> 0);
   return { profile: entry, player: withGrowth({
     id: `opening:${seed.toString(36)}:${entry.id}`, catalogueId: entry.id, appearanceKey: profileAppearanceKey(entry.id),
-    name: entry.name, age: entry.age, position: entry.position, heightCm: entry.heightCm,
+    name, age: entry.age, position: entry.position, heightCm: entry.heightCm,
     stats: { ...entry.stats }, ceilings: { ...entry.ceilings }, traits: entry.traits.map(trait => ({ ...trait })),
     morale: owner !== 'player' && owner !== 'unsigned' ? 50 : rng.int(55, 85), injuryRisk: entry.injuryRisk, injuredWeeks: 0,
     xp: 0, level: 1, unspentPoints: 0, wage: marketWage(entry), contractWeeks: rng.int(1, 3) * WEEKS_PER_SEASON,
@@ -197,7 +233,7 @@ function admitWithImports(players: readonly Player[], cap: number, imports: numb
 
 const market = stock.filter(p => p.profile.cohort === 'market');
 const clubStock = stock.filter(p => tiers.some(tier => tier === p.profile.cohort) && !regulars.has(p.profile.id));
-function openingMarket(seed: number, desired: readonly Player[], occupied: ReadonlySet<string>): OpeningPerson[] {
+function openingMarket(seed: number, desired: readonly Player[], occupied: ReadonlySet<string>): CanonicalPlayer[] {
   const rng = makeRng((seed ^ hashString('opening-market:1')) >>> 0);
   const available = new Set(market);
   const reference = desired.map(target => {
@@ -220,7 +256,7 @@ function openingMarket(seed: number, desired: readonly Player[], occupied: Reado
       && Math.abs(candidate.profile.age - person.profile.age) <= 3);
     const selected = mix.pick([person, ...similar]);
     unsigned.delete(selected);
-    return makePerson(selected.profile, seed, 'unsigned');
+    return selected.profile;
   });
 }
 
@@ -237,9 +273,12 @@ export function dealOpeningPlayers(seed: number, difficulty: Difficulty,
     const teams = new Map<string, RatedProfile[]>([['player', [...local.fixed]],
       ...Object.entries(RIVAL_REGULARS).map(([owner, id]): [string, RatedProfile[]] => [owner, [byId.get(id!)!]])]);
     slots.forEach(({ owner }, index) => teams.get(owner)!.push(dealt[index]!));
+    const named = nameClubs(seed);
     const signed = new Map<string, OpeningPerson[]>();
+    // The coach's own first: the rest are named round them.
     for (const [owner, entries] of teams) {
-      const people = entries.map(person => makePerson(person.profile, seed, owner));
+      const names = named(owner, entries.map(person => person.profile));
+      const people = entries.map((person, i) => makePerson(person.profile, seed, owner, names[i]!));
       const players = admitWithImports(people.map(person => person.player), capByClub.get(owner)!, owner === 'player' ? 0 : openingImports(seed, owner));
       if (!players) break;
       signed.set(owner, people.map(({ profile: entry }, index) => ({ profile: entry, player: players[index]! })));
@@ -250,7 +289,9 @@ export function dealOpeningPlayers(seed: number, difficulty: Difficulty,
     const marketRng = makeRng(seed);
     const targets = desiredMarket ?? Array.from({ length: 12 }, () => generateFreeAgent(marketRng, 52, { names: AU_PACK.names }));
     const occupied = new Set([...teams.values()].flatMap(team => team.map(person => person.profile.id)));
-    return { squad, rivals: Object.fromEntries(signed), freeAgents: openingMarket(seed, targets, occupied) };
+    const unsigned = openingMarket(seed, targets, occupied);
+    const names = named('unsigned', unsigned);
+    return { squad, rivals: Object.fromEntries(signed), freeAgents: unsigned.map((entry, i) => makePerson(entry, seed, 'unsigned', names[i]!)) };
   }
   throw new Error(`Opening catalogue cannot supply a ${difficulty} career for seed ${seed}`);
 }

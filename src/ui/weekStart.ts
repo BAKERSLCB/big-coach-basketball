@@ -73,6 +73,7 @@ export function createWeekStart(
     let chip: HTMLElement | undefined;
     let offScreen: () => void;
     let offState: () => void;
+    let offMatch: (() => void)[];
     let untrackReceipt: (() => void) | undefined;
     let playing = !reduced;
     let closed = false;
@@ -106,6 +107,7 @@ export function createWeekStart(
       untrackReceipt?.();
       offScreen();
       offState();
+      offMatch.forEach(off => off());
       document.removeEventListener('click', onTap, true);
       window.removeEventListener('resize', onResize);
       document.body.classList.remove('nrl-week-start-focus');
@@ -168,6 +170,8 @@ export function createWeekStart(
 
     offScreen = onScreenChange(close);
     offState = bus.on('state:changed', () => { if (installation !== stateInstallation()) close(); });
+    // The tap that skips the count can be the one that starts the match: nothing stays up over it.
+    offMatch = [bus.on('match:started', close), bus.on('allStar:started', close)];
     stopPrevious = close;
     document.addEventListener('click', onTap, true);
     window.addEventListener('resize', onResize);

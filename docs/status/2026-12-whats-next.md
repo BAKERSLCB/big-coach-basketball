@@ -2,7 +2,7 @@
 
 **The numbers** were measured on `9d535545`, the build that was live on 30 and 31 December 2026. **What is good, funny,
 dull or worth doing first is opinion**, formed from scripts and still pictures. **The order of work is a proposal and is
-Open** until the owner agrees it. Nothing proposed here is built, and
+Open** until the owner agrees it. Only the first seven small fixes are built, and
 [#129](https://github.com/ch-leon/big-coach-basketball/issues/129) is still the build order.
 
 ## The short version
@@ -49,6 +49,8 @@ renews, signs, trains, builds, runs drills, picks his best five and sets a game 
 ## First: small fixes
 
 ### Before the owner plays a season
+
+**Built on 31 December 2026, after the owner's yes to N2 ([#301](https://github.com/ch-leon/big-coach-basketball/issues/301)).** The table is what was seen before.
 
 | Fix | What we saw |
 | --- | --- |

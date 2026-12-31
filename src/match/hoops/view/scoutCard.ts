@@ -77,6 +77,7 @@ export class ScoutCard {
   }, { class: 'hl-btn' });
   private closed = false;
   private five?: StartingFive;
+  private bill?: HTMLElement;
 
   /** `match` is false for the dunk reel, which has no tip to wait for. */
   constructor(them: string, report: ScoutReport, tipOff: () => void, match = true) {
@@ -93,13 +94,25 @@ export class ScoutCard {
     mount(this.root);
   }
 
+  /** Which match it is, at the top: a line for a round, a gold strip for one with a title on it. */
+  occasion(o: { when: string; what: string; final: boolean }): void {
+    this.bill = el('div', { class: 'ht-bill', attrs: { 'data-occasion': o.final ? 'final' : 'round' } },
+      ...(o.when ? [el('span', { text: o.when })] : []), el('b', { text: o.what }));
+    this.root.prepend(this.bill);
+  }
+
   /** The club adds its dressed starters once the court is ready. */
   introduce(five: StartingFive): void {
     this.five = five;
     this.root.classList.add('ht-teams');
     this.go.classList.add('nrl-btn-primary');
     this.skip.textContent = 'View court';
-    this.root.prepend(five.root);
+    // A round fits beside the club's name, so the report under it loses no room.
+    if (this.bill?.getAttribute('data-occasion') === 'final') this.bill.after(five.root);
+    else {
+      this.root.prepend(five.root);
+      if (this.bill) five.name(this.bill);
+    }
   }
 
   /** What he can still change before the tip, beside the buttons. */
@@ -159,6 +172,10 @@ function ensureStyles(): void {
 }
 .ht-card[hidden] { display: none; }
 .ht-title { font-size: 1.25em; font-weight: 700; text-align: center; }
+.ht-bill { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-bottom: 4px; font: 700 12px/1.25 var(--nrl-f-label); letter-spacing: 0.06em; text-transform: uppercase; color: #c9d1ea; }
+.ht-bill b { color: #fff; }
+.ht-bill[data-occasion='final'] { margin: -8px -12px 6px; padding: 4px 12px; font-size: 15px; background: #ffe14d; color: #0d1222; }
+.ht-bill[data-occasion='final'] b { color: inherit; }
 .ht-line { display: flex; flex-direction: column; margin-top: 4px; padding-top: 3px; border-top: 1px solid #26304f; }
 .ht-label { color: #ffe14d; font-size: 0.93em; }
 .ht-so { color: #c9d1ea; }

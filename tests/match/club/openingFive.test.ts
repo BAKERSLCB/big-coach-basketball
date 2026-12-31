@@ -94,9 +94,12 @@ it('lists full identities to readers, swaps sides inside the scout report and le
   const root = document.body as unknown as StubNode;
   const scout = new ScoutCard(home.name, scoutReport(sides.away, sides.home), () => runner.play());
   const change = 'Lineup: A volunteer fills in at shooting guard.';
+  scout.occasion({ when: 'Week 5', what: 'Local League · round 3', final: false });
   scout.introduce(new StartingFive(teams, 'away', change));
   scout.sync(runner);
   const card = root.querySelector('.ht-card')!;
+  // Beside the club's name, and still there with their five up.
+  expect(card.querySelector('.hf-top')!.textContent).toContain('Week 5Local League · round 3');
   expect(root.querySelectorAll('[role="dialog"]')).toHaveLength(1);
   expect(card.textContent).toContain('Scout report');
   expect(card.textContent).toContain(change);
