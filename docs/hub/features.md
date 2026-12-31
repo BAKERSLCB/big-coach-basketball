@@ -74,7 +74,7 @@ A career from the rugby league game does not open here.
   stops cutting and plays it out. If your bench runs on for a late winner, the full-time card waits
   until they have had their moment. The card before the tip says which match it is, with a gold strip
   for a grand final or a Cup final. A star marks your club on the scoreboard, home or away, and team
-  fouls are dots beside the word. In a new career nobody else has a surname from your squad
+  fouls are dots beside the word. In a new career no rival has a surname from your squad
   ([#301](https://github.com/ch-leon/big-coach-basketball/issues/301)).
 
 - **THREE!** The big plays now get big words: threes, dunks, blocks, and-ones, foul-outs

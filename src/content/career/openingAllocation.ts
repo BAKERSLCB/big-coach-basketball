@@ -181,7 +181,7 @@ const lentSurnames = ((): string[] => {
 
 /**
  * The names a career opens with. Most of the catalogue shares 60 surnames, so a headline or a call could be
- * about either side's man. No club has two the same, and nobody else has one of the coach's: a man who would
+ * about either side's man. No club has two the same, and nobody else dealt here has one of the coach's: a man who would
  * takes another surname for this career. The catalogue, his looks and his play are as they were. No dice.
  */
 function nameClubs(seed: number): (owner: string, entries: readonly CanonicalPlayer[]) => string[] {

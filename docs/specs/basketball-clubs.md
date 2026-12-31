@@ -126,7 +126,7 @@ A career saved before that takes the new names when it opens (`currentClubNamesP
 - **Surnames · 31 December 2026 · [#301](https://github.com/ch-leon/big-coach-basketball/issues/301).** Most of the
   opening catalogue shares 60 surnames, so a headline or a call could be about either side's man. When a career
   opens (`nameClubs` in `openingAllocation.ts`), no club has two men of one surname, and no rival or free agent has
-  one from the coach's squad. A man who would takes another from the shared names for that career, about 55 of
+  one from the coach's squad, apart from the imports the scouts add after the deal. A man who would takes another from the shared names for that career, about 55 of
   the 292 dealt. His first name, looks, shirt and play are the catalogue's, and the captain, the rivals' fixed
   regulars and anyone with a surname of his own keep theirs. Over 300 new careers, clubs sharing a surname with the coach's squad went
   from 5,621 of 6,900 to none. Men who arrive later can still share one, so in a match two men with the
